@@ -55,16 +55,19 @@ Parabéns! Você sobreviveu ao fim do mundo. Infelizmente, isso foi a parte fác
 
 ## Controles
 
-| Ação | Celular | Computador |
-|---|---|---|
-| Andar | Direcional | WASD |
-| Mirar e atirar | Arrastar e botão de tiro | Mouse |
-| Pular | Botão | Espaço |
-| Trocar de arma | Botão | Q |
-| Granada | Botão | G |
-| Recarregar | Automático | R |
-| Usar máquina ou porta | Botão na tela | E |
-| Pausa | Botão | Esc |
+No celular é só tocar. No computador e no controle, os botões aparecem na tela na hora de usar.
+
+| Ação | Celular | Computador | Xbox | PlayStation |
+|---|---|---|---|---|
+| Andar | Direcional | WASD | Analógico esquerdo | Analógico esquerdo |
+| Mirar | Arrastar | Mouse | Analógico direito | Analógico direito |
+| Atirar | Botão de tiro | Clique | RT | R2 |
+| Pular | Botão | Espaço | A | X |
+| Usar máquina ou porta | Botão na tela | E | X | Quadrado |
+| Recarregar | Automático | R | X | Quadrado |
+| Trocar de arma | Botão | Q | Y | Triângulo |
+| Granada | Botão | G | RB | R1 |
+| Pausa | Botão | Esc | Menu | Start |
 
 ## Em breve
 
@@ -96,4 +99,4 @@ godot --headless --path . --script res://ferramentas/monta.gd
 
 **Autor:** [ericfr1tzenvalle](https://github.com/ericfr1tzenvalle)
 
-Modelos, texturas, efeitos, músicas e sons de terceiros são CC0 (Kenney, KayKit, Quaternius, ambientCG, OpenGameArt e Free Firearm Sound Library). Fonte Jersey 10, licença OFL. Motor [Godot](https://godotengine.org), licença MIT.
+Modelos, texturas, efeitos, músicas e sons de terceiros são CC0 (Kenney, KayKit, Quaternius, ambientCG, OpenGameArt e Free Firearm Sound Library). Ícones de controle e teclado de Xelu (CC0). Fonte Jersey 10, licença OFL. Motor [Godot](https://godotengine.org), licença MIT.

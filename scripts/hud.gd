@@ -21,6 +21,11 @@ var conq := [] # fila de conquistas para mostrar
 var conq_t := 0.0
 var sens := 3
 const VEL := [0.45, 0.65, 0.8, 1.0, 1.2, 1.35, 1.5, 1.75]
+var pad := "" # "" toque ou teclado; "x" controle Xbox; "p" controle PlayStation
+var foco := ""
+var gatilho := false
+var travado := false
+var eixo_t := 0.0
 var menus = preload("res://scripts/menus.gd").new()
 var aba := "" # "", "pausa", "opcoes" ou "conquistas"
 var rolagem := 0
@@ -30,7 +35,9 @@ func _ready() -> void:
 	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = 4.0; Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_NEAREST
 	for n in ["barra", "vida_cheia", "vida_baixa", "vida_fundo", "coracao", "moeda", "vantagem0", "vantagem1", "vantagem2", "vantagem3", "b_atirar", "b_pular", "b_trocar", "b_granada", "b_pausa", "caveira", "bala", "bala_vazia", "direcional", "direcional_dedo"]: img[n] = load("res://hud/%s.png" % n)
-	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(_pinta.bind(d)); teclado = not DisplayServer.is_touchscreen_available()
+	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
+	Input.joy_connection_changed.connect(_ligou)
+	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d)); teclado = not DisplayServer.is_touchscreen_available()
 	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled)
 	carrega()
 func carrega() -> void:
@@ -64,17 +71,25 @@ func _no_menu(n: String) -> void:
 		"vmus": Som.vol_mus = 0 if i == 0 and Som.vol_mus == 1 else i + 1; salva()
 		"efeitos": j.amb.auto = false; j.amb.nivel = i; j.refaz_ambiente(); salva()
 func arruma() -> void:
-	var w := get_window().size; gira = w.y > w.x and not teclado; var W := float(maxi(w.x, w.y) if gira else w.x); var H := float(mini(w.x, w.y) if gira else w.y); get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; k = H / 390; L = W / k; scale = Vector2(k, k); size = Vector2(L, 390); rotation = PI / 2 if gira else 0.0; position = Vector2(w.x, 0) if gira else Vector2.ZERO
+	var w := get_window().size; gira = w.y > w.x and (DisplayServer.is_touchscreen_available() or not teclado); var W := float(maxi(w.x, w.y) if gira else w.x); var H := float(mini(w.x, w.y) if gira else w.y); get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; k = H / 390; L = W / k; scale = Vector2(k, k); size = Vector2(L, 390); rotation = PI / 2 if gira else 0.0; position = Vector2(w.x, 0) if gira else Vector2.ZERO
 	jogo.tela3d.size = size; var v := Vector2i(int(216 * W / H), 216); if jogo.vp.size != v: jogo.vp.size = v; jogo.tela3d.material.set_shader_parameter("tam", Vector2(v))
 	get_node("Desenho").size = size
 	if teclado and jogo.estado == "jogo": jogo.mover = Vector2(Input.get_axis("ui_left", "ui_right") + float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), Input.get_axis("ui_down", "ui_up") + float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
+	_controle(get_process_delta_time())
+	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if travado and not preso and teclado and pad == "" and jogo.estado == "jogo" and not jogo.foto: pausa() # o navegador soltou o mouse (Esc)
+	travado = preso
 	av[3] = maxf(0, av[3] - get_process_delta_time()); if conq.size(): conq_t -= get_process_delta_time(); if conq_t <= 0: conq.pop_front(); conq_t = 4.0
 	get_node("Desenho").queue_redraw()
 func aviso(a: String, b := "", c := VERDE, t := 2.4) -> void: av = [a, b, c, t]
 func _p(v: Vector2) -> Vector2: return get_global_transform().affine_inverse() * v
 func _input(e: InputEvent) -> void:
-	if e is InputEventScreenTouch:
-		teclado = false; var p := _p(e.position)
+	if e is InputEventJoypadButton:
+		if e.pressed: _usa(e.device); _aperta(e.button_index)
+	elif e is InputEventJoypadMotion:
+		if absf(e.axis_value) > 0.5: _usa(e.device)
+	elif e is InputEventScreenTouch:
+		pad = ""; teclado = false; var p := _p(e.position)
 		if e.pressed: _desce(e.index, p)
 		else: _sobe(e.index)
 	elif e is InputEventScreenDrag:
@@ -99,6 +114,7 @@ func _input(e: InputEvent) -> void:
 		if e.pressed and e.button_index > 3: jogo.troca()
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: jogo.olhar += e.relative * 0.0023 * VEL[sens]
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if pad != "" or e.keycode in [KEY_W, KEY_A, KEY_S, KEY_D]: pad = ""; teclado = true
 		if e.keycode == KEY_ENTER and jogo.estado in ["menu", "fim"] and aba == "": jogo.comeca()
 		if jogo.estado != "jogo":
 			if e.keycode == KEY_ESCAPE and jogo.estado == "pausa": jogo.estado = "jogo"
@@ -180,7 +196,7 @@ func _pinta(c: Control) -> void:
 		if a.el != "": fx -= _tx(c, D.t.ELS[a.el].n.to_lower(), Vector2(fx, 364), 17, Color(D.t.ELS[a.el].s), 2) + 5
 		_tx(c, a.nome, Vector2(fx, 364), 17, CREME, 2)
 	# botões
-	if not teclado:
+	if not teclado and pad == "":
 		for q in [["atirar", 22, 32, 76, 70], ["granada", 104, 26, 46, 42], ["trocar", 92, 80, 46, 42], ["pular", 40, 111, 46, 42]]: var r := Rect2(L - q[1] - q[3], 390 - q[2] - q[3], q[3], q[3]); bot[q[0]] = r; _px(c, "b_" + q[0], r.position + Vector2.ONE * (q[3] - q[4]) / 2, 0.45 if q[0] == "granada" and j.gran > 0 else 1.0)
 		if pau_on: _px(c, "direcional", pau - Vector2(42, 42), 0.55); _px(c, "direcional_dedo", pau + pau_d - Vector2(17, 17))
 	# mira
@@ -199,7 +215,9 @@ func _pinta(c: Control) -> void:
 		var ws := []; var tot := 0.0
 		for b in op.o: var w := fonte.get_string_size(b[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 40 + (fonte.get_string_size("$%d" % b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 24 if b[1] else 0.0); ws.append(w); tot += w + 14
 		var ox := roundf(L / 2 - (tot - 14) / 2)
-		for i in op.o.size(): var b: Array = op.o[i]; _botao(c, "op%d" % i, Rect2(ox, y, ws[i], 44), b[0], 22, true, b[1]); ox += ws[i] + 14; if b.size() > 3: c.draw_rect(Rect2(ox - ws[i] - 14 + 6, y + 6, 6, 32), b[3])
+		for i in op.o.size():
+			var b: Array = op.o[i]; _botao(c, "op%d" % i, Rect2(ox, y, ws[i], 44), b[0], 22, true, b[1]); ox += ws[i] + 14; if b.size() > 3: c.draw_rect(Rect2(ox - ws[i] - 14 + 6, y + 6, 6, 32), b[3])
+			if pad != "" or teclado: _icone(c, pad + ["_x", "_b", "_lb"][i] if pad != "" else ["k_e", "k_2", "k_3"][i], Vector2(ox - ws[i] - 18, y - 2))
 	if av[3] > 0: _tx(c, av[0], Vector2(L / 2, 96), 30, av[2], 1); if av[1] != "": _tx(c, av[1], Vector2(L / 2, 128), 18, CREME, 1)
 	if j.protegido > 0: # escudo de quem acabou de nascer ou voltar
 		var pq: float = j.protegido; if pq > 0.8 or fmod(pq, 0.2) > 0.1: for m in 3: c.draw_rect(Rect2(m * 2, m * 2, L - m * 4, 390 - m * 4), Color(0.37, 0.9, 0.96, 0.75 - m * 0.22), false, 2)
@@ -208,3 +226,101 @@ func _pinta(c: Control) -> void:
 		var q: Array = conq[0]; var des := clampf(minf((4.0 - conq_t) / 0.18, conq_t / 0.18), 0, 1); var w := maxf(fonte.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 96) + 56; var r := Rect2(L - 58 - w, -46 + roundf(des * 27) * 2, w, 42); c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size).grow(-2), Color("#ffc21f")); c.draw_rect(r.grow_individual(0, -2, 0, -2), TINTA); c.draw_rect(r.grow_individual(-2, 0, -2, 0), TINTA)
 		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false); _tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
 	if j.caido > 0: _tx(c, "Derrube um zumbi para voltar", Vector2(L / 2, 150), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, 178), 48, VERDE, 1)
+
+# ---------- controle
+func _ligou(dev: int, on: bool) -> void:
+	if on: return
+	if pad != "" and Input.get_connected_joypads().is_empty():
+		pad = ""; teclado = not DisplayServer.is_touchscreen_available()
+		if jogo.estado == "jogo": pausa()
+func _usa(dev: int) -> void:
+	var n := Input.get_joy_name(dev).to_lower()
+	var novo_ := "p" if ["playstation", "sony", "054c", "dualshock", "dualsense", "ps3", "ps4", "ps5"].any(func(x): return x in n) else "x"
+	if pad == "": dedos.clear(); pau_on = false; jogo.mover = Vector2.ZERO; jogo.atirando = false
+	pad = novo_
+func _morto(v: Vector2) -> Vector2:
+	var q := v.length()
+	return Vector2.ZERO if q < 0.18 else v / q * minf(1.0, (q - 0.18) / 0.77)
+func _controle(dt: float) -> void:
+	eixo_t = maxf(0, eixo_t - dt)
+	if pad == "" or Input.get_connected_joypads().is_empty(): return
+	var dev: int = Input.get_connected_joypads()[0]
+	var a := _morto(Vector2(Input.get_joy_axis(dev, JOY_AXIS_LEFT_X), Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y)))
+	var m := _morto(Vector2(Input.get_joy_axis(dev, JOY_AXIS_RIGHT_X), Input.get_joy_axis(dev, JOY_AXIS_RIGHT_Y)))
+	var rt := Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_RIGHT)
+	if jogo.estado == "jogo":
+		jogo.mover = Vector2(a.x, -a.y)
+		jogo.olhar += Vector2(m.x, m.y * 0.65) * m.length() * 3.4 * VEL[sens] * dt
+		if rt > 0.35 and not gatilho: gatilho = true; jogo.atirando = true
+		elif rt < 0.25 and gatilho: gatilho = false; jogo.atirando = false
+	else:
+		gatilho = false
+		if a.length() > 0.6 and eixo_t <= 0: eixo_t = 0.22; _anda_foco(Vector2(signf(a.x), 0) if absf(a.x) > absf(a.y) else Vector2(0, signf(a.y)))
+func _aperta(b: int) -> void:
+	if jogo.estado == "jogo":
+		var op: Dictionary = jogo.opcao
+		var n: int = op.o.size() if op else 0
+		match b:
+			JOY_BUTTON_A: jogo.pular = true
+			JOY_BUTTON_X:
+				if n: _faz(0)
+				else: jogo.recarrega()
+			JOY_BUTTON_B: if n > 1: _faz(1)
+			JOY_BUTTON_LEFT_SHOULDER:
+				if n > 2: _faz(2)
+				else: jogo.recarrega()
+			JOY_BUTTON_Y: jogo.troca()
+			JOY_BUTTON_RIGHT_SHOULDER: jogo.granada()
+			JOY_BUTTON_START: pausa()
+		return
+	match b:
+		JOY_BUTTON_DPAD_LEFT: _anda_foco(Vector2.LEFT)
+		JOY_BUTTON_DPAD_RIGHT: _anda_foco(Vector2.RIGHT)
+		JOY_BUTTON_DPAD_UP: _anda_foco(Vector2.UP)
+		JOY_BUTTON_DPAD_DOWN: _anda_foco(Vector2.DOWN)
+		JOY_BUTTON_A: if bot.has(foco): _no_menu(foco)
+		JOY_BUTTON_B:
+			if jogo.estado == "pausa":
+				if aba == "pausa": jogo.estado = "jogo"
+				else: aba = "pausa"
+			else: aba = ""
+			foco = ""
+		JOY_BUTTON_START:
+			if jogo.estado == "pausa": jogo.estado = "jogo"
+			elif aba == "": jogo.comeca()
+		JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
+			if aba == "": return
+			var abas := ["pausa", "opcoes", "conquistas"] if jogo.estado == "pausa" else ["opcoes", "conquistas"]
+			aba = abas[posmod(abas.find(aba) + (1 if b == JOY_BUTTON_RIGHT_SHOULDER else -1), abas.size())]; rolagem = 0; foco = "aba_" + aba
+func _anda_foco(d: Vector2) -> void:
+	if aba == "conquistas" and d.y != 0: rolagem += int(d.y); return
+	if not bot.has(foco): return
+	var de: Vector2 = bot[foco].get_center()
+	var melhor := ""
+	var nota := 1e9
+	for n in bot:
+		var v: Vector2 = bot[n].get_center() - de
+		var frente := v.dot(d)
+		if n == foco or frente < 4: continue
+		var q := frente + absf(v.dot(d.orthogonal())) * 2.5
+		if q < nota: nota = q; melhor = n
+	if melhor != "": foco = melhor; Som.toca("gira", 0.5)
+func _icone(c: Control, n: String, centro: Vector2, t := 26.0) -> void:
+	c.draw_circle(centro, t * 0.52, TINTA)
+	c.draw_texture_rect(img[n], Rect2(centro - Vector2(t, t) / 2, Vector2(t, t)), false)
+func _marca(c: Control) -> void: # no menu com controle: moldura no botão escolhido e os ícones
+	if pad == "" or jogo.estado == "jogo" or bot.is_empty(): return
+	if not bot.has(foco):
+		foco = ""
+		for n in ["jogar", "denovo", "continua", "voltar"]:
+			if bot.has(n): foco = n; break
+		if foco == "": foco = bot.keys()[0]
+	c.draw_rect(bot[foco].grow(5), TINTA, false, 7)
+	c.draw_rect(bot[foco].grow(5), Color("#ffc21f"), false, 3)
+	_icone(c, pad + "_a", bot[foco].end)
+	if bot.has("continua"): _icone(c, pad + "_b", bot.continua.position)
+	if bot.has("voltar"): _icone(c, pad + "_b", bot.voltar.position)
+	if aba != "" and bot.has("aba_opcoes"):
+		var primeira: Rect2 = bot.get("aba_pausa", bot.aba_opcoes)
+		_icone(c, pad + "_lb", primeira.position + Vector2(-4, 0), 24)
+		_icone(c, pad + "_rb", bot.aba_conquistas.position + Vector2(bot.aba_conquistas.size.x + 4, 0), 24)
