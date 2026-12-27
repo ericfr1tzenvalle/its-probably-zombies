@@ -27,15 +27,19 @@ Parabéns! Você sobreviveu ao fim do mundo. Infelizmente, isso foi a parte fác
 - **25 conquistas**
 - **Feito para o celular**, com ajuda na mira e tiro automático
 
-## Imagens
+## As 8 áreas
 
-| Salão | Usina |
+| Pátio | Salão |
 |:---:|:---:|
-| ![Salão](media/salao.png) | ![Usina](media/usina.png) |
+| ![Pátio](media/patio.png) | ![Salão](media/salao.png) |
 
-| Mata | Cripta |
+| Ferro-velho | Mata |
 |:---:|:---:|
-| ![Mata](media/mata.png) | ![Cripta](media/cripta.png) |
+| ![Ferro-velho](media/ferro-velho.png) | ![Mata](media/mata.png) |
+
+| Cripta | Usina |
+|:---:|:---:|
+| ![Cripta](media/cripta.png) | ![Usina](media/usina.png) |
 
 | Laboratório | Base |
 |:---:|:---:|
