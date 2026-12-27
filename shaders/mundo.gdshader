@@ -38,6 +38,7 @@ float toca(vec2 u, float z) { // média de 4 vizinhos
 	return mix(mix(step(z, prof(b)), step(z, prof(b + vec2(e, 0.0))), f.x), mix(step(z, prof(b + vec2(0.0, e))), step(z, prof(b + vec2(e, e))), f.x), f.y);
 }
 void fragment() {
+	if (prm.z > -1.0 && prm.z <= 0.01 && (abs(prm.y - 10.0) < 0.5 || abs(prm.y - 13.0) < 0.5 || (prm.y > 14.5 && prm.y < 18.5))) discard; // placas antigas
 	bool ff = frente > 0.5 && prm.y >= 0.0; vec4 t;
 	if (prm.z < -5.0) t = texture(zum, vec3(tc, prm.y)); else t = texture(tex, vec3(tc, ff ? prm.y : prm.x));
 	if (t.a < 0.5 || (prm.z < -5.0 && frente < 0.5)) discard;

@@ -96,7 +96,7 @@ func _no_menu(n: String) -> void:
 		"efeitos": j.amb.auto = false; j.amb.nivel = i; j.refaz_ambiente(); salva()
 func arruma() -> void:
 	var w := get_window().size; gira = w.y > w.x and (DisplayServer.is_touchscreen_available() or not teclado); var W := float(maxi(w.x, w.y) if gira else w.x); var H := float(mini(w.x, w.y) if gira else w.y); get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; k = H / 390; L = W / k; scale = Vector2(k, k); size = Vector2(L, 390); rotation = PI / 2 if gira else 0.0; position = Vector2(w.x, 0) if gira else Vector2.ZERO
-	jogo.tela3d.size = size; var v := Vector2i(int(216 * W / H), 216); if jogo.vp.size != v: jogo.vp.size = v; jogo.tela3d.material.set_shader_parameter("tam", Vector2(v))
+	jogo.tela3d.size = size; var v := Vector2i(int(360 * W / H), 360); if jogo.vp.size != v: jogo.vp.size = v; jogo.tela3d.material.set_shader_parameter("tam", Vector2(v))
 	get_node("Desenho").size = size
 	if teclado and jogo.estado == "jogo": jogo.mover = Vector2(Input.get_axis("ui_left", "ui_right") + float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), Input.get_axis("ui_down", "ui_up") + float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
 	_controle(get_process_delta_time())

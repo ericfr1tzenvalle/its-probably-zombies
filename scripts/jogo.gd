@@ -8,6 +8,7 @@ class Zumbi:
 class Arma:
 	var tipo: String; var rar := 0; var el := ""; var dano := 0.0; var pente := 1; var bala := 1; var res := 1; var nome := ""; var pap := 0; var n := 0; var rec := 1.0; var lenda := false; var lvl := 0
 const CAIXA := "caixa"
+const PAL_NEON := [[253,244,162],[253,198,55],[97,224,217],[249,161,30],[246,123,32],[201,125,72],[23,130,174],[225,72,43],[229,30,47],[143,45,60],[20,68,117],[31,39,93],[43,23,77],[203,6,54],[204,4,9],[142,4,61],[144,3,12],[87,6,92],[90,3,25],[38,5,98],[34,4,63],[28,4,44],[36,2,20],[6,2,15],[10,6,24],[20,11,51],[38,24,72],[58,42,96],[92,74,130],[36,87,214],[47,224,224],[127,176,105],[224,32,47]]
 const REDE := preload("res://scripts/rede.gd")
 var rede
 const N := preload("res://scripts/novos.gd")
@@ -24,6 +25,7 @@ const CIA := Color(0.37, 0.9, 0.96)
 const ROXO := Color(0.69, 0.31, 1)
 const VERDE := Color(0.56, 0.88, 0.17)
 var amb: Ambiente
+var placas
 var evento := -1; var sorteio := {}; var niq := {st = 0, t = 0.0, a = [0.0, 0.0, 0.0], de = [0.0, 0.0, 0.0], k = [0, 0, 0], ok = 0}; var rol := {st = 0, a = 0.0, t = 0.0}; var roda := {st = 0, a = 0.0, t = 0.0}; var dobro := {st = 0, t = 0.0}; var trap := {t = 0.0, cd = 0.0, k = 0.0}; var torre := {t = 0.0, cd = 0.0, k = 0.0, yaw = 0.0, rc = 0.0}; var missil := {n = 0, k = 0.0, cd = 0.0}; var altar := 0
 var protegido := 0.0; var levou := false; var na_partida := {}; var ondas_choque := []; var racha := 0.0; var numeros_on := true; var tique := 0
 var des: Desenho
@@ -44,9 +46,11 @@ var mover := Vector2.ZERO; var olhar := Vector2.ZERO; var atirando := false; var
 func _ready() -> void:
 	DisplayServer.window_set_title("It's Probably Zombies")
 	N.prepara(); rede = REDE.new(self); randomize(); vp = SubViewport.new(); vp.size = Vector2i(467, 216); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0; add_child(vp)
-	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); fis = Fisica.new()
+	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); placas = load("res://scripts/placas.gd").new(); des.add_child(placas); placas.monta(); fis = Fisica.new()
 	tela3d = TextureRect.new(); tela3d.texture = vp.get_texture(); tela3d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tela3d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tela3d.stretch_mode = TextureRect.STRETCH_SCALE; tela3d.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/pixel.gdshader"); var cs := []
 	for c in D.t.CORES: var k := Color(c); cs.append(Vector3(k.r, k.g, k.b))
+	cs = []
+	for c in PAL_NEON: cs.append(Vector3(c[0], c[1], c[2]) / 255.0)
 	m.set_shader_parameter("pal", cs); tela3d.material = m; hud = load("res://scripts/hud.gd").new(); hud.jogo = self; add_child(hud); hud.add_child(tela3d); hud.move_child(tela3d, 0)
 	var cf := ConfigFile.new(); if cf.load("user://recorde.cfg") == OK: recorde = cf.get_value("r", "ondas", 0)
 	recorde = Con.traz(recorde); Con.leva()
@@ -732,9 +736,10 @@ func desenha(dt: float) -> void:
 		var g: Array = d.g; var ex: bool = g[3] == "x"; des.poe(CAIXA, Desenho.trs(Vector3(g[0], g[4] / 2.0, g[1]), Vector3.ZERO, Vector3(g[2], g[4], 0.35) if ex else Vector3(0.35, g[4], g[2])), D.c("madeira"), 0, T_.tabua, -1, 0.5)
 		for y in [0.5, g[4] - 0.8]: des.poe(CAIXA, Desenho.trs(Vector3(g[0], y, g[1]), Vector3.ZERO, Vector3(g[2] + 0.1, 0.4, 0.5) if ex else Vector3(0.5, 0.4, g[2] + 0.1)), br, 0, T_.zebra)
 	rede.desenha()
+	placas.luzes(des, o)
 	for e: Zumbi in Z: desenha_zumbi(e, dt if estado == "jogo" else 0.0)
-	var B: Array = D.t.BOXSPOT[caixa.spot]; var bp := Vector3(B[0], 0, B[1]); var cz := Color(0.216, 0.94, 0.784); des.poe(CAIXA, Desenho.trs(bp + Vector3(0, 0.45, 0), Vector3.ZERO, Vector3(2, 0.8, 1)), br, 0, T_.tabua, T_.misterio); des.poe(CAIXA, Desenho.trs(bp + Vector3(0, 0.86, 0), Vector3.ZERO, Vector3(1.8, 0.06, 0.8)), cz, 1); des.poe(CAIXA, Desenho.trs(bp + Vector3(0, 0.88, -0.5), Vector3(-caixa.tampa * 1.7, 0, 0)) * Desenho.trs(Vector3(0, 0.1, 0.5), Vector3.ZERO, Vector3(2.08, 0.2, 1.08)), D.c("mad2"), 0, T_.tabua, T_.zebra); des.poe("cilindro", Desenho.trs(bp + Vector3(0, 14, 0), Vector3.ZERO, Vector3(0.12, 24, 0.12)), cz, 1)
-	for s in [-1, 1]: des.poe(CAIXA, Desenho.trs(bp + Vector3(s * 0.82, 0.45, 0), Vector3.ZERO, Vector3(0.14, 0.84, 1.06)), D.c("ouro"))
+	var B: Array = D.t.BOXSPOT[caixa.spot]; var bp := Vector3(B[0], 0, B[1]); var cz := Color(0.216, 0.94, 0.784); var cx: Sprite3D = placas.caixa
+	cx.texture = load("res://arte/%s.png" % ("caixaf" if caixa.st == "fechada" else "caixa")); cx.position = bp + Vector3(0, cx.texture.get_height() * cx.pixel_size / 2.0, 0); cx.rotation.y = atan2(o.x - bp.x, o.z - bp.z); des.poe("cilindro", Desenho.trs(bp + Vector3(0, 14, 0), Vector3.ZERO, Vector3(0.05, 24, 0.05)), cz, 1)
 	if caixa.st != "fechada": var y := 1.75 if caixa.st == "pronta" else minf(1.75, 0.9 + caixa.t * 0.5); desenha_arma(caixa.mostra, Desenho.trs(bp + Vector3(0.3, y, 0.1), Vector3(0, 1.57, 0), Vector3.ONE * 2), des.coisas); des.figura(bp + Vector3(0, 1.7, -0.1), 3.2, "brilho", D.cor(D.t.RC[caixa.mostra.rar]), 0.55)
 	if estado == "menu": return
 	if bateria == 0: var y := 0.55 + sin(T * 3) * 0.07; des.poe("battery_big", Desenho.trs(Vector3(bat_p.x, y - 0.3, bat_p.y), Vector3(0, T * 1.4, 0), Vector3.ONE * 0.8), br, 0.3, T_.gpal); des.figura(Vector3(bat_p.x, y, bat_p.y), 1.7, "brilho", Color(0.56, 0.88, 0.17), 0.7)
