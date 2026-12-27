@@ -133,7 +133,7 @@ func raio_zumbi(o: Vector3, d: Vector3, m: float, larg := 0.0, pula := []) -> Ar
 	return b
 func atira() -> void:
 	var a := armas[ai]; var b: Dictionary = D.t.WT[a.tipo]; a.bala -= 0 if ev(12) else 1; a.n += 1; if a.n == 1: Con.marca("arsenal", a.tipo)
-	cool = 60.0 / b.rpm; rec = minf(1.6, rec + b.rec * 0.7); coice += b.rec * 0.016; yaw += randf_range(-1, 1) * b.rec * 0.0032; clar = minf(0.6, 0.2 + b.rec * 0.16); clar_c = cor_arma(a) if a.pap or a.el != "" else Color(1, 0.72, 0.32); fk = minf(1.4, fk + b.rec * 0.5); rr = randf_range(-1, 1) * minf(1, b.rec); treme = maxf(treme, b.rec * 0.09); fogo_t = 0.055; Som.tiro(a.tipo)
+	cool = 60.0 / b.rpm; rec = minf(1.6, rec + b.rec * 0.7); coice += b.rec * 0.012; yaw += randf_range(-1, 1) * b.rec * 0.0032; clar = minf(0.6, 0.2 + b.rec * 0.16); clar_c = cor_arma(a) if a.pap or a.el != "" else Color(1, 0.72, 0.32); fk = minf(1.4, fk + b.rec * 0.5); rr = randf_range(-1, 1) * minf(1, b.rec); treme = maxf(treme, b.rec * 0.065); fogo_t = 0.055; Som.tiro(a.tipo)
 	var cam := des.cam.global_transform; var o := cam.origin; var F := -cam.basis.z; var boca := (vm2 if duas(a.tipo) and a.n % 2 else vm) * Vector3(0, D.t.MUZ[a.tipo][1], D.t.MUZ[a.tipo][0]); var c := cor_arma(a); var mu: float = (1 + a.lvl * 0.6) * TURB[a.pap] * (1.2 if vant[3] else 1.0)
 	if a.lenda and a.tipo == "precisao" and grana >= 50: grana -= 50; mu *= 2
 	des.acende(boca, 7.5 + b.rec * 2, clar_c, 1.6 + b.rec)
@@ -750,19 +750,23 @@ func luva(x: Transform3D, p: Vector3, r: Vector3) -> void:
 	pe.call(CAIXA, Vector3.ZERO, Vector3(0.1, 0.085, 0.12), c); for i in 4: pe.call(CAIXA, Vector3(-0.055, 0.03 - i * 0.026, -0.045), Vector3(0.055, 0.024, 0.055), c)
 	pe.call(CAIXA, Vector3(0.045, 0.045, -0.03), Vector3(0.035, 0.035, 0.09), c); pe.call("cilindro", Vector3(0.005, -0.02, 0.13), Vector3(0.1, 0.16, 0.1), D.c("preto"), 1.57); pe.call("cilindro", Vector3(0.01, -0.03, 0.32), Vector3(0.125, 0.3, 0.125), Color(0.29, 0.227, 0.188), 1.57)
 func desenha_mao() -> void:
-	var a := armas[ai]; var b := sin(bob); var b2 := absf(cos(bob)); var mv := clampf(vel.length() / 5, 0, 1); var r := sin((1 - rel / relm) * PI) if rel > 0 and not maos.tem(a.tipo) else 0.0; var sw := swap / 0.35; var du: bool = duas(a.tipo); var L: float = D.t.MUZ[a.tipo][0]; var SC := 0.98 if du else 0.8; var y := -0.25 - b2 * 0.012 * mv - r * 0.2 - minf(sw, 3) * 0.35; var x := (0.34 if du else 0.31) + b * 0.012 * mv; var cam := des.cam.global_transform
+	var a := armas[ai]; var b := sin(bob); var b2 := absf(cos(bob)); var mv := clampf(vel.length() / 5, 0, 1); var r := sin((1 - rel / relm) * PI) if rel > 0 and not maos.tem(a.tipo) else 0.0
+	# abaixa a arma: recarga sem animação, granada e refrigerante
+	if rel > 0 and maos.tem(a.tipo) and not maos.recarrega_na_mao(a.tipo): r = desce(1.0 - rel / relm)
+	if not uso.is_empty(): r = maxf(r, desce(inverse_lerp(0.14 if uso.n == "mao_granada" else 0.0, 1.0, uso.t)))
+	var fundo := r if maos.tem(a.tipo) else 0.0; var sw := swap / 0.35; var du: bool = duas(a.tipo); var L: float = D.t.MUZ[a.tipo][0]; var SC := 0.98 if du else 0.8; var y := -0.25 - b2 * 0.012 * mv - r * 0.2 - fundo * 0.16 - minf(sw, 3) * 0.35; var x := (0.34 if du else 0.31) + b * 0.012 * mv; var cam := des.cam.global_transform
 	var lado := func(sg: float, rc: float) -> Transform3D: return cam * Desenho.trs(Vector3(sg * x - sway.x * 0.25, y + sway.y * 0.2, -0.52 + rc * 0.115), Vector3(0.1 + rc * 0.24 - r * 0.5 - sw * 0.8 + sway.y * 0.4, sg * 0.3 + sway.x * 0.6 + r * 0.25 * sg, sg * (r * 0.5 - 0.06) + rr * rc * 0.09 + b * 0.015 * mv), Vector3.ONE * SC)
 	if maos.tem(a.tipo):
-		var qr := 1.0 - rel / relm if rel > 0 else 0.0; var er := smoothstep(0.0, 1.0, clampf(minf(qr, 1.0 - qr) / 0.16, 0.0, 1.0)) # na recarga a arma sobe para o pente aparecer
-		vm = lado.call(1.0, rec * 0.45); vm.origin += cam.basis * Vector3(-0.02 - er * 0.05, 0.045 + er * 0.06, -0.05 - er * 0.16) # a animação já traz o coice e a recarga
+		var qr := 1.0 - rel / relm if rel > 0 else 0.0; var er := desce(qr, 0.16) if maos.recarrega_na_mao(a.tipo) else 0.0 # na recarga a arma sobe para o pente aparecer
+		vm = lado.call(1.0, minf(rec, 0.7) * 0.25); vm.origin += cam.basis * Vector3(-0.02 - er * 0.05, 0.045 + er * 0.06, -0.05 - er * 0.16) # a animação já traz o coice e a recarga
 		var k: Vector3 = Vector3(des.pal.shC.r, des.pal.shC.g, des.pal.shC.b).lerp(Vector3(des.pal.sunC.r, des.pal.sunC.g, des.pal.sunC.b), 0.62); k = Vector3.ONE * 0.5 + k * 0.5 + Vector3(des.clarao.r, des.clarao.g, des.clarao.b) * 0.5
-		if not uso.is_empty(): vm.origin -= cam.basis * Vector3(0, 0, 0.0); maos.usa(uso.n, vm, uso.t, k); return
 		var tc := D.cor(D.t.PAPC[a.pap]) if a.pap else D.c("ouro") if a.lenda else Color.WHITE; var tv := Vector3.ONE.lerp(Vector3(tc.r, tc.g, tc.b) * 1.5, 0.7 if a.pap or a.lenda else 0.0)
 		maos.mostra(a.tipo, vm, get_process_delta_time(), a.n, 60.0 / D.t.WT[a.tipo].rpm, 1.0 - rel / relm if rel > 0 else -1.0, k, tv); clarao_cano(a, cam, L, false); return
 	var im := a.n % 2; vm = lado.call(1.0, rec * 0.25 if du and im else rec); desenha_arma(a, vm, des.mao); luva(vm, Vector3(0, -0.06, 0.02), Vector3(0.1, 0, 0))
 	if du: vm2 = lado.call(-1.0, rec if im else rec * 0.25); desenha_arma(a, vm2, des.mao); luva(vm2, Vector3(0, -0.06, 0.02), Vector3(0.1, 0, 0))
 	else: luva(vm, Vector3(-0.02, -0.05 - r * 0.22, L * 0.55), Vector3(0.15, 0, -0.35))
 	clarao_cano(a, cam, L, du and im == 1)
+static func desce(q: float, borda := 0.25) -> float: return smoothstep(0.0, 1.0, clampf(minf(q, 1.0 - q) / borda, 0.0, 1.0))
 func duas(t: String) -> bool: return D.t.DUAS.has(t) and not maos.tem(t)
 func clarao_cano(a: Arma, cam: Transform3D, L: float, segunda: bool) -> void:
 	if fogo_t > 0: var p := (vm2 if segunda else vm) * Vector3(0, D.t.MUZ[a.tipo][1], L); var s: float = (0.28 + D.t.WT[a.tipo].rec * 0.09) * randf_range(0.85, 1.2); var F := -cam.basis.z; var io := a.el == "choque" or a.tipo == "plasma" or a.pap == 2; des.figura(p + F * 0.12, s * 1.5, "brilho", cor_arma(a), 0.6); des.quadro(p + F * 0.1, s * (1.0 if D.t.WT[a.tipo].rec > 1 else 0.8), "cano_ion" if io else "cano_g" if D.t.WT[a.tipo].rec > 1.5 else "cano", a.n % 3, Color(0.7, 1.2, 0.4) if a.el == "acido" else Color(1.1, 0.6, 1.2) if a.pap == 1 else Color.WHITE, 1, a.n * 1.9, 0.35)

@@ -1,16 +1,24 @@
 extends Node3D
 ## Mãos e armas em 3D animadas, vistas pelo jogador. Cada .glb traz "maos", "mangas", "arma" e "peca" separadas e as animações parada, tiro e recarga.
-const TIPOS := ["pistola", "revolver", "smg", "fuzil", "precisao", "escopeta", "tambor", "lanca", "plasma", "besta", "chamas", "granada", "mao_granada", "mao_refri"]
+const TIPOS := ["pistola", "revolver", "smg", "fuzil", "precisao", "escopeta", "tambor", "lanca", "plasma", "besta", "chamas", "granada"]
+## Recarga ainda sem animação boa: o jogo só abaixa a arma (tirar da lista quando o modelo refeito chegar).
+const SEM_RECARGA := ["revolver", "lanca"]
 var _pele: Texture2D # a pintura das mãos é a mesma em todas
 var _m := {} # tipo -> {no, anim, mats da arma, mats da pele}
 var _t := 0.0
 var _n := -1
 var _tiro := 9.0
+## Quanto do coice desenhado em cada modelo aparece no jogo (1 = como veio).
+const COICE := {"pistola": 0.55, "revolver": 0.6, "smg": 0.6, "fuzil": 0.6, "precisao": 0.4, "escopeta": 0.55, "tambor": 0.6, "lanca": 0.6, "plasma": 0.6, "besta": 0.6, "chamas": 0.45, "granada": 0.6}
 
 func prepara() -> void:
 	for t in TIPOS:
 		var no: Node3D = load("res://maos3d/%s.glb" % t).instantiate(); add_child(no); no.visible = false
 		var e := {no = no, anim = no.find_child("AnimationPlayer", true, false), arma = [], pele = []}; _m[t] = e
+		if COICE.has(t):
+			var esq: Skeleton3D = no.find_child("Skeleton3D", true, false); var s := Transform3D.IDENTITY; var q: Node3D = esq
+			while q != no: s = q.transform * s; q = q.get_parent()
+			e.esq = esq; e.s = s; e.osso = esq.find_bone("arma_ctrl"); e.anim.play("tiro"); e.anim.seek(0.0, true); e.r0 = esq.get_bone_global_pose(e.osso); e.anim.stop()
 		for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
 			mi.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); var velho: BaseMaterial3D = mi.mesh.surface_get_material(0)
 			var m := ShaderMaterial.new(); m.shader = load("res://shaders/maos.gdshader"); m.render_priority = 20
@@ -27,6 +35,7 @@ func usa(nome: String, x: Transform3D, quanto: float, luz: Vector3) -> void: # g
 	for m in e.arma + e.pele: m.set_shader_parameter("luz", luz)
 
 func tem(tipo: String) -> bool: return _m.has(tipo)
+func recarrega_na_mao(tipo: String) -> bool: return _m.has(tipo) and not tipo in SEM_RECARGA
 func esconde() -> void: for t in _m: _m[t].no.visible = false
 
 func mostra(tipo: String, x: Transform3D, dt: float, tiros: int, folga: float, recarga: float, luz: Vector3, tinta: Vector3) -> void:
@@ -36,9 +45,14 @@ func mostra(tipo: String, x: Transform3D, dt: float, tiros: int, folga: float, r
 	for t in _m: _m[t].no.visible = t == tipo or dt == 0.0
 	var e: Dictionary = _m[tipo]; e.no.global_transform = x; var p: AnimationPlayer = e.anim; var nome := "parada"; var onde := fmod(_t, 2.0)
 	var lt: float = p.get_animation("tiro").length; var dura := minf(lt, folga)
-	if recarga >= 0.0: nome = "recarga"; onde = recarga * p.get_animation("recarga").length * 0.999; _tiro = 9.0
+	if recarga >= 0.0:
+		_tiro = 9.0
+		if not tipo in SEM_RECARGA: nome = "recarga"; onde = recarga * p.get_animation("recarga").length * 0.999
 	elif _tiro < dura: nome = "tiro"; onde = _tiro / dura * lt
 	if p.current_animation != nome: p.play(nome); p.pause()
 	p.seek(onde, true)
+	if nome == "tiro": # amacia o coice: o mesmo giro e recuo, em todos os ossos, só que menor
+		var r: Transform3D = e.esq.get_bone_global_pose(e.osso) * e.r0.affine_inverse()
+		e.no.global_transform = x * e.s * Transform3D.IDENTITY.interpolate_with(r, COICE[tipo]) * r.affine_inverse() * e.s.affine_inverse()
 	for m in e.arma: m.set_shader_parameter("luz", luz); m.set_shader_parameter("tinta", tinta)
 	for m in e.pele: m.set_shader_parameter("luz", luz)
