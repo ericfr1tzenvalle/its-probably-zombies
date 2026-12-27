@@ -104,10 +104,14 @@ window.ipz = (() => {
 </script>
 <script>
 // O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
-const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 29557536 };
+const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 32219208 };
+// A barra é dividida pelo que acontece de verdade: baixar (até 50%), ligar o motor, e o jogo preparando cada parte (65% a 100%).
+function mostra(q) { q = Math.min(1, q); barra.style.width = q * 100 + '%'; document.getElementById('palco').style.setProperty('--q', q); }
+window.carga = f => { diz.textContent = f < .6 ? 'Montando o mapa' : 'Acendendo as luzes'; mostra(.65 + .35 * Math.min(1, f)); };
+window.pronto = () => { mostra(1); document.getElementById('abre').style.display = 'none'; };
 function conta(nome, r) {
   if (!r.ok) throw Error(nome + ' não abriu (' + r.status + ')');
-  return r.body.pipeThrough(new TransformStream({ transform(c, k) { lidos[nome] = (lidos[nome] || 0) + c.length; const q = Object.values(lidos).reduce((a, b) => a + b, 0) / (total['motor.bin'] + total['jogo.bin']); barra.style.width = Math.min(100, q * 100) + '%'; document.getElementById('palco').style.setProperty('--q', Math.min(1, q)); if (q > .995) diz.textContent = 'Montando o mapa'; k.enqueue(c); } }));
+  return r.body.pipeThrough(new TransformStream({ transform(c, k) { lidos[nome] = (lidos[nome] || 0) + c.length; const q = Object.values(lidos).reduce((a, b) => a + b, 0) / (total['motor.bin'] + total['jogo.bin']); mostra(q * .5); if (q > .995) diz.textContent = 'Ligando o motor'; k.enqueue(c); } }));
 }
 window.fetch = (u, o) => {
   const s = String(u?.url || u);
@@ -119,7 +123,7 @@ function falha(e) { document.getElementById('abre').hidden = false; document.get
 if (!window.DecompressionStream || !window.WebAssembly) falha('este navegador é antigo demais');
 else {
   const motor = new Engine({ args: [], canvasResizePolicy: 2, executable: 'index', mainPack: 'index.pck', experimentalVK: false, focusCanvas: true, gdextensionLibs: [], ensureCrossOriginIsolationHeaders: false, serviceWorker: '', fileSizes: {} });
-  motor.startGame({}).then(() => document.getElementById('abre').style.display = 'none', falha);
+  motor.startGame({}).then(() => { if (document.getElementById('abre').style.display !== 'none') { diz.textContent = 'Montando o mapa'; mostra(.65); setTimeout(window.pronto, 45000); } }, falha);
 }
 document.addEventListener('contextmenu', e => e.preventDefault());
 </script>

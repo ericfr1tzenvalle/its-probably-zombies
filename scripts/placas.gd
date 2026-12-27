@@ -5,6 +5,11 @@ var caixa: Sprite3D
 var _placas := []
 var _fachos := []
 var _t := 0.0
+var _roleta: Node3D
+var _eventos: Node3D
+var _bola: Sprite3D
+var dado := Node3D.new()
+var facho_caixa: MeshInstance3D
 var _halo: GradientTexture2D
 
 func _mat(cor: Color, tex: Texture2D = null) -> StandardMaterial3D:
@@ -13,7 +18,7 @@ func _mat(cor: Color, tex: Texture2D = null) -> StandardMaterial3D:
 func _placa(n: String, p: Vector3, yaw: float, larg: float) -> Sprite3D:
 	var s := Sprite3D.new(); s.texture = load("res://arte/%s.png" % n); s.pixel_size = larg / s.texture.get_width(); s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD; s.shaded = false; s.position = p; s.rotation.y = yaw; add_child(s); return s
 
-func monta() -> void:
+func monta(des) -> void:
 	# centro, largura e altura medidos nas placas antigas
 	var H := PI / 2
 	_halo = GradientTexture2D.new(); var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0)); _halo.gradient = g; _halo.fill = GradientTexture2D.FILL_RADIAL; _halo.fill_from = Vector2(0.5, 0.5); _halo.fill_to = Vector2(1, 0.5)
@@ -26,6 +31,42 @@ func monta() -> void:
 	for m in [[7.13, 0.82, 0.0], [-10.35, 29.62, 0.0], [-51.79, 49.45, H], [-34.5, -26.72, 0.0], [-20.31, 20.7, -H], [66.7, 22.24, PI]]: _sobre("muni", Vector3(m[0], 2.5, m[1]), m[2], 2.7, 0.85, Color(1.0, 0.75, 0.2))
 	caixa = _placa("caixa", Vector3.ZERO, 0, 2.0)
 	_holofotes()
+	_texturas(des.mundo.get_shader_parameter("tex"))
+	var E := D.E
+	_roleta = _placa("roleta_disco", Vector3(-13.75 * E + 0.26, 2.9, -9 * E), H, 3.4)
+	_placa("seta", Vector3(-13.75 * E + 0.34, 4.45, -9 * E), H, 0.42)
+	_bola = _placa("bola", Vector3.ZERO, H, 0.24)
+	_eventos = _placa("roda_disco", Vector3(0, 3.4, -23.36 * E + 0.18), 0, 4.1)
+	_placa("seta", Vector3(0, 5.3, -23.36 * E + 0.28), 0, 0.5)
+	_placa("mesa", Vector3(-3.45, 1.09, -9.775), 0, 3.7).rotation = Vector3(-H, 0, 0)
+	_placa("mesa", Vector3(4.6, 1.09, -14.95), 0, 3.7).rotation = Vector3(-H, 0.5, 0)
+	add_child(dado)
+	var faces := [[Vector3(0, 0, 1), Vector3.ZERO], [Vector3(0, 0, -1), Vector3(0, PI, 0)], [Vector3(1, 0, 0), Vector3(0, H, 0)], [Vector3(-1, 0, 0), Vector3(0, -H, 0)], [Vector3(0, 1, 0), Vector3(-H, 0, 0)], [Vector3(0, -1, 0), Vector3(H, 0, 0)]]
+	for i in 6:
+		var f := _placa("dado%d" % (i + 1), Vector3.ZERO, 0, 0.62); remove_child(f); dado.add_child(f); f.position = faces[i][0] * 0.3; f.rotation = faces[i][1]; f.double_sided = false
+	facho_caixa = _cone(0.3, 1.5, 26.0, Color(0.3, 1.0, 0.85)); add_child(facho_caixa)
+
+func _texturas(ta: Texture2DArray) -> void:
+	_troca(ta, "rolos", load("res://arte/rolos.png").get_image()); _troca(ta, "pip3", load("res://arte/dado3.png").get_image()); _troca(ta, "pip5", load("res://arte/dado5.png").get_image())
+	var liso := Image.create(256, 256, false, Image.FORMAT_RGBA8); liso.fill(Color(0.2, 0.05, 0.24)); _troca(ta, "feltro", liso)
+
+func _troca(ta: Texture2DArray, nome: String, im: Image) -> void:
+	var i: int = D.camada[nome]; var velha := ta.get_layer_data(i); im = im.duplicate()
+	if im.is_compressed(): im.decompress()
+	im.clear_mipmaps(); im.resize(velha.get_width(), velha.get_height()); if velha.has_mipmaps(): im.generate_mipmaps()
+	im.convert(velha.get_format()); ta.update_layer(im, i)
+
+func _cone(base: float, topo: float, alto: float, cor: Color) -> MeshInstance3D:
+	var c := CylinderMesh.new(); c.top_radius = topo; c.bottom_radius = base; c.height = alto; c.radial_segments = 12; c.cap_top = false; c.cap_bottom = false
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/facho.gdshader"); m.set_shader_parameter("cor", Vector3(cor.r, cor.g, cor.b))
+	var f := MeshInstance3D.new(); f.mesh = c; f.material_override = m; return f
+
+func maquinas(rol: Dictionary, roda: Dictionary) -> void:
+	_roleta.basis = Basis(Vector3.UP, PI / 2) * Basis(Vector3.BACK, rol.a)
+	_eventos.basis = Basis(Vector3.BACK, roda.a)
+	# a bola corre ao contrário e para em cima, onde a seta marca o número
+	var a: float = -rol.a * 2.0 if rol.st else 0.0; var r := 1.2
+	_bola.position = _roleta.position + Vector3(0.06, cos(a) * r, sin(a) * r)
 
 func _sobre(n: String, centro: Vector3, yaw: float, lmax: float, alt: float, cor: Color) -> void:
 	var t: Texture2D = load("res://arte/%s.png" % n); var larg := minf(lmax, alt * t.get_width() / t.get_height()) * AUMENTO; var h := larg * t.get_height() / t.get_width()
