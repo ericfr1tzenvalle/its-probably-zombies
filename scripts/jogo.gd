@@ -11,8 +11,11 @@ const CAIXA := "caixa"
 const REDE := preload("res://scripts/rede.gd")
 var rede
 const N := preload("res://scripts/novos.gd")
+const ONDAS := preload("res://scripts/ondas.gd")
+var plano := ONDAS.new()
+var breu := 0.0
 var empurrao := Vector2.ZERO; var ofusca := 0.0; var raio_ima := []; var bomba_t := 0.0; var bombas := []
-const EV := [["Chuva de Fichas", "Dinheiro em dobro"], ["Gravidade de Lua", "Todo mundo pula alto"], ["Cabeçudos", "Cabeças enormes, tiro na testa vale mais"], ["Casa Cheia", "Mais inimigos, prêmio no fim da onda"], ["Sangue Quente", "Inimigos rápidos; cada abate cura"], ["Bala de Ouro", "Seu dano dobra nesta onda"], ["Noite de Gala", "Escurece, mas os prêmios são melhores"], ["Palhaçada", "Só palhaço, e eles explodem em cadeia"], ["Matilha", "Uma onda de cachorros"], ["Chão de Gelo", "Você e eles escorregam"], ["Tudo Explode", "Cada morte explode e leva os vizinhos"], ["Bombardeio", "Saia dos círculos no chão"], ["Munição Infinita", "Atire sem gastar bala"], ["Só na Cabeça", "Tiro no corpo quase não faz nada"], ["Gigantes", "Poucos, enormes e valem mais"], ["Tudo ou Nada", "Você e eles batem o dobro"]]
+const EV := [["Chuva de Fichas", "Dinheiro em dobro"], ["Gravidade de Lua", "Todo mundo pula alto"], ["Cabeçudos", "Cabeças enormes, tiro na testa vale mais"], ["Casa Cheia", "Mais inimigos, prêmio no fim da onda"], ["Sangue Quente", "Inimigos rápidos; cada abate cura"], ["Bala de Ouro", "Seu dano dobra nesta onda"], ["Noite de Gala", "Escurece, mas os prêmios são melhores"], ["Palhaçada", "Só palhaço, e eles explodem em cadeia"], ["Matilha", "Uma onda de cachorros"], ["Chão de Gelo", "Você e eles escorregam"], ["Tudo Explode", "Cada morte explode e leva os vizinhos"], ["Bombardeio", "Saia dos círculos no chão"], ["Munição Infinita", "Atire sem gastar bala"], ["Só na Cabeça", "Tiro no corpo quase não faz nada"], ["Gigantes", "Poucos, enormes e valem mais"], ["Tudo ou Nada", "Você e eles batem o dobro"], ["Adaptar", "Os zumbis aprendem com a sua última onda"]]
 const FORCA := [1.0, 1.25, 1.55, 1.9, 2.4] # dano por raridade
 const TURB := [1.0, 2.0, 3.6, 6.0] # dano por nível da Turbinadora
 const RESERVA := {pistola = 6, revolver = 6, smg = 5.5, escopeta = 5.5, fuzil = 5, precisao = 5.5, lanca = 3, tambor = 4, plasma = 5, besta = 6, chamas = 3, granada = 3} # pentes guardados
@@ -162,6 +165,7 @@ func fere(e: Zumbi, d: float, testa: bool, el: String, p: Vector3, bala := false
 	if e.acido > 0: d *= 1.3
 	if ev(5) or ev(15): d *= 2
 	if ev(13) and bala and not testa: d *= 0.25
+	if plano.licao == "testa" and testa and espera <= 0: d *= 0.5
 	if e.novo != "":
 		d = N.recebe(self, e, d, testa, bala, p)
 		if d <= 0: return
@@ -189,6 +193,7 @@ func mata(e: Zumbi, testa: bool) -> void:
 	if rede.ativo and rede.anfitriao: rede.manda({t = "m", i = e.id, v = testa, meu = rede.autor})
 	if meu:
 		abates += 1; Con.soma("abates"); if e.k == "banca": Con.soma("chefes")
+		plano.abates += 1; plano.testas += int(testa); plano.dist += Vector2(e.p.x - P.x, e.p.z - P.z).length()
 		ganha(roundi(e.d.cash * 0.5 * (1.3 if testa else 1.0) / 5) * 5)
 	Som.toca("g%d" % (randi() % 3), 0.8); if randf() < 0.55: Som.toca("m%d" % (randi() % 3), 0.5)
 	var hy: Vector3 = e.p + Vector3(0, e.d.cy * e.s, 0); var meio: Vector3 = e.p + Vector3(0, e.d.h * 0.55, 0)
@@ -469,7 +474,7 @@ func premia_roleta() -> void:
 	var n: int = rol.n; var q := 0 if n == 0 else 1 if n % 2 else 2; var nm: String = ["Verde", "Vermelho", "Preto"][q]
 	if q == rol.q: Con.soma("verde", 0 if q else 1); var v: int = rol.b * (2 if q else 14); ganha(v, true); Som.toca("moedas", 1); hud.aviso("%s %d" % [nm, n], "+$%d" % v, Color("#ffc21f")); anim("p_estouro", Vector3(-12.9, 2.9, -9), 4, 0.5, D.c("ouro"), 0.6)
 	else: hud.aviso("%s %d" % [nm, n], "Perdeu $%d" % rol.b, Color("#ff6a4a"), 1.8)
-func sorteia_evento(n := -1) -> void: var q := n if n >= 0 else randi() % EV.size(); sorteio = {t = 0.0, r = q, k = 0.0, i = 0}; roda = {st = 1, t = 0.0, a = roda.a, de = fmod(roda.a, TAU), ate = TAU * 4 + (q % 8) * TAU / 8 + randf_range(-0.25, 0.25)}
+func sorteia_evento(n := -1) -> void: var q := n if n >= 0 else ONDAS.ADAPTAR if onda >= 2 and randf() < 0.15 else randi() % ONDAS.ADAPTAR; sorteio = {t = 0.0, r = q, k = 0.0, i = 0}; roda = {st = 1, t = 0.0, a = roda.a, de = fmod(roda.a, TAU), ate = TAU * 4 + (q % 8) * TAU / 8 + randf_range(-0.25, 0.25)}
 func chama_onda() -> void:
 	if rede.convidado: rede.manda({t = "vem"})
 	else: espera = 0.01
@@ -561,11 +566,25 @@ func _process(dt_real: float) -> void:
 		od.append(v)
 	while od.size() < 3: od.append(Vector4())
 	m.set_shader_parameter("onda", od); m.set_shader_parameter("calor", clampf(1.5 - Vector2(P.x + 32, P.z + 10.8).length() / 9, 0, 1) if energia and zona == 5 else 0.0); Som.musica("m_chefe" if chefe != null and estado == "jogo" else "m_onda" if estado == "jogo" and espera <= 0 else "m_calma", 0.42 if estado == "jogo" else 0.6)
+	var escuro := estado != "menu" and onda > 0 and espera <= 0 and ONDAS.especial(onda) == "blecaute"; breu = lerpf(breu, 1.0 if escuro else 0.0, minf(1, dt_real * 3)); tela3d.material.set_shader_parameter("escuro", breu)
 	desenha(dt); des.fecha(); hud.queue_redraw(); tela3d.material.set_shader_parameter("dor", 0.8 if caido > 0 else maxf(dor * 0.7, 0.5 if hp / hpm < 0.35 and estado == "jogo" else 0.0))
 func comeca_onda() -> void:
 	onda += 1; espera = 0; levou = false; rede.onda_nova(); var ch := onda % 5 == 0; faltam = roundi(minf(46, 5 + onda * 2.6) * (1.5 if ev(3) else 1.4 if ev(8) else 0.6 if ev(14) else 1.0)); nasce = 0.6; if rede.ativo: faltam = roundi(faltam * 1.5)
-	hud.aviso("O grandão chegou" if ch else "Onda %d" % onda, "%s: %s" % [EV[evento][0], EV[evento][1].to_lower()] if evento >= 0 else "Derrube todos"); Som.toca("porta", 0.4, 0.6)
+	var esp := ONDAS.especial(onda)
+	if esp == "matilha": faltam = roundi(faltam * 1.2)
+	elif esp == "pesados": faltam = roundi(faltam * 0.6)
+	plano.monta(onda, faltam, evento)
+	hud.aviso("O grandão chegou" if ch else ONDAS.ESPECIAL[esp][0] if esp != "" else "Onda %d" % onda, "%s: %s" % [EV[evento][0], EV[evento][1].to_lower()] if evento >= 0 else ONDAS.ESPECIAL[esp][1] if esp != "" else "Derrube todos"); Som.toca("porta", 0.4, 0.6)
+	if plano.licao != "": hud.aviso("Eles se adaptaram", ONDAS.LICAO[plano.licao][0], Color("#ff6a4a"), 4)
 	if ch: faltam = roundi(faltam * 0.6); var b := entrada(8); nasce_zumbi("banca", Vector3(b[3], 0, b[4]))
+func nasce_do_plano() -> void:
+	var ritmo := maxf(0.35, 1.45 - onda * 0.08)
+	if not plano.fila.is_empty() and plano.fila[0] == "|": # respiro; no fim da onda ele encurta (o pico)
+		plano.fila.pop_front(); nasce = (ritmo * 2.2 + 1.2) * (0.5 if faltam <= 7 else 1.0); return
+	var k: String = plano.fila.pop_front() if not plano.fila.is_empty() else sorteia_zumbi()
+	if ev(7) or ev(8): k = sorteia_zumbi() # o evento manda em quem vem
+	var e := nasce_zumbi(k); faltam -= 1; nasce = ritmo * randf_range(0.3, 0.5)
+	if plano.licao == "correndo": e.spd *= 1.2
 func sorteia_zumbi() -> String:
 	if ev(8) and randf() < 0.85: return "viralata"
 	if ev(7) and randf() < 0.75: return "bola8"
@@ -616,6 +635,7 @@ func passo(dt: float) -> void:
 		elif armas.size() > 1 and armas[1 - ai].bala + armas[1 - ai].res > 0: troca()
 		else: cool = 0.4; hud.aviso("Sem munição", "Compre numa placa de munição", Color("#ff6a4a"), 1.6)
 	if a.bala <= 0 and rel <= 0: recarrega()
+	if espera <= 0 and onda > 0 and caido <= 0: plano.tempo += dt; plano.andou += vel.length() * dt
 	# ondas
 	if rede.convidado: pass
 	elif espera > 0:
@@ -623,7 +643,7 @@ func passo(dt: float) -> void:
 		if espera <= 0 and sorteio: espera = 0.1
 		elif espera <= 0: comeca_onda()
 	else:
-		nasce -= dt; if faltam > 0 and nasce <= 0 and Z.size() < mini(16, 7 + int(onda * 1.2)): nasce_zumbi(sorteia_zumbi()); faltam -= 1; nasce = maxf(0.35, 1.45 - onda * 0.08) * randf_range(0.6, 1.3)
+		nasce -= dt; if faltam > 0 and nasce <= 0 and Z.size() < mini(16, 7 + int(onda * 1.2)): nasce_do_plano()
 		if faltam == 0 and Z.is_empty() and nasce < -1: ganha(75 + onda * 25 + (400 if ev(3) else 0), true); Con.recorde("onda", onda); Con.soma("ileso", 1 if onda >= 3 and not levou else 0); evento = -1; espera = 20; get_tree().create_timer(4).timeout.connect(func(): if estado == "jogo" and espera > 0 and not sorteio and evento < 0: sorteia_evento()); hp = hpm; Som.toca("liga", 0.4, 1.4)
 	var z := D.zona(P.x, P.z)
 	if z >= 0 and z != zona: zona = z; refaz_ambiente(); if not vistas.has(z): vistas[z] = 1; Con.recorde("areas", vistas.size()); hud.aviso(D.t.ZN8[z], ["", "", "", "A fogueira cura", "O altar aceita apostas de sangue", "Tem uma torre de tiro", "Tem um teleporte", "O rádio chama mísseis"][z])
