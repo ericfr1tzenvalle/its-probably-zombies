@@ -49,6 +49,7 @@ func _ready() -> void:
 	for c in D.t.CORES: var k := Color(c); cs.append(Vector3(k.r, k.g, k.b))
 	m.set_shader_parameter("pal", cs); tela3d.material = m; hud = load("res://scripts/hud.gd").new(); hud.jogo = self; add_child(hud); hud.add_child(tela3d); hud.move_child(tela3d, 0)
 	var cf := ConfigFile.new(); if cf.load("user://recorde.cfg") == OK: recorde = cf.get_value("r", "ondas", 0)
+	recorde = Con.traz(recorde); Con.leva()
 	menu()
 func menu() -> void:
 	rede.sai()
@@ -242,7 +243,7 @@ func apanha(d: float) -> void:
 	hp -= d; ferido = 0; dor = minf(1, dor + 0.5); racha = maxf(racha, 0.7); treme = maxf(treme, 0.25); Som.toca("g1", 0.6, 0.7); Input.vibrate_handheld(30)
 	if hp <= 0: hp = 0; quedas += 1; caido = maxf(4, 11 - quedas * 1.6); if armas[ai].bala + armas[ai].res < 3: armas[ai].bala = armas[ai].pente
 func fim() -> void:
-	rede.fora = false; estado = "fim"; hud.aba = ""; hud.novo = onda - 1 > recorde; if onda - 1 > recorde: recorde = onda - 1; var cf := ConfigFile.new(); cf.set_value("r", "ondas", recorde); cf.save("user://recorde.cfg")
+	rede.fora = false; estado = "fim"; hud.aba = ""; hud.novo = onda - 1 > recorde; if onda - 1 > recorde: recorde = onda - 1; var cf := ConfigFile.new(); cf.set_value("r", "ondas", recorde); cf.save("user://recorde.cfg"); Con.leva()
 # ---------- efeitos
 func estrela(p: Vector3, s: float, c: Color, l := 0.08) -> void: fx.append({k = "s", p = p, s = s, c = c, t = 0.0, l = l, r = randf() * TAU})
 func fumaca(p: Vector3, n: int, c: Color, s: float) -> void:

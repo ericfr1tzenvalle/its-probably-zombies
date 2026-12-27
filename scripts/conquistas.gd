@@ -29,4 +29,34 @@ func _ve(k: String) -> void:
 func _process(dt: float) -> void:
 	if _sujo > 0:
 		_sujo -= dt
-		if _sujo <= 0: var f := ConfigFile.new(); f.set_value("c", "n", n); f.set_value("c", "feitas", feitas); f.save("user://conquistas.cfg")
+		if _sujo <= 0: var f := ConfigFile.new(); f.set_value("c", "n", n); f.set_value("c", "feitas", feitas); f.save("user://conquistas.cfg"); leva()
+# Safari e o ícone da Tela de Início guardam dados separados. O progresso vai também no endereço (#s=),
+# que o iPhone copia para o ícone; ao abrir, junta sempre ficando com o maior.
+func pacote(rec: int) -> String: return Marshalls.utf8_to_base64(JSON.stringify({"r": rec, "n": n, "f": feitas.keys()}))
+func junta(codigo: String, rec: int) -> int: # devolve o recorde já juntado
+	if codigo.length() < 8 or codigo.length() % 4 != 0 or RegEx.create_from_string("^[A-Za-z0-9+/]+=*$").search(codigo) == null: return rec
+	var d = JSON.parse_string(Marshalls.base64_to_utf8(codigo))
+	if not (d is Dictionary and d.get("n") is Dictionary and d.get("f") is Array): return rec
+	for k in d.n:
+		var v = d.n[k]
+		if v is Dictionary:
+			var tem: Dictionary = n.get(k, {})
+			for item in v: tem[item] = 1
+			n[k] = tem
+			var c: String = k.trim_suffix("_"); n[c] = maxi(int(n.get(c, 0)), tem.size())
+		elif v is float: n[k] = maxi(int(n.get(k, 0)), int(v))
+	for id in d.f: feitas[str(id)] = 1
+	_sujo = 0.1
+	return maxi(rec, int(d.get("r", 0)))
+func traz(rec: int) -> int:
+	if not OS.has_feature("web"): return rec
+	var h = JavaScriptBridge.eval("location.hash", true)
+	if h is String and h.begins_with("#s="):
+		var novo := junta(h.substr(3), rec)
+		if novo > rec: var f := ConfigFile.new(); f.set_value("r", "ondas", novo); f.save("user://recorde.cfg")
+		return novo
+	return rec
+func leva() -> void:
+	if not OS.has_feature("web"): return
+	var f := ConfigFile.new(); var rec: int = f.get_value("r", "ondas", 0) if f.load("user://recorde.cfg") == OK else 0
+	JavaScriptBridge.eval("history.replaceState(null, '', location.pathname + location.search + '#s=%s')" % pacote(rec), true)

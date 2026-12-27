@@ -140,7 +140,7 @@ func _dica() -> void: # iPhone não deixa o jogo ligar a tela cheia: ensina o ca
 	_t("Tela cheia no iPhone", 422, 80, 32, V, 1)
 	var p := ["1. Toque em Compartilhar no Safari", "2. Escolha Adicionar à Tela de Início", "3. Abra o jogo pelo ícone novo"]
 	for i in 3: _t(p[i], 212, 136 + i * 34, 23)
-	_t("Pelo ícone, o recorde pode começar do zero", 422, 244, 18, CZ, 1)
+	_t("O recorde e as conquistas vão junto", 422, 244, 18, CZ, 1)
 	_bot("entendi", Rect2(322, 276, 200, 46), "Entendi", 26, V, VE, K)
 
 func _chave(n: String, x: float, y: float, on: bool) -> void:
