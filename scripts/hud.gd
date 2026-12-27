@@ -1,0 +1,210 @@
+extends Control
+## HUD em pixel e toque. Tudo é desenhado numa tela de 390 de altura; de pé, a tela inteira gira.
+var jogo
+var k := 1.0
+var L := 844.0
+var gira := false
+var novo := false
+var fonte: Font = load("res://fonte/Jersey10-Regular.ttf")
+var img := {}
+var av := ["", "", Color.WHITE, 0.0]
+var dedos := {}
+var pau := Vector2.ZERO
+var pau_d := Vector2.ZERO
+var pau_on := false
+const VERDE := Color("#8fe02c")
+const CREME := Color("#fff3d6")
+const TINTA := Color("#0b060d")
+var bot := {} # nome -> Rect2
+var teclado := true
+var conq := [] # fila de conquistas para mostrar
+var conq_t := 0.0
+var sens := 3
+const VEL := [0.45, 0.65, 0.8, 1.0, 1.2, 1.35, 1.5, 1.75]
+var menus = preload("res://scripts/menus.gd").new()
+var aba := "" # "", "pausa", "opcoes" ou "conquistas"
+var rolagem := 0
+var arrasto := 0.0
+var tela_cheia_ok := true
+func _ready() -> void:
+	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = 4.0; Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
+	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_NEAREST
+	for n in ["barra", "vida_cheia", "vida_baixa", "vida_fundo", "coracao", "moeda", "vantagem0", "vantagem1", "vantagem2", "vantagem3", "b_atirar", "b_pular", "b_trocar", "b_granada", "b_pausa", "caveira", "bala", "bala_vazia", "direcional", "direcional_dedo"]: img[n] = load("res://hud/%s.png" % n)
+	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(_pinta.bind(d)); teclado = not DisplayServer.is_touchscreen_available()
+	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled)
+	carrega()
+func carrega() -> void:
+	var f := ConfigFile.new()
+	if f.load("user://opcoes.cfg") != OK: return
+	var j = jogo
+	j.auto = f.get_value("o", "auto", j.auto); j.ajuda = f.get_value("o", "ajuda", j.ajuda); j.numeros_on = f.get_value("o", "num", j.numeros_on); j.tremor_on = f.get_value("o", "tremor", true)
+	sens = f.get_value("o", "sens", sens); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8)
+	var n: int = f.get_value("o", "efeitos", -1)
+	if n >= 0: j.amb.auto = false; j.amb.nivel = n
+func salva() -> void:
+	var f := ConfigFile.new(); var j = jogo
+	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["sens", sens], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
+	f.save("user://opcoes.cfg")
+func _no_menu(n: String) -> void:
+	var j = jogo
+	if n.begins_with("aba_"): aba = n.substr(4); rolagem = 0; return
+	var parte := n.get_slice("_", 0); var i := int(n.get_slice("_", 1))
+	match parte:
+		"jogar", "denovo": aba = ""; j.comeca()
+		"menu": aba = ""; j.menu()
+		"continua": j.estado = "jogo"; if teclado: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		"voltar": aba = ""
+		"cheia": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		"auto": j.auto = not j.auto; salva()
+		"num": j.numeros_on = not j.numeros_on; salva()
+		"tremor": j.tremor_on = not j.tremor_on; salva()
+		"ajuda": j.ajuda = i; salva()
+		"sens": sens = i; salva()
+		"vfx": Som.vol_fx = 0 if i == 0 and Som.vol_fx == 1 else i + 1; Som.atualiza(j.zona); Som.toca("moeda", 0.8); salva()
+		"vmus": Som.vol_mus = 0 if i == 0 and Som.vol_mus == 1 else i + 1; salva()
+		"efeitos": j.amb.auto = false; j.amb.nivel = i; j.refaz_ambiente(); salva()
+func arruma() -> void:
+	var w := get_window().size; gira = w.y > w.x and not teclado; var W := float(maxi(w.x, w.y) if gira else w.x); var H := float(mini(w.x, w.y) if gira else w.y); get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; k = H / 390; L = W / k; scale = Vector2(k, k); size = Vector2(L, 390); rotation = PI / 2 if gira else 0.0; position = Vector2(w.x, 0) if gira else Vector2.ZERO
+	jogo.tela3d.size = size; var v := Vector2i(int(216 * W / H), 216); if jogo.vp.size != v: jogo.vp.size = v; jogo.tela3d.material.set_shader_parameter("tam", Vector2(v))
+	get_node("Desenho").size = size
+	if teclado and jogo.estado == "jogo": jogo.mover = Vector2(Input.get_axis("ui_left", "ui_right") + float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), Input.get_axis("ui_down", "ui_up") + float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
+	av[3] = maxf(0, av[3] - get_process_delta_time()); if conq.size(): conq_t -= get_process_delta_time(); if conq_t <= 0: conq.pop_front(); conq_t = 4.0
+	get_node("Desenho").queue_redraw()
+func aviso(a: String, b := "", c := VERDE, t := 2.4) -> void: av = [a, b, c, t]
+func _p(v: Vector2) -> Vector2: return get_global_transform().affine_inverse() * v
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		teclado = false; var p := _p(e.position)
+		if e.pressed: _desce(e.index, p)
+		else: _sobe(e.index)
+	elif e is InputEventScreenDrag:
+		if jogo.estado != "jogo":
+			if aba == "conquistas":
+				arrasto += _p(e.position).y - _p(e.position - e.relative).y
+				while absf(arrasto) >= 40: rolagem -= int(signf(arrasto)); arrasto -= 40 * signf(arrasto)
+			return
+		var d: Dictionary = dedos.get(e.index, {}); if d.is_empty(): return
+		var p := _p(e.position)
+		if d.k == "anda": pau_d = (p - pau).limit_length(38); jogo.mover = Vector2(pau_d.x, -pau_d.y) / 38
+		else: jogo.olhar += (p - d.p) * 0.0062 * VEL[sens]; d.p = p
+	elif e is InputEventMouseButton and teclado:
+		var p := _p(e.position)
+		if jogo.estado != "jogo" and e.button_index > 3:
+			if e.pressed and aba == "conquistas": rolagem += 1 if e.button_index == 5 else -1
+			return
+		if e.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			if e.button_index == 1: jogo.atirando = true
+		elif e.pressed: _desce(99, p); _sobe(99)
+		else: jogo.atirando = false
+		if e.pressed and e.button_index > 3: jogo.troca()
+	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: jogo.olhar += e.relative * 0.0023 * VEL[sens]
+	elif e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_ENTER and jogo.estado in ["menu", "fim"] and aba == "": jogo.comeca()
+		if jogo.estado != "jogo":
+			if e.keycode == KEY_ESCAPE and jogo.estado == "pausa": jogo.estado = "jogo"
+			elif e.keycode == KEY_ESCAPE: aba = ""
+			return
+		match e.keycode:
+			KEY_SPACE: jogo.pular = true
+			KEY_R: jogo.recarrega()
+			KEY_Q: jogo.troca()
+			KEY_G: jogo.granada()
+			KEY_E, KEY_1: _faz()
+			KEY_2: _faz(1)
+			KEY_3: _faz(2)
+			KEY_ESCAPE, KEY_P: pausa()
+func pausa() -> void: aba = "pausa"; jogo.estado = "pausa"; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; dedos.clear(); pau_on = false; jogo.atirando = false; jogo.mover = Vector2.ZERO
+func _notification(o: int) -> void: if o == NOTIFICATION_APPLICATION_FOCUS_OUT and jogo and jogo.estado == "jogo" and not jogo.foto: pausa()
+func _faz(i := 0) -> void: var o: Dictionary = jogo.opcao; if o and o.o.size() > i: o.o[i][2].call(); jogo.opcao = {}
+func _desce(i: int, p: Vector2) -> void:
+	if jogo.estado != "jogo":
+		for n in bot: if bot[n].has_point(p): _no_menu(n); return
+		return
+	for o in 3: if _bt("op%d" % o, p): _faz(o); return
+	if teclado: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if _bt("pausa", p): pausa(); return
+	if _bt("recarrega", p): jogo.recarrega(); return
+	if teclado: return
+	var d := {k = "olha", p = p}
+	if _bt("atirar", p): jogo.atirando = true; d.f = 1
+	elif _bt("pular", p): jogo.pular = true
+	elif _bt("trocar", p): jogo.troca()
+	elif _bt("granada", p): jogo.granada()
+	elif p.x < L * 0.42 and not pau_on: d.k = "anda"; pau = p; pau_d = Vector2.ZERO; pau_on = true
+	dedos[i] = d
+func _sobe(i: int) -> void:
+	var d: Dictionary = dedos.get(i, {}); dedos.erase(i); if d.get("k") == "anda": pau_on = false; jogo.mover = Vector2.ZERO
+	if d.has("f"): jogo.atirando = false
+func _bt(n: String, p: Vector2) -> bool: return bot.has(n) and bot[n].has_point(p)
+func _px(c: Control, n: String, p: Vector2, a := 1.0) -> void: c.draw_texture_rect(img[n], Rect2(p, img[n].get_size() * 2), false, Color(1, 1, 1, a))
+func _tx(c: Control, s: String, p: Vector2, t: int, cor := CREME, al := 0) -> float: # al: 0 esquerda, 1 centro, 2 direita; p.y é o topo
+	var w := fonte.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, t).x; var q := Vector2(roundf(p.x - w * al * 0.5), p.y + t * 0.75)
+	for o in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2), Vector2(2, 2), Vector2(-2, 2), Vector2(2, -2), Vector2(-2, -2)]: c.draw_string(fonte, q + o, s, HORIZONTAL_ALIGNMENT_LEFT, -1, t, TINTA)
+	c.draw_string(fonte, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, t, cor); return w
+func _botao(c: Control, n: String, r: Rect2, s: String, t := 22, forte := true, preco := 0) -> void:
+	bot[n] = r; if forte: c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size).grow(-2), VERDE); c.draw_rect(r.grow_individual(0, -2, 0, -2), VERDE if preco < 0 else CREME); c.draw_rect(r.grow_individual(-2, 0, -2, 0), VERDE if preco < 0 else CREME)
+	var w := fonte.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, t).x; var pw := fonte.get_string_size("$%d" % preco, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 14 if preco > 0 else 0.0; var x := r.position.x + (r.size.x - w - (pw + 10 if preco > 0 else 0.0)) / 2; var y := r.position.y + r.size.y / 2 + t * 0.28
+	if forte: c.draw_string(fonte, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, t, TINTA)
+	else: _tx(c, s, Vector2(r.position.x, r.position.y + 6), t)
+	if preco > 0: c.draw_rect(Rect2(x + w + 10, r.position.y + 9, pw, r.size.y - 18), TINTA); c.draw_string(fonte, Vector2(x + w + 17, y), "$%d" % preco, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#ffc21f"))
+func _milhar(n: int) -> String: var s := str(n); return s if n < 1000 else s.left(-3) + "." + s.right(3)
+func _pinta(c: Control) -> void:
+	bot.clear(); var j = jogo
+	if j.estado == "pausa" and aba == "": aba = "pausa"
+	if j.estado == "pausa" or (j.estado != "jogo" and aba != ""): menus.pinta(self, c); return
+	if j.estado == "menu" or j.estado == "fim":
+		c.draw_rect(Rect2(0, 0, L * 0.5, 390), Color(0.03, 0.02, 0.04, 0.8)); for i in 20: c.draw_rect(Rect2(L * 0.5 + i * 8, 0, 8, 390), Color(0.03, 0.02, 0.04, 0.8 * (1 - i / 20.0)))
+		if j.estado == "menu":
+			_tx(c, "Última", Vector2(36, 40), 96); _tx(c, "Ficha", Vector2(36, 104), 96); _botao(c, "jogar", Rect2(36, 196, 190, 56), "Jogar", 42, true, -1); if j.recorde: _tx(c, "Recorde: %d ondas vencidas" % j.recorde, Vector2(36, 264), 20, Color(CREME, 0.8))
+			menus.h = self; menus.c = c; menus.o = Vector2.ZERO; menus._bot("aba_opcoes", Rect2(36, 310, 130, 40), "Opções"); menus._bot("aba_conquistas", Rect2(178, 310, 160, 40), "Conquistas")
+		else:
+			_tx(c, "Fim de jogo", Vector2(36, 50), 60); _tx(c, "Novo recorde de ondas" if novo else "Seu recorde: %d ondas" % j.recorde, Vector2(36, 112), 20); var y := 146.0
+			for q in [["Onda", j.onda], ["Abates", j.abates], ["Na testa", j.na_testa]]: _tx(c, q[0], Vector2(36, y), 22); _tx(c, str(q[1]), Vector2(300, y), 22, CREME, 2); y += 28
+			_botao(c, "denovo", Rect2(36, 256, 170, 52), "De novo", 34, true, -1); _botao(c, "menu", Rect2(230, 262, 80, 40), "Menu", 26, false)
+		return
+	if j.ofusca > 0: c.draw_rect(Rect2(0, 0, L, 390), Color(1, 0.97, 0.85, clampf(j.ofusca * 0.75, 0, 0.82)))
+	var a = j.armas[j.ai]
+	# cantos
+	_px(c, "moeda", Vector2(12, 10)); _tx(c, "$" + _milhar(j.grana), Vector2(36, 11), 21, Color("#ffc21f")); var x := 12.0
+	for i in 4: if j.vant[i]: _px(c, "vantagem%d" % i, Vector2(x, 36)); x += 28
+	if not j.energia and j.onda > 0: _tx(c, "Leve a bateria ao quadro no Salão" if j.bateria else "Ache a bateria no " + ("Ferro-velho" if j.bat_p.x > 14 else "Salão"), Vector2(12, 70), 17)
+	if j.onda: _tx(c, str(j.onda), Vector2(L / 2, 4), 42, CREME, 1)
+	_tx(c, (j.EV[j.sorteio.i][0] if j.sorteio else ("%s em %d" % [j.EV[j.evento][0], ceili(j.espera)] if j.evento >= 0 else "Começa em %d" % ceili(j.espera))) if j.espera > 0 else "Faltam %d" % (j.faltam + j.Z.size()), Vector2(L / 2, 42 if j.onda else 10), 17, CREME, 1)
+	if j.chefe: _px(c, "caveira", Vector2(L / 2 - 134, 62)); c.draw_rect(Rect2(L / 2 - 112, 64, 236, 18), TINTA); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 10), Color("#e0442e")); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 2), Color("#ff8a6a"))
+	bot.pausa = Rect2(L - 46, 2, 44, 44); _px(c, "b_pausa", Vector2(L - 35, 13))
+	# barra de vida e munição
+	var bx := roundf(L / 2 - 150); _px(c, "barra", Vector2(bx, 350)); _px(c, "vida_fundo", Vector2(bx + 8, 360)); var f: float = clampf(j.hp / j.hpm, 0, 1); var t: Texture2D = img.vida_baixa if f < 0.35 else img.vida_cheia; var n := ceili(f * 56); c.draw_texture_rect_region(t, Rect2(bx + 24, 364, n * 2, 18), Rect2(0, 0, n, 9)); _px(c, "coracao", Vector2(bx + 8, 362))
+	_tx(c, str(a.bala), Vector2(bx + 197, 357), 32, Color("#ff6a4a") if a.bala < a.pente * 0.25 else CREME, 2); _tx(c, str(a.res), Vector2(bx + 226, 368), 17, Color("#b9a9bd"), 2); var nb := mini(a.pente, 8); for i in nb: _px(c, "bala" if i < ceili(float(a.bala) / a.pente * nb) else "bala_vazia", Vector2(bx + 231 + i * 8, 367)); bot.recarrega = Rect2(bx + 150, 344, 150, 46)
+	if j.nome_t > 0:
+		var fx := bx - 12
+		if a.el != "": fx -= _tx(c, D.t.ELS[a.el].n.to_lower(), Vector2(fx, 364), 17, Color(D.t.ELS[a.el].s), 2) + 5
+		_tx(c, a.nome, Vector2(fx, 364), 17, CREME, 2)
+	# botões
+	if not teclado:
+		for q in [["atirar", 22, 32, 76, 70], ["granada", 104, 26, 46, 42], ["trocar", 92, 80, 46, 42], ["pular", 40, 111, 46, 42]]: var r := Rect2(L - q[1] - q[3], 390 - q[2] - q[3], q[3], q[3]); bot[q[0]] = r; _px(c, "b_" + q[0], r.position + Vector2.ONE * (q[3] - q[4]) / 2, 0.45 if q[0] == "granada" and j.gran > 0 else 1.0)
+		if pau_on: _px(c, "direcional", pau - Vector2(42, 42), 0.55); _px(c, "direcional_dedo", pau + pau_d - Vector2(17, 17))
+	# mira
+	var W: Dictionary = D.t.WT[a.tipo]; var g: float = roundf((6 + W.sp * 260 + j.rec * 9) / 2) * 2; var o := Vector2(roundf(L / 4) * 2, 194); var rs := [Rect2(g, 0, 8, 2), Rect2(-g - 6, 0, 8, 2), Rect2(0, g, 2, 8), Rect2(0, -g - 6, 2, 8), Rect2(0, 0, 2, 2)]
+	for r in rs: c.draw_rect(Rect2(r.position + o, r.size).grow(2), TINTA)
+	for r in rs: c.draw_rect(Rect2(r.position + o, r.size), Color("#ff6a4a") if f < 0.35 else VERDE if j.na_mira else CREME)
+	if j.acerto > 0 or j.acerto_k > 0: for i in 4: var d := Vector2(-1 if i % 2 else 1, -1 if i > 1 else 1); for m in (5 if j.acerto_k > 0 else 3): c.draw_rect(Rect2(o + d * (8 + m * 2), Vector2(2, 2)), VERDE if j.acerto_k > 0 else CREME)
+	if j.rel > 0: c.draw_rect(Rect2(o + Vector2(-20, 26), Vector2(42, 8)), TINTA); c.draw_rect(Rect2(o + Vector2(-18, 28), Vector2(38 * (1 - j.rel / j.relm), 4)), VERDE)
+	# números de dano
+	var cam: Camera3D = j.des.cam; if j.numeros_on: for m in j.numeros: var q: Vector3 = m.p + Vector3(m.x * m.t * 0.5, m.t * 1.2, 0); if not cam.is_position_behind(q): var s := cam.unproject_position(q) / Vector2(j.vp.size) * Vector2(L, 390); _tx(c, str(m.v), s, int((26 if m.g else 17) * (1 + maxf(0, 1 - m.t / 0.13) * 0.5)), Color(m.c, clampf(1 - (m.t - 0.5) * 4, 0, 1)), 1)
+	# máquina ao alcance
+	var op: Dictionary = j.opcao
+	if op:
+		var y := 288.0 if op.o.size() else 316.0
+		if op.t != "": _tx(c, op.t, Vector2(L / 2, y - 22), 18, CREME, 1)
+		var ws := []; var tot := 0.0
+		for b in op.o: var w := fonte.get_string_size(b[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 40 + (fonte.get_string_size("$%d" % b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 24 if b[1] else 0.0); ws.append(w); tot += w + 14
+		var ox := roundf(L / 2 - (tot - 14) / 2)
+		for i in op.o.size(): var b: Array = op.o[i]; _botao(c, "op%d" % i, Rect2(ox, y, ws[i], 44), b[0], 22, true, b[1]); ox += ws[i] + 14; if b.size() > 3: c.draw_rect(Rect2(ox - ws[i] - 14 + 6, y + 6, 6, 32), b[3])
+	if av[3] > 0: _tx(c, av[0], Vector2(L / 2, 96), 30, av[2], 1); if av[1] != "": _tx(c, av[1], Vector2(L / 2, 128), 18, CREME, 1)
+	if j.protegido > 0: # escudo de quem acabou de nascer ou voltar
+		var pq: float = j.protegido; if pq > 0.8 or fmod(pq, 0.2) > 0.1: for m in 3: c.draw_rect(Rect2(m * 2, m * 2, L - m * 4, 390 - m * 4), Color(0.37, 0.9, 0.96, 0.75 - m * 0.22), false, 2)
+		_tx(c, "Protegido %d" % ceili(pq), Vector2(bx + 6, 330), 17, Color("#7fc6d8"))
+	if conq.size(): # aviso de conquista: desce, espera e sobe
+		var q: Array = conq[0]; var des := clampf(minf((4.0 - conq_t) / 0.18, conq_t / 0.18), 0, 1); var w := maxf(fonte.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 96) + 56; var r := Rect2(L - 58 - w, -46 + roundf(des * 27) * 2, w, 42); c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size).grow(-2), Color("#ffc21f")); c.draw_rect(r.grow_individual(0, -2, 0, -2), TINTA); c.draw_rect(r.grow_individual(-2, 0, -2, 0), TINTA)
+		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false); _tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
+	if j.caido > 0: _tx(c, "Derrube um zumbi para voltar", Vector2(L / 2, 150), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, 178), 48, VERDE, 1)

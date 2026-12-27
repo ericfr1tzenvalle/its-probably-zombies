@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/contorno.gdshader" id="1_ocbsk"]
+[ext_resource type="Shader" path="res://shaders/mundo.gdshader" id="2_yyr3k"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bheuu"]
+render_priority = 0
+shader = ExtResource("1_ocbsk")
+shader_parameter/fogC = null
+shader_parameter/fogD = null
+shader_parameter/grossura = null
+shader_parameter/arma = null
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_bheuu")
+shader = ExtResource("2_yyr3k")
+shader_parameter/svp = null
+shader_parameter/sol = null
+shader_parameter/sunC = null
+shader_parameter/shC = null
+shader_parameter/fogC = null
+shader_parameter/fogD = null
+shader_parameter/arma = null
+shader_parameter/lz = null
+shader_parameter/lc = null

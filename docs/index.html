@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>It's Probably Zombies</title>
+<meta name="claude:search" content="Versão feita no motor Godot do jogo de tiro em primeira pessoa It's Probably Zombies, rodando no navegador. O jogador enfrenta ondas de zumbis desenhados em pixel, abre portas entre oito áreas, liga a energia, compra vantagens e melhora armas. Visual de FPS retrô escuro, HUD verde embaixo. Também: FPS, wave shooter, zumbis, Godot web.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#08050b;color:#fff3d6;font:18px/1.3 system-ui,sans-serif;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block;outline:0;touch-action:none}
+#abre{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#08050b;padding:0 24px}
+#abre b{font-size:34px;line-height:1}
+#trilho{width:min(260px,70vw);height:12px;background:#4a3c52;border:3px solid #150b18;margin:0 auto}
+#trilho i{display:block;height:100%;width:0;background:#8fe02c}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="abre" role="status"><b>It's Probably Zombies</b><div id="trilho"><i></i></div><span id="diz">Baixando o jogo</span></div>
+<script src="godot.js"></script>
+<script>
+// O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
+const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 24502520 };
+function conta(nome, r) {
+  if (!r.ok) throw Error(nome + ' não abriu (' + r.status + ')');
+  return r.body.pipeThrough(new TransformStream({ transform(c, k) { lidos[nome] = (lidos[nome] || 0) + c.length; const q = Object.values(lidos).reduce((a, b) => a + b, 0) / (total['motor.bin'] + total['jogo.bin']); barra.style.width = Math.min(100, q * 100) + '%'; if (q > .995) diz.textContent = 'Montando o mapa'; k.enqueue(c); } }));
+}
+window.fetch = (u, o) => {
+  const s = String(u?.url || u);
+  if (s.endsWith('.wasm')) return busca('motor.bin', o).then(r => new Response(conta('motor.bin', r).pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } }));
+  if (s.endsWith('.pck')) return busca('jogo.bin', o).then(r => new Response(conta('jogo.bin', r)));
+  return busca(u, o);
+};
+function falha(e) { document.getElementById('abre').hidden = false; document.getElementById('abre').style.display = 'grid'; diz.textContent = 'O Godot não abriu aqui: ' + (e?.message || e); console.error(e); }
+if (!window.DecompressionStream || !window.WebAssembly) falha('este navegador é antigo demais');
+else {
+  const motor = new Engine({ args: [], canvasResizePolicy: 2, executable: 'index', mainPack: 'index.pck', experimentalVK: false, focusCanvas: true, gdextensionLibs: [], ensureCrossOriginIsolationHeaders: false, serviceWorker: '', fileSizes: {} });
+  motor.startGame({}).then(() => document.getElementById('abre').style.display = 'none', falha);
+}
+document.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>
