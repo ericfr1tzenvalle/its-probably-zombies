@@ -29,6 +29,7 @@ const IC := {
 	"vel": ["##..##..", ".##..##.", "..##..##", "...##..#", "..##..##", ".##..##.", "##..##..", "........"],
 	"num": [".##..##.", "#..##..#", "...#...#", "..#..##.", ".#.....#", "#...#..#", "####.##.", "........"],
 	"som": ["...#....", "..##..#.", "####.#.#", "####..##", "####..##", "####.#.#", "..##..#.", "...#...."],
+	"tela": ["###..###", "#......#", "#......#", "........", "........", "#......#", "#......#", "###..###"],
 	"nota": ["..######", "..######", "..#....#", "..#....#", "..#....#", "###..###", "###..###", "........"],
 	"fx": ["...##...", ".#.##.#.", "..####..", "########", "########", "..####..", ".#.##.#.", "...##..."]}
 # ícone pedido pelas conquistas -> desenho daqui
@@ -76,6 +77,7 @@ func pinta(hud, ctl: Control) -> void:
 		"pausa": _pausa(j)
 		"opcoes": _opcoes(j)
 		"conquistas": _conquistas(x)
+	if h.dica: _dica()
 	_solta()
 
 func junto(hud, ctl: Control) -> void: # sala para jogar em dupla
@@ -131,9 +133,15 @@ func _pausa(j) -> void:
 			_t(a.nome, 366, 118, 30); _t(info, 366, 152, 18, Color(D.t.ELS[a.el].s) if a.el != "" else Color(D.t.RCS[a.rar])); _t(balas, 366, 174, 18, CZ)
 		else:
 			_sep(366, 204, 428); _t(a.nome, 366, 214, 24); _t(info + ". " + balas, 366, 242, 18, CZ)
-	if h.tela_cheia_ok:
-		_bot("cheia", Rect2(352, 284, 220, 44), "Tela cheia"); _bot("menu", Rect2(588, 284, 220, 44), "Sair da partida", 22, IN, VM)
-	else: _bot("menu", Rect2(352, 284, 456, 44), "Sair da partida", 22, IN, VM)
+	_bot("cheia", Rect2(352, 284, 220, 44), "Tela cheia"); _bot("menu", Rect2(588, 284, 220, 44), "Sair da partida", 22, IN, VM)
+
+func _dica() -> void: # iPhone não deixa o jogo ligar a tela cheia: ensina o caminho
+	h.bot.clear(); _r(0, 0, 844, 390, Color(0.03, 0.02, 0.045, 0.94)); _placa(Rect2(182, 60, 480, 280), IN, ESC)
+	_t("Tela cheia no iPhone", 422, 80, 32, V, 1)
+	var p := ["1. Toque em Compartilhar no Safari", "2. Escolha Adicionar à Tela de Início", "3. Abra o jogo pelo ícone novo"]
+	for i in 3: _t(p[i], 212, 136 + i * 34, 23)
+	_t("Pelo ícone, o recorde pode começar do zero", 422, 244, 18, CZ, 1)
+	_bot("entendi", Rect2(322, 276, 200, 46), "Entendi", 26, V, VE, K)
 
 func _chave(n: String, x: float, y: float, on: bool) -> void:
 	_corpo(Rect2(x, y, 56, 28), K, 1); _corpo(Rect2(x, y, 56, 28), V if on else ME, 1, 1); _r(x + 4, y + 20, 48, 4, VE if on else Color("#33283a"))
@@ -155,12 +163,13 @@ func _grupo(x: float, tit: String, linhas: Array) -> void:
 		if i: _sep(x + 14, y, 350)
 		_ic(l[0], Vector2(x + 14, y + 16)); _t(l[1], x + 44, y + 13, 21)
 		match l[2]:
+			"botao": _bot(l[3], Rect2(x + 232, y + 8, 132, 32), l[4], 20, V, VE, K)
 			"chave": _chave(l[3], x + 308, y + 10, l[4])
 			"passos": _passos(l[3], l[5], l[4], x + 364 - l[5].size() * 58 + 4, y + 10)
 			"blocos": _blocos(l[3], l[4], x + 364 - 128, y + 8)
 
 func _opcoes(j) -> void:
-	_grupo(36, "Controle", [["dedo", "Tiro automático", "chave", "auto", j.auto], ["mira", "Ajuda de mira", "passos", "ajuda", j.ajuda, ["Sem", "Leve", "Forte"]], ["vel", "Velocidade da mira", "blocos", "sens", h.sens + 1], ["num", "Números de dano", "chave", "num", j.numeros_on]])
+	_grupo(36, "Controle", [["dedo", "Tiro automático", "chave", "auto", j.auto], ["mira", "Ajuda de mira", "passos", "ajuda", j.ajuda, ["Sem", "Leve", "Forte"]], ["vel", "Velocidade da mira", "blocos", "sens", h.sens + 1], ["num", "Números de dano", "chave", "num", j.numeros_on], ["tela", "Tela cheia", "botao", "cheia", "Já está" if h.ja_cheia else "Ativar" if h.tela_cheia_ok else "Como fazer"]])
 	_grupo(430, "Som e imagem", [["som", "Efeitos sonoros", "blocos", "vfx", Som.vol_fx], ["nota", "Música", "blocos", "vmus", Som.vol_mus], ["fx", "Efeitos visuais", "passos", "efeitos", j.amb.nivel, ["Leve", "Médio", "Todos"]], ["raio", "Tremer a tela", "chave", "tremor", j.tremor_on], ["olho", "Campo de visão (FOV)", "blocos", "fov", h.fov + 1]])
 
 func _conquistas(depois: float) -> void:

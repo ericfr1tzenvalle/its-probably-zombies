@@ -33,6 +33,8 @@ var aba := "" # "", "pausa", "opcoes" ou "conquistas"
 var rolagem := 0
 var arrasto := 0.0
 var tela_cheia_ok := true
+var ja_cheia := false # aberto pelo ícone da Tela de Início
+var dica := false
 func _ready() -> void:
 	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = 4.0; Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_NEAREST
@@ -40,7 +42,7 @@ func _ready() -> void:
 	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
 	Input.joy_connection_changed.connect(_ligou)
 	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d)); teclado = not DisplayServer.is_touchscreen_available()
-	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled)
+	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled); ja_cheia = bool(JavaScriptBridge.eval("navigator.standalone === true", true))
 	carrega()
 func carrega() -> void:
 	var f := ConfigFile.new()
@@ -78,7 +80,11 @@ func _no_menu(n: String) -> void:
 		"menu": aba = ""; j.menu()
 		"continua": j.estado = "jogo"; if teclado: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		"voltar": aba = ""
-		"cheia": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		"entendi": dica = false
+		"cheia":
+			if ja_cheia: return
+			if not tela_cheia_ok: dica = true
+			else: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 		"auto": j.auto = not j.auto; salva()
 		"num": j.numeros_on = not j.numeros_on; salva()
 		"tremor": j.tremor_on = not j.tremor_on; salva()
