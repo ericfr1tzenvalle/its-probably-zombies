@@ -42,7 +42,7 @@ func _ready() -> void:
 	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
 	Input.joy_connection_changed.connect(_ligou)
 	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d)); teclado = not DisplayServer.is_touchscreen_available()
-	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled); ja_cheia = bool(JavaScriptBridge.eval("navigator.standalone === true", true))
+	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled); ja_cheia = bool(JavaScriptBridge.eval("navigator.standalone === true", true)); dica = not ja_cheia and not FileAccess.file_exists("user://dica.cfg") and bool(JavaScriptBridge.eval("/iPhone|iPod/.test(navigator.userAgent)", true))
 	carrega()
 func carrega() -> void:
 	var f := ConfigFile.new()
@@ -80,7 +80,7 @@ func _no_menu(n: String) -> void:
 		"menu": aba = ""; j.menu()
 		"continua": j.estado = "jogo"; if teclado: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		"voltar": aba = ""
-		"entendi": dica = false
+		"entendi": dica = false; FileAccess.open("user://dica.cfg", FileAccess.WRITE).store_string("visto")
 		"cheia":
 			if ja_cheia: return
 			if not tela_cheia_ok: dica = true
@@ -206,6 +206,7 @@ func _pinta(c: Control) -> void:
 		if j.estado == "menu":
 			_tx(c, "It's Probably", Vector2(36, 34), 72); _tx(c, "Zombies", Vector2(36, 93), 72, VERDE); _botao(c, "jogar", Rect2(36, 196, 190, 56), "Jogar", 42, true, -1); _botao(c, "junto", Rect2(242, 202, 170, 44), "Jogar junto", 26, false); if j.recorde: _tx(c, "Recorde: %d ondas vencidas" % j.recorde, Vector2(36, 264), 20, Color(CREME, 0.8))
 			menus.h = self; menus.c = c; menus.o = Vector2.ZERO; menus._bot("aba_opcoes", Rect2(36, 310, 130, 40), "Opções"); menus._bot("aba_conquistas", Rect2(178, 310, 160, 40), "Conquistas")
+			if dica: menus._cabe(); menus._dica(); menus._solta()
 		else:
 			_tx(c, "Fim de jogo", Vector2(36, 50), 60); _tx(c, "Novo recorde de ondas" if novo else "Seu recorde: %d ondas" % j.recorde, Vector2(36, 112), 20); var y := 146.0
 			for q in [["Onda", j.onda], ["Abates", j.abates], ["Na testa", j.na_testa]]: _tx(c, q[0], Vector2(36, y), 22); _tx(c, str(q[1]), Vector2(300, y), 22, CREME, 2); y += 28
