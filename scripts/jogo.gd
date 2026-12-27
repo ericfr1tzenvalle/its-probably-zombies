@@ -38,6 +38,7 @@ var caixa := {spot = 0, st = "fechada", t = 0.0, usos = 0, k = 0, tampa = 0.0}; 
 var Z: Array[Zumbi] = []; var fx: Array[Dictionary] = []; var tiros: Array[Dictionary] = []; var itens: Array[Dictionary] = []; var manchas: Array[Dictionary] = []; var numeros: Array[Dictionary] = []; var marcas: Array[Dictionary] = []
 var mover := Vector2.ZERO; var olhar := Vector2.ZERO; var atirando := false; var pular := false; var tremor_on := true; var auto := true; var ajuda := 1; var opcao := {}; var foto := ""
 func _ready() -> void:
+	DisplayServer.window_set_title("It's Probably Zombies")
 	N.prepara(); rede = REDE.new(self); randomize(); vp = SubViewport.new(); vp.size = Vector2i(467, 216); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0; add_child(vp)
 	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); fis = Fisica.new()
 	tela3d = TextureRect.new(); tela3d.texture = vp.get_texture(); tela3d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tela3d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tela3d.stretch_mode = TextureRect.STRETCH_SCALE; tela3d.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/pixel.gdshader"); var cs := []
