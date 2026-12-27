@@ -30,6 +30,7 @@ var conq := [] # fila de conquistas para mostrar
 var conq_t := 0.0
 var sens := 3
 var fov := 2
+var nitida := false # arma sem o filtro pesado; o padrão é o meio-termo
 const FOVS := [56.0, 60.0, 64.0, 68.0, 72.0, 76.0, 80.0, 84.0] # vertical, em graus
 const VEL := [0.45, 0.65, 0.8, 1.0, 1.2, 1.35, 1.5, 1.75]
 var pad := "" # "" toque ou teclado; "x" controle Xbox; "p" controle PlayStation
@@ -38,6 +39,7 @@ var gatilho := false
 var travado := false
 var eixo_t := 0.0
 var menus = preload("res://scripts/menus.gd").new()
+var passe = preload("res://scripts/passe.gd").new()
 var aba := "" # "", "pausa", "opcoes" ou "conquistas"
 var rolagem := 0
 var arrasto := 0.0
@@ -47,7 +49,7 @@ var dica := false
 func _ready() -> void:
 	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = 4.0; Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_NEAREST
-	for n in ["barra", "vida_cheia", "vida_baixa", "vida_fundo", "coracao", "moeda", "vantagem0", "vantagem1", "vantagem2", "vantagem3", "b_atirar", "b_pular", "b_trocar", "b_granada", "b_pausa", "caveira", "bala", "bala_vazia", "direcional", "direcional_dedo"]: img[n] = load("res://hud/%s.png" % n)
+	for n in ["barra", "vida_cheia", "vida_baixa", "vida_fundo", "coracao", "moeda", "vantagem0", "vantagem1", "vantagem2", "vantagem3", "b_atirar", "b_pular", "b_trocar", "b_granada", "b_dash", "b_pausa", "caveira", "bala", "bala_vazia", "direcional", "direcional_dedo"]: img[n] = load("res://hud/%s.png" % n)
 	for n in 4: for e in ["on", "off"]: img["icone%d_%s" % [n, e]] = load("res://arte/icone%d_%s.png" % [n, e])
 	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
 	Input.joy_connection_changed.connect(_ligou)
@@ -61,12 +63,12 @@ func carrega() -> void:
 	if f.load("user://opcoes.cfg") != OK: return
 	var j = jogo
 	j.auto = f.get_value("o", "auto", j.auto); j.ajuda = f.get_value("o", "ajuda", j.ajuda); j.numeros_on = f.get_value("o", "num", j.numeros_on); j.tremor_on = f.get_value("o", "tremor", true)
-	sens = f.get_value("o", "sens", sens); fov = clampi(f.get_value("o", "fov", fov), 0, 7); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8)
+	sens = f.get_value("o", "sens", sens); fov = clampi(f.get_value("o", "fov", fov), 0, 7); nitida = f.get_value("o", "nitida", false); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8)
 	var n: int = f.get_value("o", "efeitos", -1)
 	if n >= 0: j.amb.auto = false; j.amb.nivel = n
 func salva() -> void:
 	var f := ConfigFile.new(); var j = jogo
-	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["sens", sens], ["fov", fov], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
+	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["sens", sens], ["fov", fov], ["nitida", nitida], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
 	f.save("user://opcoes.cfg")
 func _no_menu(n: String) -> void:
 	var j = jogo
@@ -86,6 +88,7 @@ func _no_menu(n: String) -> void:
 		"tec": j.rede.digita(i)
 		"jogar": aba = ""; j.comeca()
 		"denovo":
+			if j.estado == "fim" and not passe.pronto: passe.pula(); return
 			aba = ""
 			if j.rede.fase == "ligado": j.rede.comeca_dupla()
 			else: j.comeca()
@@ -105,10 +108,12 @@ func _no_menu(n: String) -> void:
 		"ajuda": j.ajuda = i; salva()
 		"sens": sens = i; salva()
 		"fov": fov = i; salva()
+		"arma": nitida = i == 1; salva()
 		"vfx": Som.vol_fx = 0 if i == 0 and Som.vol_fx == 1 else i + 1; Som.atualiza(j.zona); Som.toca("moeda", 0.8); salva()
 		"vmus": Som.vol_mus = 0 if i == 0 and Som.vol_mus == 1 else i + 1; salva()
 		"efeitos": j.amb.auto = false; j.amb.nivel = i; j.refaz_ambiente(); salva()
 func arruma() -> void:
+	if jogo.estado == "fim": passe.passo(get_process_delta_time())
 	if pc and not app and not avisou and jogo.estado == "jogo": # só avisa se estiver mesmo travando por alguns segundos
 		quadros = lerpf(quadros, 1.0 / maxf(get_process_delta_time(), 0.001), 0.05); lento_t = lento_t + get_process_delta_time() if quadros < 26 else 0.0
 		if lento_t > 5: avisou = true; avisa_t = 9.0
@@ -178,6 +183,7 @@ func _input(e: InputEvent) -> void:
 			KEY_R: jogo.recarrega()
 			KEY_Q: jogo.troca()
 			KEY_G: jogo.granada()
+			KEY_SHIFT: jogo.dash()
 			KEY_E, KEY_1: _faz()
 			KEY_2: _faz(1)
 			KEY_3: _faz(2)
@@ -187,6 +193,7 @@ func _notification(o: int) -> void: if o == NOTIFICATION_APPLICATION_FOCUS_OUT a
 func _faz(i := 0) -> void: var o: Dictionary = jogo.opcao; if o and o.o.size() > i: o.o[i][2].call(); jogo.opcao = {}
 func _desce(i: int, p: Vector2) -> void:
 	if jogo.estado != "jogo":
+		if jogo.estado == "fim" and aba == "" and not passe.pronto: passe.pula(); return
 		for n in bot: if bot[n].has_point(p): _no_menu(n); return
 		return
 	for o in 3: if _bt("op%d" % o, p): _faz(o); return
@@ -199,6 +206,7 @@ func _desce(i: int, p: Vector2) -> void:
 	elif _bt("pular", p): jogo.pular = true
 	elif _bt("trocar", p): jogo.troca()
 	elif _bt("granada", p): jogo.granada()
+	elif _bt("dash", p): jogo.dash()
 	elif p.x < L * 0.42 and not pau_on: d.k = "anda"; pau = p; pau_d = Vector2.ZERO; pau_on = true
 	dedos[i] = d
 func _sobe(i: int) -> void:
@@ -222,22 +230,17 @@ func _pinta(c: Control) -> void:
 	if j.estado == "pausa" and aba == "": aba = "pausa"
 	if j.estado != "jogo" and aba == "junto": menus.junto(self, c); return
 	if j.estado == "pausa" or (j.estado != "jogo" and aba != ""): menus.pinta(self, c); return
-	if j.estado == "menu" or j.estado == "fim":
+	if j.estado == "fim": passe.pinta(self, c); return
+	if j.estado == "menu":
 		var meio := minf(L * 0.5, 460.0 if A > 390 else L); var dy := roundf((A - 390) / 2); c.draw_rect(Rect2(0, 0, meio, A), Color(0.03, 0.02, 0.04, 0.8)); for i in 20: c.draw_rect(Rect2(meio + i * 8, 0, 8, A), Color(0.03, 0.02, 0.04, 0.8 * (1 - i / 20.0)))
 		c.draw_set_transform(Vector2(0, dy))
-		if j.estado == "menu":
+		if true:
 			_tx(c, "It's Probably", Vector2(36, 34), 72); _tx(c, "Zombies", Vector2(36, 93), 72, VERDE); _botao(c, "jogar", Rect2(36, 196, 190, 56), "Jogar", 42, true, -1); _botao(c, "junto", Rect2(242, 202, 170, 44), "Jogar junto", 26, false); if j.recorde: _tx(c, "Recorde: %d ondas vencidas" % j.recorde, Vector2(36, 264), 20, Color(CREME, 0.8))
 			menus.h = self; menus.c = c; menus.o = Vector2.ZERO; menus._bot("aba_opcoes", Rect2(36, 310, 130, 40), "Opções"); menus._bot("aba_conquistas", Rect2(178, 310, 160, 40), "Conquistas")
 			if pc and app: menus._bot("fechar", Rect2(350, 310, 110, 40), "Fechar")
 			elif pc and teclado and A >= 440:
 				if instalar: menus._bot("instala", Rect2(36, 366, 194, 40), "Instalar como app")
 			if dica: menus._cabe(); menus._dica(); menus._solta(); return
-		else:
-			_tx(c, "Fim de jogo", Vector2(36, 50), 60); _tx(c, "Novo recorde de ondas" if novo else "Seu recorde: %d ondas" % j.recorde, Vector2(36, 112), 20); var y := 146.0
-			for q in [["Onda", j.onda], ["Abates", j.abates], ["Na testa", j.na_testa]]: _tx(c, q[0], Vector2(36, y), 22); _tx(c, str(q[1]), Vector2(300, y), 22, CREME, 2); y += 28
-			if j.rede.convidado and j.rede.fase == "ligado": _tx(c, "Esperando o anfitrião", Vector2(36, 270), 24)
-			else: _botao(c, "denovo", Rect2(36, 256, 170, 52), "De novo", 34, true, -1)
-			_botao(c, "menu", Rect2(230, 262, 80, 40), "Menu", 26, false)
 		c.draw_set_transform(Vector2.ZERO); for n in bot: bot[n] = Rect2(bot[n].position + Vector2(0, dy), bot[n].size)
 		return
 	if j.ofusca > 0: c.draw_rect(Rect2(0, 0, L, A), Color(1, 0.97, 0.85, clampf(j.ofusca * 0.75, 0, 0.82)))
@@ -245,9 +248,12 @@ func _pinta(c: Control) -> void:
 	# cantos
 	_px(c, "moeda", Vector2(12, 10)); _tx(c, "$" + _milhar(j.grana), Vector2(36, 11), 21, Color("#ffc21f")); var x := 12.0
 	for i in 4: if j.vant[i]: c.draw_texture_rect(img["icone%d_on" % i], Rect2(x, 36, 28, 28), false); x += 31
-	if not j.energia and j.onda > 0: _tx(c, "Leve a bateria ao quadro no Salão" if j.bateria else "Ache a bateria no " + ("Ferro-velho" if j.bat_p.x > 14 else "Salão"), Vector2(12, 70), 17)
+	if not j.energia and j.onda > 0: _tarefa(c, j)
 	if j.onda: _tx(c, str(j.onda), Vector2(L / 2, 4), 42, CREME, 1)
-	_tx(c, (j.EV[j.sorteio.i][0] if j.sorteio else ("%s em %d" % [j.EV[j.evento][0], ceili(j.espera)] if j.evento >= 0 else "%s em %d" % [j.ONDAS.proxima(j.onda + 1), ceili(j.espera)] if j.ONDAS.proxima(j.onda + 1) != "" else "Começa em %d" % ceili(j.espera))) if j.espera > 0 else "Faltam %d" % (j.faltam + j.Z.size()), Vector2(L / 2, 42 if j.onda else 10), 17, CREME, 1)
+	var vem: bool = av[3] > 0 and j.espera > 0 and str(av[0]).begins_with("Vem aí")
+	if vem: _tx(c, "%s  %ds" % [av[0], ceili(j.espera)], Vector2(L / 2, 44), 19, av[2], 1)
+	else:
+		_tx(c, (j.EV[j.sorteio.i][0] if j.sorteio else ("%s em %d" % [j.EV[j.evento][0], ceili(j.espera)] if j.evento >= 0 else "%s em %d" % [j.ONDAS.proxima(j.onda + 1), ceili(j.espera)] if j.ONDAS.proxima(j.onda + 1) != "" else "Começa em %d" % ceili(j.espera))) if j.espera > 0 else "Faltam %d" % (j.faltam + j.Z.size()), Vector2(L / 2, 42 if j.onda else 10), 17, CREME, 1)
 	if j.chefe: _px(c, "caveira", Vector2(L / 2 - 134, 62)); c.draw_rect(Rect2(L / 2 - 112, 64, 236, 18), TINTA); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 10), Color("#e0442e")); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 2), Color("#ff8a6a"))
 	bot.pausa = Rect2(L - 46, 2, 44, 44); _px(c, "b_pausa", Vector2(L - 35, 13))
 	# barra de vida e munição
@@ -259,7 +265,8 @@ func _pinta(c: Control) -> void:
 		_tx(c, a.nome, Vector2(fx, A - 26), 17, CREME, 2)
 	# botões
 	if not teclado and pad == "":
-		for q in [["atirar", 22, 32, 76, 70], ["granada", 104, 26, 46, 42], ["trocar", 92, 80, 46, 42], ["pular", 40, 111, 46, 42]]: var r := Rect2(L - q[1] - q[3], A - q[2] - q[3], q[3], q[3]); bot[q[0]] = r; _px(c, "b_" + q[0], r.position + Vector2.ONE * (q[3] - q[4]) / 2, 0.45 if q[0] == "granada" and j.gran > 0 else 1.0)
+		for q in [["atirar", 22, 32, 76, 70], ["granada", 104, 26, 46, 42], ["trocar", 92, 80, 46, 42], ["pular", 40, 111, 46, 42], ["dash", 150, 80, 46, 42]]: var r := Rect2(L - q[1] - q[3], A - q[2] - q[3], q[3], q[3]); bot[q[0]] = r; _px(c, "b_" + q[0], r.position + Vector2.ONE * (q[3] - q[4]) / 2, 0.45 if (q[0] == "granada" and j.gran > 0) or (q[0] == "dash" and j.dash_cd > 0) else 1.0)
+		if j.dash_cd > 0: var cd: Vector2 = bot.dash.get_center(); c.draw_arc(cd, 24, -PI / 2, -PI / 2 + TAU * (1 - j.dash_cd / j.DASH_CD), 32, VERDE, 4); _tx(c, str(ceili(j.dash_cd)), cd - Vector2(0, 14), 26, CREME, 1)
 		if pau_on: _px(c, "direcional", pau - Vector2(42, 42), 0.55); _px(c, "direcional_dedo", pau + pau_d - Vector2(17, 17))
 	# mira
 	var W: Dictionary = D.t.WT[a.tipo]; var g: float = roundf((6 + W.sp * 260 + j.rec * 9) / 2) * 2; var o := Vector2(roundf(L / 4) * 2, roundf(A / 4) * 2 - 1); var rs := [Rect2(g, 0, 8, 2), Rect2(-g - 6, 0, 8, 2), Rect2(0, g, 2, 8), Rect2(0, -g - 6, 2, 8), Rect2(0, 0, 2, 2)]
@@ -267,11 +274,13 @@ func _pinta(c: Control) -> void:
 	for r in rs: c.draw_rect(Rect2(r.position + o, r.size), Color("#ff6a4a") if f < 0.35 else VERDE if j.na_mira else CREME)
 	if j.acerto > 0 or j.acerto_k > 0: for i in 4: var d := Vector2(-1 if i % 2 else 1, -1 if i > 1 else 1); for m in (5 if j.acerto_k > 0 else 3): c.draw_rect(Rect2(o + d * (8 + m * 2), Vector2(2, 2)), VERDE if j.acerto_k > 0 else CREME)
 	if j.rel > 0: c.draw_rect(Rect2(o + Vector2(-20, 26), Vector2(42, 8)), TINTA); c.draw_rect(Rect2(o + Vector2(-18, 28), Vector2(38 * (1 - j.rel / j.relm), 4)), VERDE)
+	if (teclado or pad != "") and j.dash_cd > 0: c.draw_rect(Rect2(o + Vector2(-20, 38), Vector2(42, 8)), TINTA); c.draw_rect(Rect2(o + Vector2(-18, 40), Vector2(38 * (1 - j.dash_cd / j.DASH_CD), 4)), Color("#7fc6d8"))
 	# números de dano
 	var cam: Camera3D = j.des.cam; if j.numeros_on: for m in j.numeros: var q: Vector3 = m.p + Vector3(m.x * m.t * 0.5, m.t * 1.2, 0); if not cam.is_position_behind(q): var s := cam.unproject_position(q) / Vector2(j.vp.size) * Vector2(L, A); _tx(c, str(m.v), s, int((26 if m.g else 17) * (1 + maxf(0, 1 - m.t / 0.13) * 0.5)), Color(m.c, clampf(1 - (m.t - 0.5) * 4, 0, 1)), 1)
 	# máquina ao alcance
 	var op: Dictionary = j.opcao
-	if op:
+	if op and op.o.size() and op.o[0][0] == "Chamar a onda": _chamar(c)
+	elif op:
 		var y := A - 102 if op.o.size() else A - 74
 		if op.t != "": _tx(c, op.t, Vector2(L / 2, y - 22), 18, CREME, 1)
 		var ws := []; var tot := 0.0
@@ -281,7 +290,9 @@ func _pinta(c: Control) -> void:
 			var b: Array = op.o[i]; _botao(c, "op%d" % i, Rect2(ox, y, ws[i], 44), b[0], 22, true, b[1]); ox += ws[i] + 14; if b.size() > 3: c.draw_rect(Rect2(ox - ws[i] - 14 + 6, y + 6, 6, 32), b[3])
 			if pad != "" or teclado: _icone(c, pad + ["_x", "_b", "_lb"][i] if pad != "" else ["k_e", "k_2", "k_3"][i], Vector2(ox - ws[i] - 18, y - 2))
 	if avisa_t > 0: _tx(c, "Lento? Ligue a aceleração gráfica do navegador", Vector2(12, A - 24), 14, Color(CREME, minf(1, avisa_t) * 0.75))
-	if av[3] > 0: _tx(c, av[0], Vector2(L / 2, 96), 30, av[2], 1); if av[1] != "": _tx(c, av[1], Vector2(L / 2, 128), 18, CREME, 1)
+	if av[3] > 0 and not vem:
+		var ya := 88 if j.chefe else (64 if j.onda else 32)
+		_tx(c, av[0], Vector2(L / 2, ya), 19, av[2], 1); if av[1] != "": _tx(c, av[1], Vector2(L / 2, ya + 21), 14, CREME, 1)
 	if j.protegido > 0: # escudo de quem acabou de nascer ou voltar
 		var pq: float = j.protegido; if pq > 0.8 or fmod(pq, 0.2) > 0.1: for m in 3: c.draw_rect(Rect2(m * 2, m * 2, L - m * 4, A - m * 4), Color(0.37, 0.9, 0.96, 0.75 - m * 0.22), false, 2)
 		_tx(c, "Protegido %d" % ceili(pq), Vector2(bx + 6, A - 60), 17, Color("#7fc6d8"))
@@ -340,7 +351,10 @@ func _aperta(b: int) -> void:
 			JOY_BUTTON_X:
 				if n: _faz(0)
 				else: jogo.recarrega()
-			JOY_BUTTON_B: if n > 1: _faz(1)
+			JOY_BUTTON_B:
+				if n > 1: _faz(1)
+				else: jogo.dash()
+			JOY_BUTTON_LEFT_STICK: jogo.dash()
 			JOY_BUTTON_LEFT_SHOULDER:
 				if n > 2: _faz(2)
 				else: jogo.recarrega()
@@ -353,7 +367,9 @@ func _aperta(b: int) -> void:
 		JOY_BUTTON_DPAD_RIGHT: _anda_foco(Vector2.RIGHT)
 		JOY_BUTTON_DPAD_UP: _anda_foco(Vector2.UP)
 		JOY_BUTTON_DPAD_DOWN: _anda_foco(Vector2.DOWN)
-		JOY_BUTTON_A: if bot.has(foco): _no_menu(foco)
+		JOY_BUTTON_A:
+			if jogo.estado == "fim" and not passe.pronto: passe.pula()
+			elif bot.has(foco): _no_menu(foco)
 		JOY_BUTTON_B:
 			if jogo.estado == "pausa":
 				if aba == "pausa": jogo.estado = "jogo"
@@ -399,3 +415,19 @@ func _marca(c: Control) -> void: # no menu com controle: moldura no botão escol
 		var primeira: Rect2 = bot.get("aba_pausa", bot.aba_opcoes)
 		_icone(c, pad + "_lb", primeira.position + Vector2(-4, 0), 24)
 		_icone(c, pad + "_rb", bot.aba_conquistas.position + Vector2(bot.aba_conquistas.size.x + 4, 0), 24)
+func _larg(t: String, n: int) -> float: return fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
+func _chamar(c: Control) -> void: # botão pequeno, com área de toque maior que o desenho
+	var r := Rect2(L / 2 - 66, A - 82, 132, 28); bot.op0 = r.grow(8)
+	c.draw_rect(Rect2(r.position + Vector2(2, 3), r.size), VERDE); c.draw_rect(r.grow_individual(0, -2, 0, -2), CREME); c.draw_rect(r.grow_individual(-2, 0, -2, 0), CREME)
+	c.draw_string(fonte, Vector2(r.position.x + (r.size.x - _larg("Chamar onda", 16)) / 2, r.position.y + 19), "Chamar onda", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TINTA)
+	if pad != "" or teclado: _icone(c, pad + "_x" if pad != "" else "k_e", r.position - Vector2(4, 2))
+func _tarefa(c: Control, j) -> void: # ligar a energia: tarefa com caixinhas
+	var lista := [["Pegar a bateria" if j.bateria else "Pegar a bateria no " + ("Ferro-velho" if j.bat_p.x > 14 else "Salão"), j.bateria > 0], ["Ligar o quadro no Salão", false]]
+	c.draw_rect(Rect2(10, 68, maxf(_larg(lista[0][0], 15), _larg(lista[1][0], 15)) + 36, 46), Color(TINTA, 0.8))
+	for i in 2:
+		var y := 73 + i * 20; var feito: bool = lista[i][1]
+		c.draw_rect(Rect2(16, y, 14, 14), VERDE if feito else CREME)
+		if feito: c.draw_polyline(PackedVector2Array([Vector2(18, y + 7), Vector2(22, y + 11), Vector2(28, y + 3)]), TINTA, 3)
+		else: c.draw_rect(Rect2(18, y + 2, 10, 10), TINTA)
+		_tx(c, lista[i][0], Vector2(38, y - 2), 15, Color("#b9a9bd") if feito else CREME)
+		if feito: c.draw_rect(Rect2(38, y + 7, _larg(lista[i][0], 15), 2), CREME)

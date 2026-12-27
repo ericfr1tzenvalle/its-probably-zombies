@@ -107,7 +107,7 @@ func _manda_estado() -> void:
 		if e.morto: continue
 		if e.id == 0: e.id = _prox; _prox += 1
 		zs.append([e.id, e.k, e.pele, snappedf(e.p.x, 0.01), snappedf(e.p.y, 0.01), snappedf(e.p.z, 0.01), snappedf(e.v.x, 0.1), snappedf(e.v.y, 0.1), snappedf(e.atk, 0.01), e.act, roundi(e.hp), roundi(e.hpm), snappedf(e.s, 0.01), e.lado,
-			int(e.ent != null) + int(e.ar), e.chefe, int(e.fogo > 0) + 2 * int(e.acido > 0) + 4 * int(e.choq > 0) + 8 * int(e.festa > 0), snappedf(e.dash, 0.1), snappedf(e.esp, 0.1), e.fase, roundi(e.mascara), snappedf(e.st, 0.01)])
+			int(e.ent != null) + int(e.ar), e.chefe, int(e.fogo > 0) + 2 * int(e.acido > 0) + 4 * int(e.choq > 0) + 8 * int(e.festa > 0), snappedf(e.dash, 0.1), snappedf(e.esp, 0.1), e.fase, roundi(e.mascara), snappedf(e.st, 0.01), int(e.perto)])
 	var pt := []
 	for d in j.portas: pt.append(int(d.open))
 	manda({t = "s", j = _eu(), Z = zs, o = j.onda, f = j.faltam, e = snappedf(j.espera, 0.1), ev = j.evento, so = j.sorteio.i if j.sorteio else -1, en = int(j.energia), bt = j.bateria, pt = pt})
@@ -187,7 +187,7 @@ func _aplica(m: Dictionary) -> void:
 		e.atk = q[8]; e.act = int(q[9]); e.hp = q[10]; e.hpm = q[11]
 		var ent := int(q[14]); e.ent = [""] if ent > 0 else null; e.ar = ent > 1
 		var f := int(q[16]); e.fogo = 1.0 if f & 1 else 0.0; e.acido = 1.0 if f & 2 else 0.0; e.choq = 0.2 if f & 4 else 0.0; e.festa = 1.0 if f & 8 else 0.0
-		e.dash = q[17]; e.esp = q[18]; e.fase = int(q[19]); e.mascara = q[20]; e.st = q[21]
+		e.dash = q[17]; e.esp = q[18]; e.fase = int(q[19]); e.mascara = q[20]; e.st = q[21]; e.perto = q.size() > 22 and int(q[22]) == 1
 		novos.append(e)
 		if e.chefe != "": j.chefe = e
 	j.Z = novos

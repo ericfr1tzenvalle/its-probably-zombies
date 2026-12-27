@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ct2w0c4fi0s1r"
-path="res://.godot/imported/pistola_01_pistola_texture.png-0cebe3d1f2fa11d93bddb1ac4588fefd.ctex"
+uid="uid://5s6qnrdvh4ts"
+path="res://.godot/imported/b_dash.png-2a992d59aaff456aaedcd9c41b7af087.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "e635e9ae7a62ba293c4d378abee10741"
 }
 
 [deps]
 
-source_file="res://maos3d/pistola_01_pistola_texture.png"
-dest_files=["res://.godot/imported/pistola_01_pistola_texture.png-0cebe3d1f2fa11d93bddb1ac4588fefd.ctex"]
+source_file="res://hud/b_dash.png"
+dest_files=["res://.godot/imported/b_dash.png-2a992d59aaff456aaedcd9c41b7af087.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -24,6 +24,7 @@ func prepara() -> void:
 			var m := ShaderMaterial.new(); m.shader = load("res://shaders/maos.gdshader"); m.render_priority = 20
 			var b := ShaderMaterial.new(); b.shader = load("res://shaders/maos_borda.gdshader"); b.render_priority = 20; m.next_pass = b
 			mi.material_override = m; var da_pele: bool = String(mi.name).begins_with("maos") or String(mi.name).begins_with("mangas"); m.set_shader_parameter("pele", String(mi.name).begins_with("maos"))
+			mi.layers = 3; m.set_shader_parameter("mao", da_pele); b.set_shader_parameter("mao", da_pele) # camada 2: a da arma nítida (frente.gd)
 			if da_pele and _pele == null: _pele = velho.albedo_texture
 			m.set_shader_parameter("tex", _pele if da_pele else velho.albedo_texture); mi.mesh.surface_set_material(0, null); e["pele" if da_pele else "arma"].append(m)
 
