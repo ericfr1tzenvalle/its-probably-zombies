@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>It's Probably Zombies: Godot</title>
 <meta name="claude:search" content="Versão feita no motor Godot do jogo de tiro em primeira pessoa It's Probably Zombies, rodando no navegador. O jogador enfrenta ondas de zumbis desenhados em pixel, abre portas entre oito áreas, liga a energia, compra vantagens e melhora armas. Visual de FPS retrô escuro, HUD verde embaixo. Também: FPS, wave shooter, zumbis, Godot web.">
@@ -101,7 +103,7 @@ window.ipz = (() => {
 </script>
 <script>
 // O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
-const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 24684388 };
+const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 24685860 };
 function conta(nome, r) {
   if (!r.ok) throw Error(nome + ' não abriu (' + r.status + ')');
   return r.body.pipeThrough(new TransformStream({ transform(c, k) { lidos[nome] = (lidos[nome] || 0) + c.length; const q = Object.values(lidos).reduce((a, b) => a + b, 0) / (total['motor.bin'] + total['jogo.bin']); barra.style.width = Math.min(100, q * 100) + '%'; document.getElementById('palco').style.setProperty('--q', Math.min(1, q)); if (q > .995) diz.textContent = 'Montando o mapa'; k.enqueue(c); } }));

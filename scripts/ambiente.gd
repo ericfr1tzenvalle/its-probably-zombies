@@ -41,13 +41,13 @@ func _monta() -> void:
 	# neblina baixa em três alturas
 	for h in 3:
 		for q in [[3, Rect2(-20, 24.6, 39, 27), Vector3(0.42, 0.62, 0.5), 0.6], [4, Rect2(-45, 26, 24, 24), Vector3(0.45, 0.32, 0.55), 0.42], [0, Rect2(-14, 0.5, 28, 23.4), Vector3(0.45, 0.42, 0.45), 0.13], [7, Rect2(35, -12, 31, 32), Vector3(0.4, 0.45, 0.65), 0.16]]:
-			var pm := PlaneMesh.new(); pm.size = q[1].size; _no(q[0], pm, "nevoa", Vector3(q[1].get_center().x, 0.22 + h * 0.33, q[1].get_center().y), {cor = q[2], forca = q[3] * (1 - h * 0.22), escala = 0.15 + h * 0.04})
+			var pm := PlaneMesh.new(); pm.size = q[1].size * D.E; _no(q[0], pm, "nevoa", Vector3(q[1].get_center().x * D.E, 0.22 + h * 0.33, q[1].get_center().y * D.E), {cor = q[2], forca = q[3] * (1 - h * 0.22), escala = 0.15 + h * 0.04})
 	# feixes: buracos do teto e lâmpadas
 	for z in [5, 6]:
 		for b in D.t.ENTR[z]: var c := CylinderMesh.new(); c.top_radius = 0.75; c.bottom_radius = 1.7; c.height = 6.4 if z == 5 else 5.5; c.radial_segments = 20; c.cap_top = false; c.cap_bottom = false; _no(z, c, "feixe", Vector3(b[3], c.height / 2, b[4]), {cor = Vector3(0.5, 0.62, 1.0), forca = 0.3})
-	for q in [[-33, 38, 4, Vector3(0.6, 1.0, 0.4), 0.2, 3.0], [-33, 47.6, 4, Vector3(0.7, 0.35, 1.0), 0.34, 5.6], [0, -8, 0, Vector3(1.0, 0.8, 0.45), 0.2, 4.4], [0, -16, 0, Vector3(1.0, 0.8, 0.45), 0.2, 4.4]]: var c := CylinderMesh.new(); c.top_radius = 0.6; c.bottom_radius = 2.4; c.height = q[5]; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 20; _no(q[2], c, "feixe", Vector3(q[0], q[5] / 2, q[1]), {cor = q[3], forca = q[4]}, q[2] == 0)
-	var pl := PlaneMesh.new(); pl.size = Vector2(4.75, 4.75); _no(5, pl, "lava", Vector3(-32, 1.55, -10.8), {}, true)
-	for p in [[-43, 9.6], [-43, 13.4], [-43, 17.2], [-28.4, 22.4], [-24.8, 22.4]]: var c := CylinderMesh.new(); c.top_radius = 0.7; c.bottom_radius = 0.7; c.height = 2.5; c.radial_segments = 20; c.cap_top = false; c.cap_bottom = false; _no(6, c, "liquido", Vector3(p[0], 1.7, p[1]))
+	for q in [[-33, 38, 4, Vector3(0.6, 1.0, 0.4), 0.2, 3.0], [-33, 47.6, 4, Vector3(0.7, 0.35, 1.0), 0.34, 5.6], [0, -8, 0, Vector3(1.0, 0.8, 0.45), 0.2, 4.4], [0, -16, 0, Vector3(1.0, 0.8, 0.45), 0.2, 4.4]]: var c := CylinderMesh.new(); c.top_radius = 0.6; c.bottom_radius = 2.4; c.height = q[5]; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 20; _no(q[2], c, "feixe", Vector3(q[0] * D.E, q[5] / 2, q[1] * D.E), {cor = q[3], forca = q[4]}, q[2] == 0)
+	var pl := PlaneMesh.new(); pl.size = Vector2(4.75, 4.75); _no(5, pl, "lava", Vector3(-32 * D.E, 1.55, -10.8 * D.E), {}, true)
+	for p in [[-43, 9.6], [-43, 13.4], [-43, 17.2], [-28.4, 22.4], [-24.8, 22.4]]: var c := CylinderMesh.new(); c.top_radius = 0.7; c.bottom_radius = 0.7; c.height = 2.5; c.radial_segments = 20; c.cap_top = false; c.cap_bottom = false; _no(6, c, "liquido", Vector3(p[0] * D.E, 1.7, p[1] * D.E))
 	var po := PlaneMesh.new(); po.size = Vector2(2.2, 2.2); _no(6, po, "portal", Vector3(D.t.TELE[0], 0.35, D.t.TELE[1]), {}, true); var al := PlaneMesh.new(); al.size = Vector2(3.4, 3.4); _no(4, al, "portal", Vector3(D.t.ALTAR[0], 0.47, D.t.ALTAR[1] + 0.4), {cor = Vector3(0.75, 0.15, 0.3), forca = 0.5})
 func muda(z: int, vis: Array, energia: bool) -> void:
 	zona = z

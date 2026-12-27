@@ -62,7 +62,7 @@ func raio(o: Vector3, d: Vector3, m: float) -> Array: # [distância, normal ou n
 		var ta := (c[0] - o.x) * ix; var tb := (c[1] - o.x) * ix; var tc := (c[4] - o.z) * iz; var td := (c[5] - o.z) * iz; if maxf(minf(ta, tb), minf(tc, td)) > minf(maxf(ta, tb), minf(maxf(tc, td), t)): continue
 		var h := caixa(o, d, c[0], c[1], c[2], c[3], c[4], c[5], t); if h.size() and h[0] < t: t = h[0]; n = Vector3.ZERO; n[h[1]] = h[2]
 	return [t, n]
-func cel(x: float, z: float) -> int: return clampi(floori(z - D.OZ), 0, D.NZ - 1) * D.NX + clampi(floori(x - D.OX), 0, D.NX - 1)
+func cel(x: float, z: float) -> int: return clampi(floori(z / D.E - D.OZ), 0, D.NZ - 1) * D.NX + clampi(floori(x / D.E - D.OX), 0, D.NX - 1)
 func _alt(c: int) -> float: return 9.0 if bloq.has(c) else D.nav_h[c]
 func nav_passo(x: float, z: float, n: int) -> void: # espalha a distância até o jogador, um pouco por quadro
 	if _fila.is_empty():
@@ -87,5 +87,5 @@ func nav_dir(x: float, z: float) -> Vector2:
 	for q in 9:
 		var dx := q % 3 - 1; var dz := q / 3 - 1; var a := i + dx; var e := j + dz; if (dx == 0 and dz == 0) or a < 0 or e < 0 or a >= D.NX or e >= D.NZ: continue
 		if dx != 0 and dz != 0 and (dist[j * D.NX + a] > 1e8 or dist[e * D.NX + i] > 1e8): continue
-		var d := dist[e * D.NX + a] + (0.41 if dx != 0 and dz != 0 else 0.0); if d < m: m = d; b = Vector2(D.OX + a + 0.5 - x, D.OZ + e + 0.5 - z)
+		var d := dist[e * D.NX + a] + (0.41 if dx != 0 and dz != 0 else 0.0); if d < m: m = d; b = Vector2((D.OX + a + 0.5) * D.E - x, (D.OZ + e + 0.5) * D.E - z)
 	return b.normalized()

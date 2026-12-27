@@ -1,5 +1,6 @@
 extends Node
 ## Tabelas do jogo (armas, inimigos, portas, colisão, navegação), lidas de dados/dados.json.
+const E := 1.15 # quanto o mundo é mais largo que o desenho original (só na horizontal)
 var t: Dictionary
 var col: Array[PackedFloat32Array] = [] # x0 x1 y0 y1 z0 z1
 var camada := {}
@@ -10,9 +11,19 @@ var OX := 0.0
 var OZ := 0.0
 func _ready() -> void:
 	t = JSON.parse_string(FileAccess.get_file_as_string("res://dados/dados.json"))
+	_alarga()
 	for c in t.COL: col.append(PackedFloat32Array(c))
 	for i in t.texturas.size(): camada[t.texturas[i]] = i
 	nav_h = PackedFloat32Array(t.NAV.h); NX = int(t.NAV.NX); NZ = int(t.NAV.NZ); OX = t.NAV.N0X; OZ = t.NAV.N0Z
+func _esc(a: Array, idx: Array) -> void: for i in idx: a[i] *= E
+func _alarga() -> void:
+	for c in t.COL: _esc(c, [0, 1, 4, 5])
+	for r in t.ZR: _esc(r, [0, 1, 2, 3])
+	for d in t.DOORS: _esc(d.g, [0, 1, 2])
+	for q in t.BOXSPOT + t.MUNI + t.PPOS + t.MANH: _esc(q, [0, 1])
+	for q in [t.PAPX, t.FOGO, t.TELE, t.TORRE, t.ALTAR, t.RADIO]: _esc(q, [0, 1])
+	for z in t.ENTR: for b in z: _esc(b, [1, 2, 3, 4])
+	for l in t.luz_on + t.luz_off: _esc(l, [0, 2, 3])
 func cor(a: Array) -> Color: return Color(a[0], a[1], a[2])
 func c(n: String) -> Color: return cor(t.C[n])
 func hexa(n) -> Color: return Color.hex((int(n) << 8) | 255)

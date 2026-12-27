@@ -20,6 +20,8 @@ var teclado := true
 var conq := [] # fila de conquistas para mostrar
 var conq_t := 0.0
 var sens := 3
+var fov := 2
+const FOVS := [56.0, 60.0, 64.0, 68.0, 72.0, 76.0, 80.0, 84.0] # vertical, em graus
 const VEL := [0.45, 0.65, 0.8, 1.0, 1.2, 1.35, 1.5, 1.75]
 var pad := "" # "" toque ou teclado; "x" controle Xbox; "p" controle PlayStation
 var foco := ""
@@ -45,12 +47,12 @@ func carrega() -> void:
 	if f.load("user://opcoes.cfg") != OK: return
 	var j = jogo
 	j.auto = f.get_value("o", "auto", j.auto); j.ajuda = f.get_value("o", "ajuda", j.ajuda); j.numeros_on = f.get_value("o", "num", j.numeros_on); j.tremor_on = f.get_value("o", "tremor", true)
-	sens = f.get_value("o", "sens", sens); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8)
+	sens = f.get_value("o", "sens", sens); fov = clampi(f.get_value("o", "fov", fov), 0, 7); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8)
 	var n: int = f.get_value("o", "efeitos", -1)
 	if n >= 0: j.amb.auto = false; j.amb.nivel = n
 func salva() -> void:
 	var f := ConfigFile.new(); var j = jogo
-	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["sens", sens], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
+	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["sens", sens], ["fov", fov], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
 	f.save("user://opcoes.cfg")
 func _no_menu(n: String) -> void:
 	var j = jogo
@@ -82,6 +84,7 @@ func _no_menu(n: String) -> void:
 		"tremor": j.tremor_on = not j.tremor_on; salva()
 		"ajuda": j.ajuda = i; salva()
 		"sens": sens = i; salva()
+		"fov": fov = i; salva()
 		"vfx": Som.vol_fx = 0 if i == 0 and Som.vol_fx == 1 else i + 1; Som.atualiza(j.zona); Som.toca("moeda", 0.8); salva()
 		"vmus": Som.vol_mus = 0 if i == 0 and Som.vol_mus == 1 else i + 1; salva()
 		"efeitos": j.amb.auto = false; j.amb.nivel = i; j.refaz_ambiente(); salva()

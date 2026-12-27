@@ -43,7 +43,7 @@ var luzes := []
 var _somb := []
 var clarao := Color(0, 0, 0)
 func prepara() -> void:
-	mapa = load("res://cenas/mapa.scn").instantiate(); add_child(mapa); mundo = load("res://assets/mundo.tres"); mat_mao = mundo.duplicate(); mat_mao.next_pass = mundo.next_pass.duplicate(); mat_mao.set_shader_parameter("arma", true); mat_mao.next_pass.set_shader_parameter("arma", true); mat_mao.render_priority = 20; mat_mao.next_pass.render_priority = 20
+	mapa = load("res://cenas/mapa.scn").instantiate(); add_child(mapa); mapa.scale = Vector3(D.E, 1, D.E); mundo = load("res://assets/mundo.tres"); mat_mao = mundo.duplicate(); mat_mao.next_pass = mundo.next_pass.duplicate(); mat_mao.set_shader_parameter("arma", true); mat_mao.next_pass.set_shader_parameter("arma", true); mat_mao.render_priority = 20; mat_mao.next_pass.render_priority = 20
 	coisas = Lote.new(self, mundo); mao = Lote.new(self, mat_mao); cam = Camera3D.new(); cam.near = 0.05; cam.far = 220; cam.keep_aspect = Camera3D.KEEP_HEIGHT; add_child(cam); cam.make_current()
 	figuras = MultiMesh.new(); figuras.transform_format = MultiMesh.TRANSFORM_3D; figuras.use_colors = true; var q := QuadMesh.new(); figuras.mesh = q; figuras.instance_count = MAXF
 	var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/brilho.gdshader"); fm.set_shader_parameter("tex", mundo.get_shader_parameter("tex")); fm.set_shader_parameter("efx", load("res://assets/efeitos.res").camadas()); efeitos = D.t.efeitos; fm.render_priority = 5; var fi := MultiMeshInstance3D.new(); fi.multimesh = figuras; fi.material_override = fm; fi.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400)); add_child(fi)
@@ -69,7 +69,8 @@ func raio(a: Vector3, b: Vector3, c: Color, larg := 0.05, n := 7, solto := 0.35)
 func zona(z: int, abertas: Array) -> void:
 	var s := {}; for i in abertas: s[int(D.t.LOTE[i])] = 1
 	if z <= 3: s[0] = 1; if z != 2: s[1] = 1
-	mapa.mostra(s.keys()); var k := 0 if z < 3 else z - 2; mundo.set_shader_parameter("sombra", _somb[k]); var m: Array = D.t.sombras[k][1]
+	mapa.mostra(s.keys()); var k := 0 if z < 3 else z - 2; mundo.set_shader_parameter("sombra", _somb[k]); var m: Array = D.t.sombras[k][1].duplicate()
+	for i in [0, 1, 2, 3, 8, 9, 10, 11]: m[i] /= D.E
 	mundo.set_shader_parameter("svp", Projection(Vector4(m[0], m[1], m[2], m[3]), Vector4(m[4], m[5], m[6], m[7]), Vector4(m[8], m[9], m[10], m[11]), Vector4(m[12], m[13], m[14], m[15])))
 func clima(z: int, k: float) -> void:
 	var a: Dictionary = D.t.PAL.noite if z == -2 else D.t.PAL[D.t.PZ[maxi(z, 0)]]; for i in a: pal[i] = lerpf(pal.get(i, a[i]), a[i], k) if a[i] is float else (pal.get(i, D.cor(a[i])) as Color).lerp(D.cor(a[i]), k)

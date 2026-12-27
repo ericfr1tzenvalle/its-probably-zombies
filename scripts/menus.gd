@@ -38,6 +38,8 @@ const LINHAS := 5
 var h # o HUD
 var c: Control
 var o := Vector2.ZERO # canto da base de 844 dentro da tela
+var esc := 1.0
+var base := Vector2.ZERO
 
 func _r(x: float, y: float, w: float, a: float, cor: Color) -> void: c.draw_rect(Rect2(o + Vector2(x, y), Vector2(w, a)), cor)
 func _corpo(r: Rect2, cor: Color, corte: int, e := 0) -> void: # cantos em degrau
@@ -61,8 +63,7 @@ func _bot(n: String, r: Rect2, s: String, t := 22, fundo := IN, sombra := V, let
 func _sep(x: float, y: float, w: float) -> void: _r(x, y, w, 2, Color("#3a2e42"))
 
 func pinta(hud, ctl: Control) -> void:
-	h = hud; c = ctl; var j = h.jogo; o = Vector2(roundf((h.L - 844) / 2.0), 0)
-	c.draw_rect(Rect2(0, 0, h.L, 390), Color(0.03, 0.02, 0.045, 0.9))
+	h = hud; c = ctl; var j = h.jogo; _cabe()
 	var pausado: bool = j.estado == "pausa"
 	var abas := [["pausa", "Pausa", 96], ["opcoes", "Opções", 108], ["conquistas", "Conquistas", 142]]
 	if not pausado: abas.pop_front()
@@ -75,10 +76,20 @@ func pinta(hud, ctl: Control) -> void:
 		"pausa": _pausa(j)
 		"opcoes": _opcoes(j)
 		"conquistas": _conquistas(x)
+	_solta()
 
 func junto(hud, ctl: Control) -> void: # sala para jogar em dupla
-	h = hud; c = ctl; var rede = h.jogo.rede; o = Vector2(roundf((h.L - 844) / 2.0), 0)
+	h = hud; c = ctl; var rede = h.jogo.rede; _cabe(); _sala(rede); _solta()
+
+func _cabe() -> void: # em tela mais estreita que 844x390 o menu encolhe inteiro e fica no meio
 	c.draw_rect(Rect2(0, 0, h.L, 390), Color(0.03, 0.02, 0.045, 0.9))
+	esc = minf(1.0, h.L / 844.0); base = Vector2(roundf((h.L - 844 * esc) / 2.0), roundf(390 * (1 - esc) / 2.0)); o = Vector2.ZERO
+	c.draw_set_transform(base, 0, Vector2(esc, esc))
+func _solta() -> void: # devolve a escala e leva as áreas de toque junto
+	c.draw_set_transform(Vector2.ZERO)
+	for n in h.bot: h.bot[n] = Rect2(base + h.bot[n].position * esc, h.bot[n].size * esc)
+
+func _sala(rede) -> void:
 	_t("Jogar junto", 36, 22, 36); _bot("sair", Rect2(676, 18, 132, 38), "Voltar", 23, CR, V, K)
 	_placa(Rect2(202, 78, 440, 296), IN, ESC)
 	match rede.fase:
@@ -140,17 +151,17 @@ func _blocos(n: String, val: int, x: float, y: float) -> void: # 8 degraus; val 
 func _grupo(x: float, tit: String, linhas: Array) -> void:
 	_placa(Rect2(x, 78, 378, 296), IN, ESC); _t(tit, x + 14, 90, 19, OU)
 	for i in linhas.size():
-		var y := 112.0 + i * 62; var l: Array = linhas[i]
+		var y := 112.0 + i * 52; var l: Array = linhas[i]
 		if i: _sep(x + 14, y, 350)
-		_ic(l[0], Vector2(x + 14, y + 20)); _t(l[1], x + 44, y + 17, 21)
+		_ic(l[0], Vector2(x + 14, y + 16)); _t(l[1], x + 44, y + 13, 21)
 		match l[2]:
-			"chave": _chave(l[3], x + 308, y + 14, l[4])
-			"passos": _passos(l[3], l[5], l[4], x + 364 - l[5].size() * 58 + 4, y + 14)
-			"blocos": _blocos(l[3], l[4], x + 364 - 128, y + 12)
+			"chave": _chave(l[3], x + 308, y + 10, l[4])
+			"passos": _passos(l[3], l[5], l[4], x + 364 - l[5].size() * 58 + 4, y + 10)
+			"blocos": _blocos(l[3], l[4], x + 364 - 128, y + 8)
 
 func _opcoes(j) -> void:
 	_grupo(36, "Controle", [["dedo", "Tiro automático", "chave", "auto", j.auto], ["mira", "Ajuda de mira", "passos", "ajuda", j.ajuda, ["Sem", "Leve", "Forte"]], ["vel", "Velocidade da mira", "blocos", "sens", h.sens + 1], ["num", "Números de dano", "chave", "num", j.numeros_on]])
-	_grupo(430, "Som e imagem", [["som", "Efeitos sonoros", "blocos", "vfx", Som.vol_fx], ["nota", "Música", "blocos", "vmus", Som.vol_mus], ["fx", "Efeitos visuais", "passos", "efeitos", j.amb.nivel, ["Leve", "Médio", "Todos"]], ["raio", "Tremer a tela", "chave", "tremor", j.tremor_on]])
+	_grupo(430, "Som e imagem", [["som", "Efeitos sonoros", "blocos", "vfx", Som.vol_fx], ["nota", "Música", "blocos", "vmus", Som.vol_mus], ["fx", "Efeitos visuais", "passos", "efeitos", j.amb.nivel, ["Leve", "Médio", "Todos"]], ["raio", "Tremer a tela", "chave", "tremor", j.tremor_on], ["olho", "Campo de visão (FOV)", "blocos", "fov", h.fov + 1]])
 
 func _conquistas(depois: float) -> void:
 	var L: Array = Con.L; var total := int(ceil(L.size() / 2.0)); var ini := clampi(h.rolagem, 0, total - LINHAS); h.rolagem = ini

@@ -58,7 +58,7 @@ func comeca_dupla() -> void: # só o anfitrião
 	j.comeca(); _zera(); manda({t = "ini", bx = j.bat_p.x, bz = j.bat_p.y})
 func _zera() -> void:
 	ativo = true; fora = false; levanta = 0.0; _prox = 1; r_hp = 1.0; r_caido = false; r_fora = false; r_zona = 0
-	R = Vector3(1.4 if anfitriao else -1.4, 0, 21); r_alvo = R; j.P.x = -1.4 if anfitriao else 1.4
+	R = Vector3(1.4 if anfitriao else -1.4, 0, 21 * D.E); r_alvo = R; j.P.x = -1.4 if anfitriao else 1.4
 	fis2 = Fisica.new(); fis2.monta(j.portas)
 func portas_mudaram() -> void: if fis2: fis2.monta(j.portas)
 
