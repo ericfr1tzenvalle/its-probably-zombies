@@ -76,6 +76,31 @@ func pinta(hud, ctl: Control) -> void:
 		"opcoes": _opcoes(j)
 		"conquistas": _conquistas(x)
 
+func junto(hud, ctl: Control) -> void: # sala para jogar em dupla
+	h = hud; c = ctl; var rede = h.jogo.rede; o = Vector2(roundf((h.L - 844) / 2.0), 0)
+	c.draw_rect(Rect2(0, 0, h.L, 390), Color(0.03, 0.02, 0.045, 0.9))
+	_t("Jogar junto", 36, 22, 36); _bot("sair", Rect2(676, 18, 132, 38), "Voltar", 23, CR, V, K)
+	_placa(Rect2(202, 78, 440, 296), IN, ESC)
+	match rede.fase:
+		"menu":
+			_t("Dois jogadores, cada um no seu aparelho", 422, 102, 22, CZ, 1)
+			_bot("criar", Rect2(262, 150, 320, 62), "Criar sala", 34, V, VE, K); _bot("entrar", Rect2(262, 236, 320, 62), "Entrar numa sala", 30)
+			_t("Quem cria passa o código de 4 números", 422, 334, 18, CZ, 1)
+		"digita":
+			for i in 4:
+				_placa(Rect2(256 + i * 52, 92, 44, 44), ESC, K, 2); if i < rede.codigo.length(): _t(rede.codigo[i], 278 + i * 52, 98, 36, OU, 1)
+			_bot("apaga", Rect2(478, 94, 66, 40), "Apagar", 18); _bot("conecta", Rect2(552, 94, 74, 40), "Entrar", 22, V if rede.codigo.length() == 4 else ME, VE, K)
+			for n in 10: _bot("tec_%d" % n, Rect2(238 + (n % 5) * 76, 164 + (n / 5) * 86, 64, 68), str(n), 40)
+		"esperando":
+			if rede.anfitriao:
+				_t("Código da sala", 422, 100, 22, CZ, 1); _t(rede.codigo, 422, 130, 120, OU, 1); _t("Passe para o seu parceiro", 422, 268, 24, CR, 1)
+				_t("Esperando ele entrar" + ".".repeat(1 + int(h.jogo.T * 2) % 3), 422, 312, 20, CZ, 1)
+			else: _t("Entrando na sala " + rede.codigo + ".".repeat(1 + int(h.jogo.T * 2) % 3), 422, 200, 28, CR, 1)
+		"ligado":
+			if rede.anfitriao: _t("Parceiro na sala", 422, 130, 36, V, 1); _bot("comecar", Rect2(292, 214, 260, 66), "Começar", 40, V, VE, K)
+			else: _t("Você está na sala", 422, 160, 36, V, 1); _t("Esperando o anfitrião começar", 422, 222, 22, CZ, 1)
+		"erro": _t("Não deu certo", 422, 120, 34, VM, 1); _t(rede.erro, 422, 180, 20, CR, 1); _bot("junto", Rect2(322, 250, 200, 52), "Tentar de novo", 26)
+
 func _pausa(j) -> void:
 	_placa(Rect2(36, 78, 300, 296), IN, ESC); _t("Esta partida", 50, 90, 19, OU)
 	var y := 120.0

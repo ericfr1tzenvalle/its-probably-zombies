@@ -25,6 +25,7 @@ Parabéns! Você sobreviveu ao fim do mundo. Infelizmente, isso foi a parte fác
 - **16 eventos** que viram a partida: Matilha, Chão de Gelo, Bombardeio, Tudo ou Nada...
 - **Máquinas e apostas**, porque o apocalipse não acabou com o seu otimismo
 - **25 conquistas**
+- **Cooperativo para 2**, com sala por código. Agora dá pra culpar outra pessoa
 - **Feito para o celular**, com ajuda na mira e tiro automático
 
 ## As 8 áreas
@@ -73,9 +74,16 @@ No celular é só tocar. No computador e no controle, os botões aparecem na tel
 | Granada | Botão | G | RB | R1 |
 | Pausa | Botão | Esc | Menu | Start |
 
+## Jogar em dupla
+
+1. Um toca em **Jogar junto** e depois em **Criar sala**.
+2. O outro toca em **Jogar junto**, **Entrar numa sala** e digita os 4 números.
+3. Quem criou a sala toca em **Começar**.
+
+Cada um tem o próprio dinheiro e as próprias armas. Caiu? O parceiro levanta você chegando perto. Quem criou a sala precisa ficar com o jogo aberto na tela.
+
 ## Em breve
 
-- **Cooperativo** com sala por código
 - Mais zumbis
 
 ---

@@ -54,10 +54,25 @@ func salva() -> void:
 	f.save("user://opcoes.cfg")
 func _no_menu(n: String) -> void:
 	var j = jogo
+	match n:
+		"junto": aba = "junto"; j.rede.sai(); j.rede.abre_menu(); return
+		"criar": j.rede.cria(); return
+		"entrar": j.rede.fase = "digita"; return
+		"apaga": j.rede.digita(-1); return
+		"conecta": j.rede.conecta(); return
+		"comecar": aba = ""; j.rede.comeca_dupla(); return
+		"sair": aba = ""; if j.estado == "fim": j.menu()
+		else: j.rede.sai()
+	if n == "sair": return
 	if n.begins_with("aba_"): aba = n.substr(4); rolagem = 0; return
 	var parte := n.get_slice("_", 0); var i := int(n.get_slice("_", 1))
 	match parte:
-		"jogar", "denovo": aba = ""; j.comeca()
+		"tec": j.rede.digita(i)
+		"jogar": aba = ""; j.comeca()
+		"denovo":
+			aba = ""
+			if j.rede.fase == "ligado": j.rede.comeca_dupla()
+			else: j.comeca()
 		"menu": aba = ""; j.menu()
 		"continua": j.estado = "jogo"; if teclado: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		"voltar": aba = ""
@@ -115,7 +130,11 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: jogo.olhar += e.relative * 0.0023 * VEL[sens]
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if pad != "" or e.keycode in [KEY_W, KEY_A, KEY_S, KEY_D]: pad = ""; teclado = true
-		if e.keycode == KEY_ENTER and jogo.estado in ["menu", "fim"] and aba == "": jogo.comeca()
+		if e.keycode == KEY_ENTER and jogo.estado in ["menu", "fim"] and aba == "": _no_menu("jogar" if jogo.estado == "menu" else "denovo")
+		if aba == "junto" and jogo.rede.fase == "digita":
+			if e.unicode >= 48 and e.unicode <= 57: jogo.rede.digita(e.unicode - 48)
+			elif e.keycode == KEY_BACKSPACE: jogo.rede.digita(-1)
+			elif e.keycode == KEY_ENTER: jogo.rede.conecta()
 		if jogo.estado != "jogo":
 			if e.keycode == KEY_ESCAPE and jogo.estado == "pausa": jogo.estado = "jogo"
 			elif e.keycode == KEY_ESCAPE: aba = ""
@@ -167,16 +186,19 @@ func _milhar(n: int) -> String: var s := str(n); return s if n < 1000 else s.lef
 func _pinta(c: Control) -> void:
 	bot.clear(); var j = jogo
 	if j.estado == "pausa" and aba == "": aba = "pausa"
+	if j.estado != "jogo" and aba == "junto": menus.junto(self, c); return
 	if j.estado == "pausa" or (j.estado != "jogo" and aba != ""): menus.pinta(self, c); return
 	if j.estado == "menu" or j.estado == "fim":
 		c.draw_rect(Rect2(0, 0, L * 0.5, 390), Color(0.03, 0.02, 0.04, 0.8)); for i in 20: c.draw_rect(Rect2(L * 0.5 + i * 8, 0, 8, 390), Color(0.03, 0.02, 0.04, 0.8 * (1 - i / 20.0)))
 		if j.estado == "menu":
-			_tx(c, "Última", Vector2(36, 40), 96); _tx(c, "Ficha", Vector2(36, 104), 96); _botao(c, "jogar", Rect2(36, 196, 190, 56), "Jogar", 42, true, -1); if j.recorde: _tx(c, "Recorde: %d ondas vencidas" % j.recorde, Vector2(36, 264), 20, Color(CREME, 0.8))
+			_tx(c, "Última", Vector2(36, 40), 96); _tx(c, "Ficha", Vector2(36, 104), 96); _botao(c, "jogar", Rect2(36, 196, 190, 56), "Jogar", 42, true, -1); _botao(c, "junto", Rect2(242, 202, 170, 44), "Jogar junto", 26, false); if j.recorde: _tx(c, "Recorde: %d ondas vencidas" % j.recorde, Vector2(36, 264), 20, Color(CREME, 0.8))
 			menus.h = self; menus.c = c; menus.o = Vector2.ZERO; menus._bot("aba_opcoes", Rect2(36, 310, 130, 40), "Opções"); menus._bot("aba_conquistas", Rect2(178, 310, 160, 40), "Conquistas")
 		else:
 			_tx(c, "Fim de jogo", Vector2(36, 50), 60); _tx(c, "Novo recorde de ondas" if novo else "Seu recorde: %d ondas" % j.recorde, Vector2(36, 112), 20); var y := 146.0
 			for q in [["Onda", j.onda], ["Abates", j.abates], ["Na testa", j.na_testa]]: _tx(c, q[0], Vector2(36, y), 22); _tx(c, str(q[1]), Vector2(300, y), 22, CREME, 2); y += 28
-			_botao(c, "denovo", Rect2(36, 256, 170, 52), "De novo", 34, true, -1); _botao(c, "menu", Rect2(230, 262, 80, 40), "Menu", 26, false)
+			if j.rede.convidado and j.rede.fase == "ligado": _tx(c, "Esperando o anfitrião", Vector2(36, 270), 24)
+			else: _botao(c, "denovo", Rect2(36, 256, 170, 52), "De novo", 34, true, -1)
+			_botao(c, "menu", Rect2(230, 262, 80, 40), "Menu", 26, false)
 		return
 	if j.ofusca > 0: c.draw_rect(Rect2(0, 0, L, 390), Color(1, 0.97, 0.85, clampf(j.ofusca * 0.75, 0, 0.82)))
 	var a = j.armas[j.ai]
@@ -225,7 +247,19 @@ func _pinta(c: Control) -> void:
 	if conq.size(): # aviso de conquista: desce, espera e sobe
 		var q: Array = conq[0]; var des := clampf(minf((4.0 - conq_t) / 0.18, conq_t / 0.18), 0, 1); var w := maxf(fonte.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 96) + 56; var r := Rect2(L - 58 - w, -46 + roundf(des * 27) * 2, w, 42); c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size).grow(-2), Color("#ffc21f")); c.draw_rect(r.grow_individual(0, -2, 0, -2), TINTA); c.draw_rect(r.grow_individual(-2, 0, -2, 0), TINTA)
 		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false); _tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
-	if j.caido > 0: _tx(c, "Derrube um zumbi para voltar", Vector2(L / 2, 150), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, 178), 48, VERDE, 1)
+	if j.rede.ativo: _parceiro(c)
+	if j.caido > 0 and j.rede.ativo and j.rede.fora: _tx(c, "Você volta na próxima onda", Vector2(L / 2, 160), 26, CREME, 1)
+	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar", Vector2(L / 2, 150), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, 178), 48, VERDE, 1)
+
+func _parceiro(c: Control) -> void: # vida no canto e nome em cima dele (ou na borda da tela)
+	var j = jogo; var r = j.rede; var y := 92.0
+	_tx(c, "Parceiro", Vector2(12, y), 17, Color("#7fc6d8")); c.draw_rect(Rect2(12, y + 20, 92, 10), TINTA); c.draw_rect(Rect2(14, y + 22, 88 * clampf(r.r_hp, 0, 1), 6), VERDE)
+	if r.r_fora: return
+	var cam: Camera3D = j.des.cam; var alvo: Vector3 = r.R + Vector3(0, 2.15, 0); var u := cam.unproject_position(alvo) / Vector2(j.vp.size) * Vector2(L, 390); var atras := cam.is_position_behind(alvo)
+	if atras or u.x < 90 or u.x > L - 90: u.x = 90.0 if (cam.global_transform.affine_inverse() * alvo).x < 0 else L - 90; u.y = 190
+	u.y = clampf(u.y, 80, 300)
+	var txt := "Caiu! Chegue perto" if r.r_caido else "Parceiro %dm" % roundi(j.P.distance_to(r.R))
+	_tx(c, txt, u - Vector2(0, 18), 17, Color("#ff6a4a") if r.r_caido else Color("#7fc6d8"), 1)
 
 # ---------- controle
 func _ligou(dev: int, on: bool) -> void:
@@ -287,7 +321,7 @@ func _aperta(b: int) -> void:
 			foco = ""
 		JOY_BUTTON_START:
 			if jogo.estado == "pausa": jogo.estado = "jogo"
-			elif aba == "": jogo.comeca()
+			elif aba == "": _no_menu("jogar" if jogo.estado == "menu" else "denovo")
 		JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
 			if aba == "": return
 			var abas := ["pausa", "opcoes", "conquistas"] if jogo.estado == "pausa" else ["opcoes", "conquistas"]
