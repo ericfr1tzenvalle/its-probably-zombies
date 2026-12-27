@@ -1,9 +1,9 @@
 <p align="center"><img src="media/capa.png" alt="It's Probably Zombies" width="100%"></p>
 
-<h3 align="center">Provavelmente são zumbis. Atire antes de confirmar.</h3>
+<h3 align="center">Atenção, sobrevivente: aquilo gemendo atrás de você provavelmente não é o vizinho.</h3>
 
 <p align="center">
-<a href="https://ericfr1tzenvalle.github.io/its-probably-zombies/"><b>▶ JOGAR AGORA NO NAVEGADOR</b></a><br>
+<a href="https://ericfr1tzenvalle.github.io/its-probably-zombies/"><b>JOGAR AGORA NO NAVEGADOR</b></a><br>
 Celular deitado ou computador · em desenvolvimento
 </p>
 
@@ -11,42 +11,52 @@ Celular deitado ou computador · em desenvolvimento
 
 ## Sobre o jogo
 
-**It's Probably Zombies** é um tiro em primeira pessoa de ondas, em pixel art com cara de desenho. Sobreviva, junte grana, abra novas áreas, ligue a energia e tente a sorte na caixa de armas. Quando parecer que você pegou o jeito, um evento muda as regras.
+Parabéns! Você sobreviveu ao fim do mundo. Infelizmente, isso foi a parte fácil.
+
+Em **It's Probably Zombies**, um tiro em primeira pessoa de ondas, sua missão é simples: não morrer. Sua missão secundária também é não morrer, só que com uma arma melhor. Junte grana, abra portas que alguém trancou por um ótimo motivo, ligue a energia sem ler o manual e enfie seu dinheiro numa caixa misteriosa. Pode sair um lança-plasma. Pode sair outra coisa. A gerência não se responsabiliza.
+
+Quando você achar que pegou o jeito, o jogo vai perceber. E vai mudar as regras, porque sua autoestima estava alta demais.
 
 <p align="center"><img src="media/principal.png" alt="Combate na Base" width="100%"></p>
 
-## Destaques
+## O que te espera
 
-- 🔫 **12 armas**, da pistola ao plasma, com raridades e elementos
-- 🧟 **16 tipos de zumbi**, cada um com seu jeito de te pegar, além de chefão
-- 🗺️ **8 áreas** para destravar: do Pátio à Base
-- 🎲 **16 eventos** que viram a partida: Matilha, Chão de Gelo, Bombardeio, Tudo ou Nada...
-- 🎰 **Máquinas e apostas** para arriscar o que você juntou
-- 🏆 **25 conquistas**
-- 📱 **Feito para o celular**, com ajuda na mira e tiro automático
+- **12 armas**, da pistola ao plasma. Todas resolvem problemas. Algumas criam outros.
+- **16 tipos de zumbi**, além de chefão. Nenhum deles quer conversar.
+- **8 áreas** para destravar, do Pátio à Base. Cada porta custa caro e leva a um lugar pior.
+- **16 eventos**: Matilha, Chão de Gelo, Bombardeio, Tudo ou Nada... Alguém está se divertindo, e não é você.
+- **Máquinas e apostas**, porque o apocalipse acabou com tudo, menos com o seu péssimo julgamento financeiro.
+- **25 conquistas**. Não pagam boleto, mas você vai querer mesmo assim.
+- **Feito para o celular**, com ajuda na mira e tiro automático. Ninguém vai saber. Só nós.
 
 ## Imagens
 
-| | |
-|---|---|
+| Salão | Usina |
+|:---:|:---:|
 | ![Salão](media/salao.png) | ![Usina](media/usina.png) |
-| **Salão** | **Usina** |
+| Comida vencida, atendimento pior | Energia limpa, clientela nem tanto |
+
+| Mata | Cripta |
+|:---:|:---:|
 | ![Mata](media/mata.png) | ![Cripta](media/cripta.png) |
-| **Mata** | **Cripta** |
+| Ar puro e gemidos | Os moradores não aceitam visita |
+
+| Laboratório | Base |
+|:---:|:---:|
 | ![Laboratório](media/laboratorio.png) | ![Base](media/base.png) |
-| **Laboratório** | **Base** |
+| A ciência pede desculpas | Se chegou aqui, parabéns. Corra |
 
-## Conheça a horda
+## Conheça a vizinhança
 
-| Zumbi | Cuidado com |
+| Zumbi | O que ele quer com você |
 |---|---|
-| **Vira-lata** | Corre, pula e uiva chamando o bando |
-| **Catador** | Investida com o carrinho e garrafada |
-| **Garçom** | Bandeja que vai e volta, e vira escudo |
-| **DJ** | Onda de grave, discos e galera acelerada |
-| **Soldador** | Fogo, faíscas e máscara que protege a cabeça |
-| **Borracheiro** | Pneu rolando. Pule |
-| **Guindaste** | Te puxa com o ímã. Depois disso, é a sua chance |
+| **Vira-lata** | Brincar. Com os seus tornozelos. Trouxe amigos |
+| **Catador** | Reciclar você. Vem de carrinho e joga garrafa |
+| **Garçom** | Servir uma bandejada que vai e volta. A gorjeta é obrigatória |
+| **DJ** | Tocar um grave que te arremessa longe. Não aceita pedidos |
+| **Soldador** | Te aquecer. Muito. A máscara protege a cabeça dele, não a sua |
+| **Borracheiro** | Devolver um pneu. Rolando. Pule |
+| **Guindaste** | Um abraço, puxando você com um ímã. Se errar, é a sua chance |
 
 ## Controles
 
@@ -63,8 +73,8 @@ Celular deitado ou computador · em desenvolvimento
 
 ## Em breve
 
-- **Cooperativo** com sala por código
-- Mais zumbis
+- **Cooperativo** com sala por código, para você morrer acompanhado
+- Mais zumbis. Ninguém pediu
 
 ---
 
