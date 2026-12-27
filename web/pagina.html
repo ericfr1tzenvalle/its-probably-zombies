@@ -36,35 +36,66 @@ canvas{position:fixed;inset:0;display:block;outline:0;touch-action:none}
 // Jogar junto: ligação direta entre os dois aparelhos (WebRTC). O PeerJS só apresenta um ao outro pelo código.
 window.ipz = (() => {
   const PEERJS = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js', SALA = 'itsprobablyzombies-v1-';
-  let peer = null, fio = null, estado = '', fila = [], vez = 0, prazo = 0;
+  const EU = Math.random().toString(36).slice(2);
+  let peer = null, fio = null, estado = '', fila = [], vez = 0, prazo = 0, dono = false, sala = '', par = '', visto = 0, limite = 0, tentou = 0;
   function carrega() {
     if (window.Peer) return Promise.resolve();
     return new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEERJS; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
   }
   function falha(m) { estado = 'erro:' + m; }
-  function fecha() { vez++; clearTimeout(prazo); estado = ''; fila = []; const p = peer; peer = fio = null; if (p) setTimeout(() => p.destroy(), 150); }
+  function manda(s) { try { if (fio && fio.open) fio.send(s); } catch (e) {} }
+  function fecha() { manda('~tchau'); vez++; clearTimeout(prazo); estado = ''; fila = []; par = ''; const p = peer; peer = fio = null; if (p) setTimeout(() => p.destroy(), 150); }
+  // A ligação tropeçou (rede trocou, tela apagou): tenta de novo por 30 s antes de desistir.
+  function perdeu() {
+    if (estado !== 'ligado') return;
+    estado = 'religando'; limite = Date.now() + 30000; tentou = 0;
+    const velho = fio; fio = null; if (velho) velho.close();
+  }
   function usa(c, v) {
     fio = c;
-    c.on('open', () => { if (v === vez) { clearTimeout(prazo); estado = 'ligado'; } });
-    c.on('data', d => { if (v === vez) fila.push(d); });
-    c.on('close', () => { if (v === vez) estado = 'caiu'; });
-    c.on('error', () => { if (v === vez) estado = 'caiu'; });
+    const vale = () => v === vez && c === fio;
+    c.on('open', () => { if (vale()) { clearTimeout(prazo); estado = 'ligado'; visto = Date.now(); } });
+    c.on('data', d => {
+      if (!vale()) return;
+      visto = Date.now();
+      if (d === '~tchau') estado = 'caiu'; else if (d !== '~') fila.push(d);
+    });
+    c.on('close', () => { if (vale()) perdeu(); });
+    c.on('error', () => { if (vale() && !c.open) perdeu(); });
   }
-  function abre(codigo, dono) {
-    fecha(); const v = vez; estado = 'abrindo';
+  function liga(v) { const velho = fio; fio = null; if (velho) velho.close(); tentou = Date.now(); usa(peer.connect(SALA + sala, { reliable: true, metadata: EU }), v); }
+  setInterval(() => {
+    if (estado === 'ligado') { manda('~'); if (Date.now() - visto > 10000) perdeu(); }
+    else if (estado === 'religando') {
+      if (Date.now() > limite || !peer || peer.destroyed) estado = 'caiu';
+      else if (peer.disconnected) peer.reconnect();
+      else if (!dono && Date.now() - tentou > 5000) liga(vez);
+    }
+  }, 1000);
+  function abre(codigo, anfitriao) {
+    fecha(); const v = vez; estado = 'abrindo'; dono = anfitriao; sala = codigo;
     carrega().then(() => {
       if (v !== vez) return;
       peer = dono ? new Peer(SALA + codigo) : new Peer();
-      peer.on('error', e => { if (v !== vez || estado === 'ligado') return; falha(e.type === 'peer-unavailable' ? 'Não achei a sala ' + codigo : e.type === 'unavailable-id' ? 'Código em uso, crie outra sala' : 'Sem conexão com o servidor de salas'); });
-      if (dono) peer.on('connection', c => { if (v === vez && !fio) usa(c, v); else c.close(); });
-      else peer.on('open', () => { if (v !== vez) return; usa(peer.connect(SALA + codigo, { reliable: true }), v); prazo = setTimeout(() => falha('A sala não respondeu'), 15000); });
+      peer.on('error', e => { if (v !== vez || estado === 'ligado' || estado === 'religando') return; falha(e.type === 'peer-unavailable' ? 'Não achei a sala ' + codigo : e.type === 'unavailable-id' ? 'Código em uso, crie outra sala' : 'Sem conexão com o servidor de salas'); });
+      peer.on('disconnected', () => { if (v === vez && peer && !peer.destroyed) setTimeout(() => { if (v === vez && peer && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 1000); });
+      if (dono) peer.on('connection', c => {
+        if (v !== vez || (fio && c.metadata !== par)) { c.close(); return; }
+        par = c.metadata; const velho = fio; fio = null; if (velho) velho.close(); usa(c, v);
+      });
+      else peer.on('open', () => { if (v !== vez || estado !== 'abrindo') return; liga(v); prazo = setTimeout(() => falha('A sala não respondeu'), 15000); });
     }, () => falha('Sem internet para abrir a sala'));
   }
-  addEventListener('pagehide', fecha);
+  addEventListener('pagehide', e => { if (!e.persisted) fecha(); });
   return {
-    sala: c => abre(c, true), entra: c => abre(c, false), fecha,
-    estado: () => estado, manda: s => { if (fio && fio.open) fio.send(s); },
-    recebe: () => { if (!fila.length) return ''; const r = JSON.stringify(fila); fila = []; return r; }
+    sala: c => abre(c, true), entra: c => abre(c, false), fecha, manda,
+    estado: () => estado,
+    // Se acumulou (aparelho engasgou), só o retrato mais novo da partida interessa.
+    recebe: () => {
+      if (!fila.length) return '';
+      let ultimo = -1; fila.forEach((s, i) => { if (s.includes('"t":"s"')) ultimo = i; });
+      const r = JSON.stringify(fila.filter((s, i) => i === ultimo || !s.includes('"t":"s"'))); fila = []; return r;
+    }
   };
 })();
 </script>

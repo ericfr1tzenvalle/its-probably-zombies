@@ -195,7 +195,7 @@ func _pinta(c: Control) -> void:
 	if j.estado == "menu" or j.estado == "fim":
 		c.draw_rect(Rect2(0, 0, L * 0.5, 390), Color(0.03, 0.02, 0.04, 0.8)); for i in 20: c.draw_rect(Rect2(L * 0.5 + i * 8, 0, 8, 390), Color(0.03, 0.02, 0.04, 0.8 * (1 - i / 20.0)))
 		if j.estado == "menu":
-			_tx(c, "Última", Vector2(36, 40), 96); _tx(c, "Ficha", Vector2(36, 104), 96); _botao(c, "jogar", Rect2(36, 196, 190, 56), "Jogar", 42, true, -1); _botao(c, "junto", Rect2(242, 202, 170, 44), "Jogar junto", 26, false); if j.recorde: _tx(c, "Recorde: %d ondas vencidas" % j.recorde, Vector2(36, 264), 20, Color(CREME, 0.8))
+			_tx(c, "It's Probably", Vector2(36, 34), 72); _tx(c, "Zombies", Vector2(36, 93), 72, VERDE); _botao(c, "jogar", Rect2(36, 196, 190, 56), "Jogar", 42, true, -1); _botao(c, "junto", Rect2(242, 202, 170, 44), "Jogar junto", 26, false); if j.recorde: _tx(c, "Recorde: %d ondas vencidas" % j.recorde, Vector2(36, 264), 20, Color(CREME, 0.8))
 			menus.h = self; menus.c = c; menus.o = Vector2.ZERO; menus._bot("aba_opcoes", Rect2(36, 310, 130, 40), "Opções"); menus._bot("aba_conquistas", Rect2(178, 310, 160, 40), "Conquistas")
 		else:
 			_tx(c, "Fim de jogo", Vector2(36, 50), 60); _tx(c, "Novo recorde de ondas" if novo else "Seu recorde: %d ondas" % j.recorde, Vector2(36, 112), 20); var y := 146.0

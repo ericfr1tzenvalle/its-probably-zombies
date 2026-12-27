@@ -20,6 +20,7 @@ var r_fora := false
 var r_passo := 0.0
 var r_tiro := 0.0
 var r_zona := 0
+var religando := false
 var fora := false # caí e não levantei: volta na próxima onda
 var levanta := 0.0
 var autor := false # o dano que está sendo aplicado veio do parceiro
@@ -47,7 +48,7 @@ func conecta() -> void:
 	anfitriao = false; convidado = true; fase = "esperando"; transporte.entra(codigo)
 func sai() -> void:
 	if transporte != null and fase != "": transporte.fecha()
-	fase = ""; ativo = false; anfitriao = false; convidado = false; fora = false
+	fase = ""; ativo = false; anfitriao = false; convidado = false; fora = false; religando = false
 func _falha(m: String) -> void: erro = m; fase = "erro"; ativo = false; anfitriao = false; convidado = false
 func manda(m: Dictionary) -> void:
 	if transporte != null and (fase == "ligado"): transporte.manda(JSON.stringify(m))
@@ -69,7 +70,11 @@ func passo(dt: float) -> void:
 		if est == "ligado": fase = "ligado"
 		elif est.begins_with("erro"): _falha(est.substr(5))
 		return
+	if est == "religando": # a página está tentando religar; enquanto isso ninguém te machuca
+		if not religando: religando = true; _solta_zumbis(); j.hud.aviso("Reconectando", "A conexão caiu, segura aí", Color("#ffc21f"), 4)
+		j.protegido = maxf(j.protegido, 2.0); return
 	if est != "ligado": _caiu_a_linha(); return
+	if religando: religando = false; j.hud.aviso("Reconectado", "")
 	var bruto: String = str(transporte.recebe())
 	if bruto != "":
 		for s in JSON.parse_string(bruto): var m = JSON.parse_string(s); if m is Dictionary: _trata(m)
@@ -212,7 +217,7 @@ func _morte(m: Dictionary) -> void:
 
 # ---------- anfitrião: cada zumbi vai atrás de quem está mais perto
 func escolhe(e) -> bool:
-	var eu: bool = j.caido <= 0 and not fora; var ele: bool = not r_caido and not r_fora
+	var eu: bool = j.caido <= 0 and not fora; var ele: bool = not r_caido and not r_fora and not religando
 	if not ele: e.segue = false
 	elif not eu: e.segue = true
 	else:
@@ -246,7 +251,7 @@ func onda_nova() -> void: if ativo: _volta()
 
 # ---------- parceiro no mundo 3D: boneco em blocos com a arma na mão
 func desenha() -> void:
-	if not ativo or r_fora: return
+	if not ativo or r_fora or religando: return
 	var des = j.des; var base := Desenho.trs(R, Vector3(0, r_yaw + PI, -1.45 if r_caido else 0.0), Vector3.ONE)
 	var pele := Color(0.93, 0.68, 0.5); var roupa := Color(0.13, 0.55, 0.95); var calca := Color(0.12, 0.12, 0.2)
 	var cx := func(p: Vector3, s: Vector3, c: Color, em := 0.25, rx := 0.0): des.poe(j.CAIXA, base * Desenho.trs(p, Vector3(rx, 0, 0), s), c, em)
