@@ -52,7 +52,7 @@ func _ready() -> void:
 	for c in D.t.CORES: var k := Color(c); cs.append(Vector3(k.r, k.g, k.b))
 	cs = []
 	for c in PAL_NEON: cs.append(Vector3(c[0], c[1], c[2]) / 255.0)
-	m.set_shader_parameter("pal", cs); tela3d.material = m; hud = load("res://scripts/hud.gd").new(); hud.jogo = self; add_child(hud); hud.add_child(tela3d); hud.move_child(tela3d, 0)
+	m.set_shader_parameter("pal", cs); tela3d.material = m; hud = load("res://scripts/hud.gd").new(); hud.jogo = self; add_child(hud); hud.add_child(tela3d); hud.move_child(tela3d, 0); var bd = load("res://scripts/borda.gd").new(); bd.j = self; bd.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(bd); hud.move_child(bd, 1)
 	var cf := ConfigFile.new(); if cf.load("user://recorde.cfg") == OK: recorde = cf.get_value("r", "ondas", 0)
 	recorde = Con.traz(recorde); Con.leva()
 	menu()
@@ -399,31 +399,6 @@ func passo_fx(dt: float) -> void:
 	for o in ondas_choque: o[1] += dt
 	ondas_choque = ondas_choque.filter(func(o): return o[1] < 0.5)
 # ---------- máquinas e portas: o que dá para fazer aqui agora
-func usaveis() -> Array:
-	var E := D.E; var l := []; var B: Array = D.t.BOXSPOT[caixa.spot]
-	l.append(Vector2(B[0], B[1]))
-	for m in D.t.MUNI: l.append(Vector2(m[0], m[1]))
-	l.append_array([Vector2(-13.1 * E, 13 * E), Vector2(-12.9 * E, -9 * E), Vector2(0, -22.4 * E), Vector2(33 * E, 1.6 * E)])
-	for i in 4: if not vant[i]: l.append(Vector2(D.t.PPOS[i][0], D.t.PPOS[i][1]))
-	for q in [D.t.PAPX, D.t.TELE, D.t.TORRE, D.t.RADIO, D.t.ALTAR]: l.append(Vector2(q[0], q[1] + (1.2 if q == D.t.PAPX else 0.0)))
-	if not energia: l.append(Vector2(12.4 * E, -19.2 * E))
-	if bateria == 0: l.append(Vector2(bat_p.x, bat_p.y))
-	for d in portas: if not d.open: l.append(Vector2(d.g[0], d.g[1]))
-	return l
-
-func destaca() -> void: # de longe um brilho discreto; de perto, anel no chão, marcador e faíscas
-	var ouro := Color(1.0, 0.85, 0.3)
-	for q0 in usaveis():
-		var v: Vector2 = Vector2(P.x, P.z) - q0; var d: float = v.length()
-		if d > 26 or d < 0.1: continue
-		var q: Vector2 = q0 + v / d * minf(0.9, d * 0.5) # um passo na direção do jogador, pra não sumir dentro da parede
-		var k := clampf((5.5 - d) / 2.0, 0.0, 1.0); var y := fis.chao(q.x, q.y, 0.1, P.y, 0.6); var pulso := 0.5 + 0.5 * sin(T * 4.0)
-		var alto := Vector3(q.x, y + 1.85 + sin(T * 3.0 + q.x) * 0.08, q.y)
-		des.figura(Vector3(q.x, y + 0.08, q.y), 2.0 + k * (0.8 + pulso * 0.4), "anel", ouro, 0.55 + 0.45 * k, 0, true)
-		if k < 1.0: des.figura(alto, 0.34, "estrela", Color(1.3, 1.15, 0.6), (1.0 - k) * (0.6 + 0.4 * pulso), T) # só de longe, para não cobrir as placas
-		if k > 0.0:
-			for i in 5: var h := fmod(T * 0.8 + i * 0.4, 2.0); des.figura(Vector3(q0.x + cos(i * 1.26 + T) * 1.15, y + h, q0.y + sin(i * 1.26 + T) * 1.15), 0.28, "estrela", ouro, k * (1.0 - h / 2.0))
-
 func perto(a, r := 2.4) -> bool: return Vector2(P.x - a[0], P.z - a[1]).length() < r
 func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 	if caido > 0: return {}
@@ -784,7 +759,7 @@ func desenha(dt: float) -> void:
 		for y in [0.5, g[4] - 0.8]: des.poe(CAIXA, Desenho.trs(Vector3(g[0], y, g[1]), Vector3.ZERO, Vector3(g[2] + 0.1, 0.4, 0.5) if ex else Vector3(0.5, 0.4, g[2] + 0.1)), br, 0, T_.zebra)
 	rede.desenha()
 	placas.luzes(des, o)
-	if estado == "jogo": destaca()
+	placas.vantagens(des, vant, energia, o, dt)
 	for e: Zumbi in Z: desenha_zumbi(e, dt if estado == "jogo" else 0.0)
 	var B: Array = D.t.BOXSPOT[caixa.spot]; var bp := Vector3(B[0], 0, B[1]); var cz := Color(0.216, 0.94, 0.784); var cx: Sprite3D = placas.caixa
 	cx.texture = load("res://arte/%s.png" % ("caixaf" if caixa.st == "fechada" else "caixa")); cx.position = bp + Vector3(0, cx.texture.get_height() * cx.pixel_size / 2.0, 0); cx.rotation.y = atan2(o.x - bp.x, o.z - bp.z); placas.facho_caixa.position = bp + Vector3(0, 13.6, 0)

@@ -39,6 +39,7 @@ func _ready() -> void:
 	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = 4.0; Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_NEAREST
 	for n in ["barra", "vida_cheia", "vida_baixa", "vida_fundo", "coracao", "moeda", "vantagem0", "vantagem1", "vantagem2", "vantagem3", "b_atirar", "b_pular", "b_trocar", "b_granada", "b_pausa", "caveira", "bala", "bala_vazia", "direcional", "direcional_dedo"]: img[n] = load("res://hud/%s.png" % n)
+	for n in 4: for e in ["on", "off"]: img["icone%d_%s" % [n, e]] = load("res://arte/icone%d_%s.png" % [n, e])
 	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
 	Input.joy_connection_changed.connect(_ligou)
 	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d)); teclado = not DisplayServer.is_touchscreen_available()
@@ -218,7 +219,7 @@ func _pinta(c: Control) -> void:
 	var a = j.armas[j.ai]
 	# cantos
 	_px(c, "moeda", Vector2(12, 10)); _tx(c, "$" + _milhar(j.grana), Vector2(36, 11), 21, Color("#ffc21f")); var x := 12.0
-	for i in 4: if j.vant[i]: _px(c, "vantagem%d" % i, Vector2(x, 36)); x += 28
+	for i in 4: if j.vant[i]: c.draw_texture_rect(img["icone%d_on" % i], Rect2(x, 36, 28, 28), false); x += 31
 	if not j.energia and j.onda > 0: _tx(c, "Leve a bateria ao quadro no Salão" if j.bateria else "Ache a bateria no " + ("Ferro-velho" if j.bat_p.x > 14 else "Salão"), Vector2(12, 70), 17)
 	if j.onda: _tx(c, str(j.onda), Vector2(L / 2, 4), 42, CREME, 1)
 	_tx(c, (j.EV[j.sorteio.i][0] if j.sorteio else ("%s em %d" % [j.EV[j.evento][0], ceili(j.espera)] if j.evento >= 0 else "%s em %d" % [j.ONDAS.proxima(j.onda + 1), ceili(j.espera)] if j.ONDAS.proxima(j.onda + 1) != "" else "Começa em %d" % ceili(j.espera))) if j.espera > 0 else "Faltam %d" % (j.faltam + j.Z.size()), Vector2(L / 2, 42 if j.onda else 10), 17, CREME, 1)

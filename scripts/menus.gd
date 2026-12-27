@@ -120,10 +120,7 @@ func _pausa(j) -> void:
 	for q in [["Onda", str(j.onda), CR], ["Abates", str(j.abates), CR], ["Na testa", str(j.na_testa), V], ["Dinheiro", "$" + h._milhar(j.grana), OU]]:
 		_t(q[0], 50, y, 22, CZ); _t(q[1], 322, y - 2, 25, q[2], 2); y += 34
 	_sep(50, 264, 272); _t("Vantagens", 50, 280, 19, CZ)
-	var v := ["elm", "mao", "bota", "olho"] # Casca Grossa, Mão Leve, Pé de Vento, Olho Morto
-	for i in 4:
-		var tem: bool = j.vant[i]
-		_placa(Rect2(50 + i * 28, 306, 22, 22), IN, K, 1); _ic(v[i], Vector2(54 + i * 28, 310), V if tem else ME)
+	for i in 4: c.draw_texture_rect(h.img["icone%d_%s" % [i, "on" if j.vant[i] else "off"]], Rect2(50 + i * 50, 302, 42, 42), false)
 	_placa(Rect2(352, 78, 456, 190), IN, ESC); _t("Suas armas", 366, 90, 19, OU)
 	for i in j.armas.size():
 		var a = j.armas[(j.ai + i) % j.armas.size()]

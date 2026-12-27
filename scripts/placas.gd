@@ -2,6 +2,10 @@ extends Node3D
 ## Placas em neon: halo, piscada, luz na parede e holofotes no céu.
 const AUMENTO := 1.35
 var caixa: Sprite3D
+var maquina: Array[Sprite3D] = []
+var _tex_maq := []
+var _saindo := [0.0, 0.0, 0.0, 0.0]
+var _tinha := [0, 0, 0, 0]
 var _placas := []
 var _fachos := []
 var _t := 0.0
@@ -31,6 +35,7 @@ func monta(des) -> void:
 	for m in [[7.13, 0.82, 0.0], [-10.35, 29.62, 0.0], [-51.79, 49.45, H], [-34.5, -26.72, 0.0], [-20.31, 20.7, -H], [66.7, 22.24, PI]]: _sobre("muni", Vector3(m[0], 2.5, m[1]), m[2], 2.7, 0.85, Color(1.0, 0.75, 0.2))
 	caixa = _placa("caixa", Vector3.ZERO, 0, 2.0)
 	_holofotes()
+	_vantagens(des)
 	_texturas(des.mundo.get_shader_parameter("tex"))
 	var E := D.E
 	_roleta = _placa("roleta_disco", Vector3(-13.75 * E + 0.26, 2.9, -9 * E), H, 3.4)
@@ -98,3 +103,41 @@ func luzes(des, olho: Vector3) -> void:
 	for i in mini(2, perto.size()):
 		var q = perto[i]
 		if q.s.texture == q.on: des.acende(q.p, q.r, q.cor, 0.9)
+
+func placa_perto(n: String, p: Vector3) -> Sprite3D:
+	for s in _placas:
+		var sp: Sprite3D = s.s
+		if sp.texture == s.on or sp.texture == s.off:
+			if s.on.resource_path.ends_with("/%s.png" % n) and Vector2(sp.position.x - p.x, sp.position.z - p.z).length() < 1.5: return sp
+	return null
+
+func _vantagens(des) -> void: # máquinas desenhadas no lugar das de blocos
+	var onde: Array = D.t.PPOS; var yaws := [0.0, -PI / 2, PI, PI / 2]
+	var corpos := [Color(0.28, 0.02, 0.05), Color(0.02, 0.16, 0.12), Color(0.45, 0.24, 0.03), Color(0.07, 0.05, 0.32)]
+	var pilha: Array = [des.mapa]
+	while pilha:
+		var n: Node = pilha.pop_back(); pilha.append_array(n.get_children())
+		if not n is MultiMeshInstance3D: continue
+		var mm: MultiMesh = n.multimesh
+		for i in mm.instance_count:
+			var x: Transform3D = n.global_transform * mm.get_instance_transform(i); var bb: AABB = x * mm.mesh.get_aabb(); var c := bb.get_center()
+			if maxf(bb.size.x, bb.size.z) > 1.7 or c.y > 3.3: continue
+			for q in onde:
+				if Vector2(c.x - q[0], c.z - q[1]).length() < 0.8: mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -50, 0)))
+	for i in 4:
+		var t := []
+		for e in ["off", "on", "saindo"]: t.append(load("res://arte/perk%d_%s.png" % [i, e]))
+		_tex_maq.append(t)
+		var yaw: float = yaws[i]; var frente := Vector3(sin(yaw), 0, cos(yaw)); var meio := Vector3(onde[i][0], 1.6, onde[i][1])
+		var s := _placa("perk%d_on" % i, meio + frente * 0.52, yaw, 1.0); s.pixel_size = 3.2 / s.texture.get_height(); maquina.append(s)
+		var cx := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(s.texture.get_width() * s.pixel_size * 0.68, 2.2, 0.9); cx.mesh = bm
+		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = corpos[i]; cx.material_override = m; cx.position = Vector3(meio.x, 1.1, meio.z); cx.rotation.y = yaw; add_child(cx)
+
+func vantagens(des, vant: Array, energia: bool, olho: Vector3, dt: float) -> void:
+	var cores := [Color(1.0, 0.25, 0.2), Color(0.3, 1.0, 0.45), Color(1.0, 0.75, 0.2), Color(0.3, 0.75, 1.0)]
+	for i in 4:
+		if vant[i] and not _tinha[i]: _saindo[i] = 3.0
+		_tinha[i] = int(vant[i]); _saindo[i] = maxf(0.0, _saindo[i] - dt)
+		var ligada: bool = i == 0 or energia or vant[i] > 0
+		var s := maquina[i]; s.texture = _tex_maq[i][2 if _saindo[i] > 0 else 1 if ligada else 0]
+		if ligada and s.position.distance_to(olho) < 14.0: des.acende(s.position + s.basis.z * 1.2, 4.5, cores[i], 0.9)
