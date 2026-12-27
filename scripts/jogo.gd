@@ -14,6 +14,7 @@ const N := preload("res://scripts/novos.gd")
 const ONDAS := preload("res://scripts/ondas.gd")
 var plano := ONDAS.new()
 var breu := 0.0
+var avisada := -1 # última onda cujo "vem aí" já foi mostrado
 var empurrao := Vector2.ZERO; var ofusca := 0.0; var raio_ima := []; var bomba_t := 0.0; var bombas := []
 const EV := [["Chuva de Fichas", "Dinheiro em dobro"], ["Gravidade de Lua", "Todo mundo pula alto"], ["Cabeçudos", "Cabeças enormes, tiro na testa vale mais"], ["Casa Cheia", "Mais inimigos, prêmio no fim da onda"], ["Sangue Quente", "Inimigos rápidos; cada abate cura"], ["Bala de Ouro", "Seu dano dobra nesta onda"], ["Noite de Gala", "Escurece, mas os prêmios são melhores"], ["Palhaçada", "Só palhaço, e eles explodem em cadeia"], ["Matilha", "Uma onda de cachorros"], ["Chão de Gelo", "Você e eles escorregam"], ["Tudo Explode", "Cada morte explode e leva os vizinhos"], ["Bombardeio", "Saia dos círculos no chão"], ["Munição Infinita", "Atire sem gastar bala"], ["Só na Cabeça", "Tiro no corpo quase não faz nada"], ["Gigantes", "Poucos, enormes e valem mais"], ["Tudo ou Nada", "Você e eles batem o dobro"], ["Adaptar", "Os zumbis aprendem com a sua última onda"]]
 const FORCA := [1.0, 1.25, 1.55, 1.9, 2.4] # dano por raridade
@@ -635,6 +636,10 @@ func passo(dt: float) -> void:
 		elif armas.size() > 1 and armas[1 - ai].bala + armas[1 - ai].res > 0: troca()
 		else: cool = 0.4; hud.aviso("Sem munição", "Compre numa placa de munição", Color("#ff6a4a"), 1.6)
 	if a.bala <= 0 and rel <= 0: recarrega()
+	if espera > 1 and onda > 0 and avisada != onda:
+		avisada = onda; var vem := ONDAS.proxima(onda + 1)
+		if vem != "": hud.aviso("Vem aí: %s" % vem, "Onda %d. Prepare-se" % (onda + 1), Color("#ff6a4a"), 4); Som.toca("chefe", 0.5)
+	if onda == 0: avisada = -1
 	if espera <= 0 and onda > 0 and caido <= 0: plano.tempo += dt; plano.andou += vel.length() * dt
 	# ondas
 	if rede.convidado: pass

@@ -31,6 +31,12 @@ static func especial(onda: int) -> String:
 	if onda % 5 == 1 and onda > 5: return "pesados"
 	return ""
 
+## Nome do que vem por aí, para avisar antes: chefe, onda especial ou nada.
+static func proxima(onda: int) -> String:
+	if onda % 5 == 0: return "Chefe"
+	var e := especial(onda)
+	return ESPECIAL[e][0] if e != "" else ""
+
 func zera() -> void: tempo = 0.0; andou = 0.0; abates = 0; testas = 0; dist = 0.0
 
 func aprende() -> String:

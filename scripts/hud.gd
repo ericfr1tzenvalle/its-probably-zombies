@@ -211,7 +211,7 @@ func _pinta(c: Control) -> void:
 	for i in 4: if j.vant[i]: _px(c, "vantagem%d" % i, Vector2(x, 36)); x += 28
 	if not j.energia and j.onda > 0: _tx(c, "Leve a bateria ao quadro no Salão" if j.bateria else "Ache a bateria no " + ("Ferro-velho" if j.bat_p.x > 14 else "Salão"), Vector2(12, 70), 17)
 	if j.onda: _tx(c, str(j.onda), Vector2(L / 2, 4), 42, CREME, 1)
-	_tx(c, (j.EV[j.sorteio.i][0] if j.sorteio else ("%s em %d" % [j.EV[j.evento][0], ceili(j.espera)] if j.evento >= 0 else "Começa em %d" % ceili(j.espera))) if j.espera > 0 else "Faltam %d" % (j.faltam + j.Z.size()), Vector2(L / 2, 42 if j.onda else 10), 17, CREME, 1)
+	_tx(c, (j.EV[j.sorteio.i][0] if j.sorteio else ("%s em %d" % [j.EV[j.evento][0], ceili(j.espera)] if j.evento >= 0 else "%s em %d" % [j.ONDAS.proxima(j.onda + 1), ceili(j.espera)] if j.ONDAS.proxima(j.onda + 1) != "" else "Começa em %d" % ceili(j.espera))) if j.espera > 0 else "Faltam %d" % (j.faltam + j.Z.size()), Vector2(L / 2, 42 if j.onda else 10), 17, CREME, 1)
 	if j.chefe: _px(c, "caveira", Vector2(L / 2 - 134, 62)); c.draw_rect(Rect2(L / 2 - 112, 64, 236, 18), TINTA); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 10), Color("#e0442e")); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 2), Color("#ff8a6a"))
 	bot.pausa = Rect2(L - 46, 2, 44, 44); _px(c, "b_pausa", Vector2(L - 35, 13))
 	# barra de vida e munição
