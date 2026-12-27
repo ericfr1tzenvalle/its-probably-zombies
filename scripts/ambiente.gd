@@ -55,10 +55,13 @@ func muda(z: int, vis: Array, energia: bool) -> void:
 	var ch := z in MOLHADAS and nivel > 0
 	for q in [[chuva, ch], [poeira, z in [1, 4, 6] and nivel > 0], [brasas, z == 5 and nivel > 0], [folhas, z == 3 and nivel > 0], [vagalumes, z == 3 and nivel > 0]]: if q[0].visible != q[1]: q[0].visible = q[1]; q[0].emitting = q[1]; if q[1]: q[0].restart()
 	env.glow_enabled = nivel > 0; var a: Array = [[1.0, 1.06, 1.08], [1.02, 1.05, 1.1], [1.0, 1.06, 1.05], [1.0, 1.08, 1.12], [1.02, 1.08, 1.1], [1.0, 1.08, 1.12], [1.02, 1.06, 1.08], [1.0, 1.08, 1.12]][maxi(z, 0)]; env.adjustment_brightness = a[0]; env.adjustment_contrast = a[1]; env.adjustment_saturation = a[2]
+var resol := 2 # 360 linhas; 216 só quando o navegador está sem a placa de vídeo
+const LINHAS := [216, 288, 360]
 func passo(dt: float, dt_real: float) -> float: # devolve o clarão do relâmpago
 	var c := des.cam.global_position; var f := -des.cam.global_basis.z; var fr := c + Vector3(f.x, 0, f.z) * 6; chuva.global_position = Vector3(fr.x, 9, fr.z); poeira.global_position = Vector3(fr.x, 2.2, fr.z); brasas.global_position = Vector3(fr.x, 0.8, fr.z); folhas.global_position = Vector3(fr.x, 6, fr.z); vagalumes.global_position = Vector3(fr.x, 1.2, fr.z)
-	if auto and nivel > 0: # celular fraco: abaixa os efeitos sozinho
-		_lento = maxf(0, _lento + (dt_real if dt_real > 0.031 else -dt_real * 0.7)); if _lento > 4: _lento = 0; nivel -= 1; get_parent().get_parent().get_parent().refaz_ambiente()
+	if auto and nivel > 0: # aparelho fraco: abaixa os efeitos sozinho; a imagem fica na mesma resolução
+		_lento = maxf(0, _lento + (dt_real if dt_real > 0.031 else -dt_real * 0.7)); if _lento > 3:
+			_lento = 0; nivel -= 1; get_parent().get_parent().get_parent().get_parent().refaz_ambiente()
 	raio_f = maxf(0, raio_f - dt); raio_t -= dt
 	if raio_t < 0: raio_t = randf_range(16, 42); if zona in MOLHADAS or zona == 3: raio_f = 0.42; get_tree().create_timer(randf_range(0.5, 1.6)).timeout.connect(func(): Som.toca("trovao", 0.7))
 	return (1.0 if raio_f > 0.34 or (raio_f > 0.1 and raio_f < 0.22) else 0.25) * (0.9 if raio_f > 0 else 0.0)

@@ -33,6 +33,9 @@ var des: Desenho
 var fis: Fisica
 var hud: Control
 var vp: SubViewport
+var uso := {} # granada ou refrigerante na mão: n, t (0 a 1), v (por segundo), solta
+var vp2: SubViewport # aplica o filtro de cores no tamanho do pixel, e não no da tela
+var mostrador: TextureRect
 var tela3d: TextureRect
 var estado := "menu"
 var T := 0.0
@@ -46,13 +49,11 @@ var Z: Array[Zumbi] = []; var fx: Array[Dictionary] = []; var tiros: Array[Dicti
 var mover := Vector2.ZERO; var olhar := Vector2.ZERO; var atirando := false; var pular := false; var tremor_on := true; var auto := true; var ajuda := 1; var opcao := {}; var foto := ""
 func _ready() -> void:
 	DisplayServer.window_set_title("It's Probably Zombies")
-	N.prepara(); rede = REDE.new(self); randomize(); vp = SubViewport.new(); vp.size = Vector2i(467, 216); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0; add_child(vp)
+	N.prepara(); rede = REDE.new(self); randomize(); vp = SubViewport.new(); vp.size = Vector2i(467, 216); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0; vp2 = SubViewport.new(); vp2.disable_3d = true; vp2.size = vp.size; vp2.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp2); vp2.add_child(vp)
 	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); maos = load("res://scripts/maos.gd").new(); des.add_child(maos); maos.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); placas = load("res://scripts/placas.gd").new(); des.add_child(placas); placas.monta(des); fis = Fisica.new()
-	tela3d = TextureRect.new(); tela3d.texture = vp.get_texture(); tela3d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tela3d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tela3d.stretch_mode = TextureRect.STRETCH_SCALE; tela3d.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/pixel.gdshader"); var cs := []
-	for c in D.t.CORES: var k := Color(c); cs.append(Vector3(k.r, k.g, k.b))
-	cs = []
-	for c in PAL_NEON: cs.append(Vector3(c[0], c[1], c[2]) / 255.0)
-	m.set_shader_parameter("pal", cs); tela3d.material = m; hud = load("res://scripts/hud.gd").new(); hud.jogo = self; add_child(hud); hud.add_child(tela3d); hud.move_child(tela3d, 0); var bd = load("res://scripts/borda.gd").new(); bd.j = self; bd.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(bd); hud.move_child(bd, 1)
+	tela3d = TextureRect.new(); tela3d.texture = vp.get_texture(); tela3d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tela3d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tela3d.stretch_mode = TextureRect.STRETCH_SCALE; tela3d.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/pixel.gdshader")
+	mostrador = TextureRect.new(); mostrador.texture = vp2.get_texture(); mostrador.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; mostrador.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; mostrador.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.set_shader_parameter("cores", load("res://hud/cores.png")); tela3d.material = m; hud = load("res://scripts/hud.gd").new(); hud.jogo = self; add_child(hud); vp2.add_child(tela3d); hud.add_child(mostrador); hud.move_child(mostrador, 0); var bd = load("res://scripts/borda.gd").new(); bd.j = self; bd.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(bd); hud.move_child(bd, 1)
 	var cf := ConfigFile.new(); if cf.load("user://recorde.cfg") == OK: recorde = cf.get_value("r", "ondas", 0)
 	recorde = Con.traz(recorde); Con.leva()
 	menu()
@@ -60,7 +61,7 @@ func menu() -> void:
 	rede.sai()
 	estado = "menu"; limpa(); energia = true; zona = 0; portas = D.t.DOORS.duplicate(true); portas[0].open = true; mundo()
 	for q in [["cozinheiro", 5.4, 13.6], ["carteiro", 8.6, 9.6], ["palhaco", 3.4, 16.2], ["mecanico", 1.6, 8], ["atleta", 10.6, 13]]: var z := Zumbi.new(); z.pele = q[0]; z.k = "dado"; z.d = D.t.ED.dado; z.p = Vector3(q[1], 0, q[2]) * D.E; z.v = Vector2(2, 0); z.wk = q[1] * 3; Z.append(z)
-func limpa() -> void: empurrao = Vector2.ZERO; ofusca = 0; raio_ima = []; bombas = []; bomba_t = 3.0; evento = -1; sorteio = {}; niq.st = 0; rol.st = 0; roda.st = 0; dobro.st = 0; trap.t = 0.0; trap.cd = 0.0; torre.t = 0.0; torre.cd = 0.0; missil.n = 0; missil.cd = 0.0; altar = 0; turbo = 0; ondas_choque.clear(); racha = 0; Z.clear(); fx.clear(); tiros.clear(); itens.clear(); manchas.clear(); numeros.clear(); marcas.clear(); chefe = null; alvo = null; turb.st = false; caixa = {spot = 0, st = "fechada", t = 0.0, usos = 0, k = 0, tampa = 0.0}
+func limpa() -> void: uso = {}; empurrao = Vector2.ZERO; ofusca = 0; raio_ima = []; bombas = []; bomba_t = 3.0; evento = -1; sorteio = {}; niq.st = 0; rol.st = 0; roda.st = 0; dobro.st = 0; trap.t = 0.0; trap.cd = 0.0; torre.t = 0.0; torre.cd = 0.0; missil.n = 0; missil.cd = 0.0; altar = 0; turbo = 0; ondas_choque.clear(); racha = 0; Z.clear(); fx.clear(); tiros.clear(); itens.clear(); manchas.clear(); numeros.clear(); marcas.clear(); chefe = null; alvo = null; turb.st = false; caixa = {spot = 0, st = "fechada", t = 0.0, usos = 0, k = 0, tampa = 0.0}
 func comeca() -> void:
 	if rede.fase != "ligado": rede.sai()
 	limpa(); estado = "jogo"; energia = false; bateria = 0; zona = 0; vistas = {0: 1}; portas = D.t.DOORS.duplicate(true); P = Vector3(0, 0, 21 * D.E); vel = Vector2.ZERO; vy = 0; yaw = 0; pitch = 0.04; hp = 100; hpm = 100; grana = 500; vant = [0, 0, 0, 0]; caido = 0; quedas = 0; onda = 0; faltam = 0; espera = 8; abates = 0; na_testa = 0; gran = 0; dor = 0; clar = 0; swap = 0; rel = 0; tele_cd = 0; protegido = 4.0; levou = false; na_partida = {}
@@ -114,8 +115,10 @@ func troca() -> void:
 func enche() -> void:
 	for a in armas: a.res = int(a.pente * RESERVA[a.tipo]); a.bala = a.pente
 func granada() -> void:
-	if gran > 0 or caido > 0: return
-	gran = 11; var f := -des.cam.global_basis.z; tiros.append({k = "granada_mao", p = des.cam.global_position + f * 0.6, v = f * 15 + Vector3(0, 4, 0), g = 16.0, t = 0.0, pavio = 1.1, r = 4.4, d = 150 * pow(1.13, onda), foe = false}); Som.toca("r_pistola", 0.5, 1.4)
+	if gran > 0 or caido > 0 or not uso.is_empty(): return
+	gran = 11; uso = {n = "mao_granada", t = 0.14, v = 1.6, solta = 0.66}; Som.toca("r_pistola", 0.4, 1.7)
+func solta_granada() -> void:
+	var f := -des.cam.global_basis.z; tiros.append({k = "granada_mao", p = des.cam.global_position + f * 0.6, v = f * 15 + Vector3(0, 4, 0), g = 16.0, t = 0.0, pavio = 1.1, r = 4.4, d = 150 * pow(1.13, onda), foe = false}); Som.toca("r_pistola", 0.5, 1.4)
 func raio_zumbi(o: Vector3, d: Vector3, m: float, larg := 0.0, pula := []) -> Array: # [zumbi, distância, testa]
 	var b := []
 	for e: Zumbi in Z:
@@ -453,7 +456,7 @@ func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 		var ca := 40 + altar * 5; if hp <= ca + 5: return {t = "Altar: você precisa de mais de %d de vida" % (ca + 5), o = []}
 		return {t = "Paga com sangue. Pode vir dinheiro, arma rara, vantagem ou zumbi", o = [["Apostar %d de vida" % ca, 0, func(): aposta(ca)]]}
 	for i in 4:
-		if not vant[i] and perto(D.t.PPOS[i], 2): var k: Array = D.t.PKN[i]; return {t = "%s: sem energia" % k[0], o = []} if i and not energia else {t = k[1], o = [[k[0], int(k[2]), func(): if paga(int(k[2])): vant[i] = 1; hud.aviso(k[0], k[1]); Som.toca("liga", 0.6, 1.3); if i == 0: hpm = 170; hp = 170]]}
+		if not vant[i] and perto(D.t.PPOS[i], 2): var k: Array = D.t.PKN[i]; return {t = "%s: sem energia" % k[0], o = []} if i and not energia else {t = k[1], o = [[k[0], int(k[2]), func(): if paga(int(k[2])): vant[i] = 1; uso = {n = "mao_refri", t = 0.0, v = 0.78, solta = 2.0}; hud.aviso(k[0], k[1]); Som.toca("liga", 0.6, 1.3); if i == 0: hpm = 170; hp = 170]]}
 	if espera > 1.5 and onda > 0 and not roda.st: return {t = "", o = [["Chamar a onda", 0, chama_onda]]}
 	return {}
 func liga() -> void: energia = true; bateria = 2; Con.soma("energia"); Som.toca("liga", 1); mundo(); clar = 2.2; clar_c = Color(0.5, 0.9, 1); treme = 0.5; racha = 1; choca(Vector3(12.6 * D.E, 1.6, -19.4 * D.E), 1.5); anim("p_estouro", Vector3(12.4 * D.E, 1.8, -19.2 * D.E), 5, 0.6, CIA, 0.7); for i in 9: fx.append({k = "z", a = Vector3(13.4 * D.E, randf_range(0.6, 3), -19.4 * D.E), b = Vector3(randf_range(9, 13) * D.E, randf_range(0.2, 5), randf_range(-22, -16) * D.E), c = CIA, w = 0.06, t = 0.0, l = randf_range(0.3, 0.9)}); hud.aviso("Energia ligada", "Máquinas e Turbinadora funcionando")
@@ -654,11 +657,15 @@ func passo(dt: float) -> void:
 		else:
 			caido -= dt; if caido <= 0: fim(); return
 	elif ferido > 4.5: hp = minf(hpm, hp + dt * 22)
+	if not uso.is_empty():
+		var antes: float = uso.t; uso.t += uso.v * dt
+		if antes < uso.solta and uso.t >= uso.solta: solta_granada()
+		if uso.t >= 1.0 or caido > 0: uso = {}; swap = maxf(swap, 0.2)
 	# arma
 	cool -= dt * (1.6 if turbo > 0 else 1.0); swap = maxf(0, swap - dt); rec *= exp(-dt * 11); fk *= exp(-dt * 13); var kk := coice * minf(1, dt * 14); pitch = minf(1.45, pitch + kk); coice -= kk; var a := armas[ai]
 	if rel > 0:
 		rel -= dt; if rel <= 0: var n := mini(a.pente - a.bala, a.res); a.bala += n; a.res -= n
-	if (atirando or (auto and na_mira and em[1] < (11 if a.tipo == "escopeta" else 45))) and cool <= 0 and swap <= 0 and rel <= 0:
+	if (atirando or (auto and na_mira and em[1] < (11 if a.tipo == "escopeta" else 45))) and cool <= 0 and swap <= 0 and rel <= 0 and uso.is_empty():
 		if a.bala > 0: atira()
 		elif a.res > 0: recarrega()
 		elif armas.size() > 1 and armas[1 - ai].bala + armas[1 - ai].res > 0: troca()
@@ -747,8 +754,9 @@ func desenha_mao() -> void:
 	var lado := func(sg: float, rc: float) -> Transform3D: return cam * Desenho.trs(Vector3(sg * x - sway.x * 0.25, y + sway.y * 0.2, -0.52 + rc * 0.115), Vector3(0.1 + rc * 0.24 - r * 0.5 - sw * 0.8 + sway.y * 0.4, sg * 0.3 + sway.x * 0.6 + r * 0.25 * sg, sg * (r * 0.5 - 0.06) + rr * rc * 0.09 + b * 0.015 * mv), Vector3.ONE * SC)
 	if maos.tem(a.tipo):
 		var qr := 1.0 - rel / relm if rel > 0 else 0.0; var er := smoothstep(0.0, 1.0, clampf(minf(qr, 1.0 - qr) / 0.16, 0.0, 1.0)) # na recarga a arma sobe para o pente aparecer
-		vm = lado.call(1.0, rec * 0.45); vm.origin += cam.basis * Vector3(-0.02 - er * 0.09, 0.045 + er * 0.13, -0.05 - er * 0.13) # a animação já traz o coice e a recarga
+		vm = lado.call(1.0, rec * 0.45); vm.origin += cam.basis * Vector3(-0.02 - er * 0.05, 0.045 + er * 0.06, -0.05 - er * 0.16) # a animação já traz o coice e a recarga
 		var k: Vector3 = Vector3(des.pal.shC.r, des.pal.shC.g, des.pal.shC.b).lerp(Vector3(des.pal.sunC.r, des.pal.sunC.g, des.pal.sunC.b), 0.62); k = Vector3.ONE * 0.5 + k * 0.5 + Vector3(des.clarao.r, des.clarao.g, des.clarao.b) * 0.5
+		if not uso.is_empty(): vm.origin -= cam.basis * Vector3(0, 0, 0.0); maos.usa(uso.n, vm, uso.t, k); return
 		var tc := D.cor(D.t.PAPC[a.pap]) if a.pap else D.c("ouro") if a.lenda else Color.WHITE; var tv := Vector3.ONE.lerp(Vector3(tc.r, tc.g, tc.b) * 1.5, 0.7 if a.pap or a.lenda else 0.0)
 		maos.mostra(a.tipo, vm, get_process_delta_time(), a.n, 60.0 / D.t.WT[a.tipo].rpm, 1.0 - rel / relm if rel > 0 else -1.0, k, tv); clarao_cano(a, cam, L, false); return
 	var im := a.n % 2; vm = lado.call(1.0, rec * 0.25 if du and im else rec); desenha_arma(a, vm, des.mao); luva(vm, Vector3(0, -0.06, 0.02), Vector3(0.1, 0, 0))

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/caca.png-600ec2c4fb00e99fe713d0ec2fe1bfef.cte
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

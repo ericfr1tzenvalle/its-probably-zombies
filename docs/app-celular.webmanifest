@@ -1,0 +1,30 @@
+{
+ "name": "It's Probably Zombies!",
+ "short_name": "Probably Zombies!",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "lang": "pt-BR",
+ "orientation": "landscape",
+ "background_color": "#08050b",
+ "theme_color": "#08050b",
+ "icons": [
+  {
+   "src": "icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icone-cheio.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "display": "fullscreen"
+}

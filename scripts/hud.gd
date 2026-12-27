@@ -3,6 +3,15 @@ extends Control
 var jogo
 var k := 1.0
 var L := 844.0
+var A := 390.0 # altura da base: 390 no celular; no PC cresce com a tela, então tudo fica menor
+var pc := false # tem mouse
+var app := false # rodando fora do navegador
+var sem_placa := false # navegador desenhando sem a placa de vídeo
+var quadros := 60.0 # média de quadros por segundo
+var lento_t := 0.0
+var avisa_t := 0.0
+var avisou := false
+var instalar := false
 var gira := false
 var novo := false
 var fonte: Font = load("res://fonte/Jersey10-Regular.ttf")
@@ -42,8 +51,10 @@ func _ready() -> void:
 	for n in 4: for e in ["on", "off"]: img["icone%d_%s" % [n, e]] = load("res://arte/icone%d_%s.png" % [n, e])
 	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
 	Input.joy_connection_changed.connect(_ligou)
-	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d)); teclado = not DisplayServer.is_touchscreen_available()
-	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled); ja_cheia = bool(JavaScriptBridge.eval("navigator.standalone === true", true)); dica = not ja_cheia and not FileAccess.file_exists("user://dica.cfg") and bool(JavaScriptBridge.eval("/iPhone|iPod/.test(navigator.userAgent)", true))
+	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d)); app = not OS.has_feature("web"); pc = not DisplayServer.is_touchscreen_available() or OS.has_feature("windows"); if not app: pc = pc or bool(JavaScriptBridge.eval("matchMedia('(pointer: fine)').matches", true))
+	teclado = pc
+	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled); ja_cheia = bool(JavaScriptBridge.eval("navigator.standalone === true", true)); dica = not ja_cheia and not FileAccess.file_exists("user://dica.cfg") and bool(JavaScriptBridge.eval("/iPhone|iPod/.test(navigator.userAgent)", true)); if dica: FileAccess.open("user://dica.cfg", FileAccess.WRITE).store_string("visto") # só na primeira vez, mesmo que feche sem tocar em Entendi
+	if not app and bool(JavaScriptBridge.eval("!!window.semPlaca", true)): sem_placa = true; jogo.amb.nivel = 0; jogo.amb.resol = 0
 	carrega()
 func carrega() -> void:
 	var f := ConfigFile.new()
@@ -81,7 +92,9 @@ func _no_menu(n: String) -> void:
 		"menu": aba = ""; j.menu()
 		"continua": j.estado = "jogo"; if teclado: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		"voltar": aba = ""
-		"entendi": dica = false; FileAccess.open("user://dica.cfg", FileAccess.WRITE).store_string("visto")
+		"entendi": dica = false
+		"instala": JavaScriptBridge.eval("instala()", true)
+		"fechar": get_tree().quit()
 		"cheia":
 			if ja_cheia: return
 			if not tela_cheia_ok: dica = true
@@ -96,8 +109,15 @@ func _no_menu(n: String) -> void:
 		"vmus": Som.vol_mus = 0 if i == 0 and Som.vol_mus == 1 else i + 1; salva()
 		"efeitos": j.amb.auto = false; j.amb.nivel = i; j.refaz_ambiente(); salva()
 func arruma() -> void:
-	var w := get_window().size; gira = w.y > w.x and (DisplayServer.is_touchscreen_available() or not teclado); var W := float(maxi(w.x, w.y) if gira else w.x); var H := float(mini(w.x, w.y) if gira else w.y); get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; k = H / 390; L = W / k; scale = Vector2(k, k); size = Vector2(L, 390); rotation = PI / 2 if gira else 0.0; position = Vector2(w.x, 0) if gira else Vector2.ZERO
-	jogo.tela3d.size = size; var v := Vector2i(int(360 * W / H), 360); if jogo.vp.size != v: jogo.vp.size = v; jogo.tela3d.material.set_shader_parameter("tam", Vector2(v))
+	if pc and not app and not avisou and jogo.estado == "jogo": # só avisa se estiver mesmo travando por alguns segundos
+		quadros = lerpf(quadros, 1.0 / maxf(get_process_delta_time(), 0.001), 0.05); lento_t = lento_t + get_process_delta_time() if quadros < 26 else 0.0
+		if lento_t > 5: avisou = true; avisa_t = 9.0
+	avisa_t = maxf(0, avisa_t - get_process_delta_time())
+	if pc and not app and Engine.get_process_frames() % 60 == 0: instalar = bool(JavaScriptBridge.eval("!!window.podeInstalar", true))
+	var w := get_window().size; gira = w.y > w.x and (DisplayServer.is_touchscreen_available() or not teclado); var W := float(maxi(w.x, w.y) if gira else w.x); var H := float(mini(w.x, w.y) if gira else w.y); get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; A = 390.0 if not pc or (not teclado and pad == "") else maxf(390, H / maxf(1, roundf(H / 1080 * 5.2) / 4)); k = H / A; L = W / k; scale = Vector2(k, k); size = Vector2(L, A); rotation = PI / 2 if gira else 0.0; position = Vector2(w.x, 0) if gira else Vector2.ZERO
+	jogo.mostrador.size = size; var li: int = jogo.amb.LINHAS[jogo.amb.resol]; var v := Vector2i(int(li * W / H), li); if jogo.vp.size != v: jogo.vp.size = v; jogo.vp2.size = v
+	jogo.tela3d.size = v
+	jogo.tela3d.material.set_shader_parameter("tam", Vector2(v))
 	get_node("Desenho").size = size
 	if teclado and jogo.estado == "jogo": jogo.mover = Vector2(Input.get_axis("ui_left", "ui_right") + float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), Input.get_axis("ui_down", "ui_up") + float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
 	_controle(get_process_delta_time())
@@ -203,19 +223,24 @@ func _pinta(c: Control) -> void:
 	if j.estado != "jogo" and aba == "junto": menus.junto(self, c); return
 	if j.estado == "pausa" or (j.estado != "jogo" and aba != ""): menus.pinta(self, c); return
 	if j.estado == "menu" or j.estado == "fim":
-		c.draw_rect(Rect2(0, 0, L * 0.5, 390), Color(0.03, 0.02, 0.04, 0.8)); for i in 20: c.draw_rect(Rect2(L * 0.5 + i * 8, 0, 8, 390), Color(0.03, 0.02, 0.04, 0.8 * (1 - i / 20.0)))
+		var meio := minf(L * 0.5, 460.0 if A > 390 else L); var dy := roundf((A - 390) / 2); c.draw_rect(Rect2(0, 0, meio, A), Color(0.03, 0.02, 0.04, 0.8)); for i in 20: c.draw_rect(Rect2(meio + i * 8, 0, 8, A), Color(0.03, 0.02, 0.04, 0.8 * (1 - i / 20.0)))
+		c.draw_set_transform(Vector2(0, dy))
 		if j.estado == "menu":
 			_tx(c, "It's Probably", Vector2(36, 34), 72); _tx(c, "Zombies", Vector2(36, 93), 72, VERDE); _botao(c, "jogar", Rect2(36, 196, 190, 56), "Jogar", 42, true, -1); _botao(c, "junto", Rect2(242, 202, 170, 44), "Jogar junto", 26, false); if j.recorde: _tx(c, "Recorde: %d ondas vencidas" % j.recorde, Vector2(36, 264), 20, Color(CREME, 0.8))
 			menus.h = self; menus.c = c; menus.o = Vector2.ZERO; menus._bot("aba_opcoes", Rect2(36, 310, 130, 40), "Opções"); menus._bot("aba_conquistas", Rect2(178, 310, 160, 40), "Conquistas")
-			if dica: menus._cabe(); menus._dica(); menus._solta()
+			if pc and app: menus._bot("fechar", Rect2(350, 310, 110, 40), "Fechar")
+			elif pc and teclado and A >= 440:
+				if instalar: menus._bot("instala", Rect2(36, 366, 194, 40), "Instalar como app")
+			if dica: menus._cabe(); menus._dica(); menus._solta(); return
 		else:
 			_tx(c, "Fim de jogo", Vector2(36, 50), 60); _tx(c, "Novo recorde de ondas" if novo else "Seu recorde: %d ondas" % j.recorde, Vector2(36, 112), 20); var y := 146.0
 			for q in [["Onda", j.onda], ["Abates", j.abates], ["Na testa", j.na_testa]]: _tx(c, q[0], Vector2(36, y), 22); _tx(c, str(q[1]), Vector2(300, y), 22, CREME, 2); y += 28
 			if j.rede.convidado and j.rede.fase == "ligado": _tx(c, "Esperando o anfitrião", Vector2(36, 270), 24)
 			else: _botao(c, "denovo", Rect2(36, 256, 170, 52), "De novo", 34, true, -1)
 			_botao(c, "menu", Rect2(230, 262, 80, 40), "Menu", 26, false)
+		c.draw_set_transform(Vector2.ZERO); for n in bot: bot[n] = Rect2(bot[n].position + Vector2(0, dy), bot[n].size)
 		return
-	if j.ofusca > 0: c.draw_rect(Rect2(0, 0, L, 390), Color(1, 0.97, 0.85, clampf(j.ofusca * 0.75, 0, 0.82)))
+	if j.ofusca > 0: c.draw_rect(Rect2(0, 0, L, A), Color(1, 0.97, 0.85, clampf(j.ofusca * 0.75, 0, 0.82)))
 	var a = j.armas[j.ai]
 	# cantos
 	_px(c, "moeda", Vector2(12, 10)); _tx(c, "$" + _milhar(j.grana), Vector2(36, 11), 21, Color("#ffc21f")); var x := 12.0
@@ -226,28 +251,28 @@ func _pinta(c: Control) -> void:
 	if j.chefe: _px(c, "caveira", Vector2(L / 2 - 134, 62)); c.draw_rect(Rect2(L / 2 - 112, 64, 236, 18), TINTA); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 10), Color("#e0442e")); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 2), Color("#ff8a6a"))
 	bot.pausa = Rect2(L - 46, 2, 44, 44); _px(c, "b_pausa", Vector2(L - 35, 13))
 	# barra de vida e munição
-	var bx := roundf(L / 2 - 150); _px(c, "barra", Vector2(bx, 350)); _px(c, "vida_fundo", Vector2(bx + 8, 360)); var f: float = clampf(j.hp / j.hpm, 0, 1); var t: Texture2D = img.vida_baixa if f < 0.35 else img.vida_cheia; var n := ceili(f * 56); c.draw_texture_rect_region(t, Rect2(bx + 24, 364, n * 2, 18), Rect2(0, 0, n, 9)); _px(c, "coracao", Vector2(bx + 8, 362))
-	_tx(c, str(a.bala), Vector2(bx + 197, 357), 32, Color("#ff6a4a") if a.bala < a.pente * 0.25 else CREME, 2); _tx(c, str(a.res), Vector2(bx + 226, 368), 17, Color("#b9a9bd"), 2); var nb := mini(a.pente, 8); for i in nb: _px(c, "bala" if i < ceili(float(a.bala) / a.pente * nb) else "bala_vazia", Vector2(bx + 231 + i * 8, 367)); bot.recarrega = Rect2(bx + 150, 344, 150, 46)
+	var bx := roundf(L / 2 - 150); _px(c, "barra", Vector2(bx, A - 40)); _px(c, "vida_fundo", Vector2(bx + 8, A - 30)); var f: float = clampf(j.hp / j.hpm, 0, 1); var t: Texture2D = img.vida_baixa if f < 0.35 else img.vida_cheia; var n := ceili(f * 56); c.draw_texture_rect_region(t, Rect2(bx + 24, A - 26, n * 2, 18), Rect2(0, 0, n, 9)); _px(c, "coracao", Vector2(bx + 8, A - 28))
+	_tx(c, str(a.bala), Vector2(bx + 197, A - 33), 32, Color("#ff6a4a") if a.bala < a.pente * 0.25 else CREME, 2); _tx(c, str(a.res), Vector2(bx + 226, A - 22), 17, Color("#b9a9bd"), 2); var nb := mini(a.pente, 8); for i in nb: _px(c, "bala" if i < ceili(float(a.bala) / a.pente * nb) else "bala_vazia", Vector2(bx + 231 + i * 8, A - 23)); bot.recarrega = Rect2(bx + 150, A - 46, 150, 46)
 	if j.nome_t > 0:
 		var fx := bx - 12
-		if a.el != "": fx -= _tx(c, D.t.ELS[a.el].n.to_lower(), Vector2(fx, 364), 17, Color(D.t.ELS[a.el].s), 2) + 5
-		_tx(c, a.nome, Vector2(fx, 364), 17, CREME, 2)
+		if a.el != "": fx -= _tx(c, D.t.ELS[a.el].n.to_lower(), Vector2(fx, A - 26), 17, Color(D.t.ELS[a.el].s), 2) + 5
+		_tx(c, a.nome, Vector2(fx, A - 26), 17, CREME, 2)
 	# botões
 	if not teclado and pad == "":
-		for q in [["atirar", 22, 32, 76, 70], ["granada", 104, 26, 46, 42], ["trocar", 92, 80, 46, 42], ["pular", 40, 111, 46, 42]]: var r := Rect2(L - q[1] - q[3], 390 - q[2] - q[3], q[3], q[3]); bot[q[0]] = r; _px(c, "b_" + q[0], r.position + Vector2.ONE * (q[3] - q[4]) / 2, 0.45 if q[0] == "granada" and j.gran > 0 else 1.0)
+		for q in [["atirar", 22, 32, 76, 70], ["granada", 104, 26, 46, 42], ["trocar", 92, 80, 46, 42], ["pular", 40, 111, 46, 42]]: var r := Rect2(L - q[1] - q[3], A - q[2] - q[3], q[3], q[3]); bot[q[0]] = r; _px(c, "b_" + q[0], r.position + Vector2.ONE * (q[3] - q[4]) / 2, 0.45 if q[0] == "granada" and j.gran > 0 else 1.0)
 		if pau_on: _px(c, "direcional", pau - Vector2(42, 42), 0.55); _px(c, "direcional_dedo", pau + pau_d - Vector2(17, 17))
 	# mira
-	var W: Dictionary = D.t.WT[a.tipo]; var g: float = roundf((6 + W.sp * 260 + j.rec * 9) / 2) * 2; var o := Vector2(roundf(L / 4) * 2, 194); var rs := [Rect2(g, 0, 8, 2), Rect2(-g - 6, 0, 8, 2), Rect2(0, g, 2, 8), Rect2(0, -g - 6, 2, 8), Rect2(0, 0, 2, 2)]
+	var W: Dictionary = D.t.WT[a.tipo]; var g: float = roundf((6 + W.sp * 260 + j.rec * 9) / 2) * 2; var o := Vector2(roundf(L / 4) * 2, roundf(A / 4) * 2 - 1); var rs := [Rect2(g, 0, 8, 2), Rect2(-g - 6, 0, 8, 2), Rect2(0, g, 2, 8), Rect2(0, -g - 6, 2, 8), Rect2(0, 0, 2, 2)]
 	for r in rs: c.draw_rect(Rect2(r.position + o, r.size).grow(2), TINTA)
 	for r in rs: c.draw_rect(Rect2(r.position + o, r.size), Color("#ff6a4a") if f < 0.35 else VERDE if j.na_mira else CREME)
 	if j.acerto > 0 or j.acerto_k > 0: for i in 4: var d := Vector2(-1 if i % 2 else 1, -1 if i > 1 else 1); for m in (5 if j.acerto_k > 0 else 3): c.draw_rect(Rect2(o + d * (8 + m * 2), Vector2(2, 2)), VERDE if j.acerto_k > 0 else CREME)
 	if j.rel > 0: c.draw_rect(Rect2(o + Vector2(-20, 26), Vector2(42, 8)), TINTA); c.draw_rect(Rect2(o + Vector2(-18, 28), Vector2(38 * (1 - j.rel / j.relm), 4)), VERDE)
 	# números de dano
-	var cam: Camera3D = j.des.cam; if j.numeros_on: for m in j.numeros: var q: Vector3 = m.p + Vector3(m.x * m.t * 0.5, m.t * 1.2, 0); if not cam.is_position_behind(q): var s := cam.unproject_position(q) / Vector2(j.vp.size) * Vector2(L, 390); _tx(c, str(m.v), s, int((26 if m.g else 17) * (1 + maxf(0, 1 - m.t / 0.13) * 0.5)), Color(m.c, clampf(1 - (m.t - 0.5) * 4, 0, 1)), 1)
+	var cam: Camera3D = j.des.cam; if j.numeros_on: for m in j.numeros: var q: Vector3 = m.p + Vector3(m.x * m.t * 0.5, m.t * 1.2, 0); if not cam.is_position_behind(q): var s := cam.unproject_position(q) / Vector2(j.vp.size) * Vector2(L, A); _tx(c, str(m.v), s, int((26 if m.g else 17) * (1 + maxf(0, 1 - m.t / 0.13) * 0.5)), Color(m.c, clampf(1 - (m.t - 0.5) * 4, 0, 1)), 1)
 	# máquina ao alcance
 	var op: Dictionary = j.opcao
 	if op:
-		var y := 288.0 if op.o.size() else 316.0
+		var y := A - 102 if op.o.size() else A - 74
 		if op.t != "": _tx(c, op.t, Vector2(L / 2, y - 22), 18, CREME, 1)
 		var ws := []; var tot := 0.0
 		for b in op.o: var w := fonte.get_string_size(b[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 40 + (fonte.get_string_size("$%d" % b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 24 if b[1] else 0.0); ws.append(w); tot += w + 14
@@ -255,24 +280,25 @@ func _pinta(c: Control) -> void:
 		for i in op.o.size():
 			var b: Array = op.o[i]; _botao(c, "op%d" % i, Rect2(ox, y, ws[i], 44), b[0], 22, true, b[1]); ox += ws[i] + 14; if b.size() > 3: c.draw_rect(Rect2(ox - ws[i] - 14 + 6, y + 6, 6, 32), b[3])
 			if pad != "" or teclado: _icone(c, pad + ["_x", "_b", "_lb"][i] if pad != "" else ["k_e", "k_2", "k_3"][i], Vector2(ox - ws[i] - 18, y - 2))
+	if avisa_t > 0: _tx(c, "Lento? Ligue a aceleração gráfica do navegador", Vector2(12, A - 24), 14, Color(CREME, minf(1, avisa_t) * 0.75))
 	if av[3] > 0: _tx(c, av[0], Vector2(L / 2, 96), 30, av[2], 1); if av[1] != "": _tx(c, av[1], Vector2(L / 2, 128), 18, CREME, 1)
 	if j.protegido > 0: # escudo de quem acabou de nascer ou voltar
-		var pq: float = j.protegido; if pq > 0.8 or fmod(pq, 0.2) > 0.1: for m in 3: c.draw_rect(Rect2(m * 2, m * 2, L - m * 4, 390 - m * 4), Color(0.37, 0.9, 0.96, 0.75 - m * 0.22), false, 2)
-		_tx(c, "Protegido %d" % ceili(pq), Vector2(bx + 6, 330), 17, Color("#7fc6d8"))
+		var pq: float = j.protegido; if pq > 0.8 or fmod(pq, 0.2) > 0.1: for m in 3: c.draw_rect(Rect2(m * 2, m * 2, L - m * 4, A - m * 4), Color(0.37, 0.9, 0.96, 0.75 - m * 0.22), false, 2)
+		_tx(c, "Protegido %d" % ceili(pq), Vector2(bx + 6, A - 60), 17, Color("#7fc6d8"))
 	if conq.size(): # aviso de conquista: desce, espera e sobe
 		var q: Array = conq[0]; var des := clampf(minf((4.0 - conq_t) / 0.18, conq_t / 0.18), 0, 1); var w := maxf(fonte.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 96) + 56; var r := Rect2(L - 58 - w, -46 + roundf(des * 27) * 2, w, 42); c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size).grow(-2), Color("#ffc21f")); c.draw_rect(r.grow_individual(0, -2, 0, -2), TINTA); c.draw_rect(r.grow_individual(-2, 0, -2, 0), TINTA)
 		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false); _tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
 	if j.rede.ativo: _parceiro(c)
-	if j.caido > 0 and j.rede.ativo and j.rede.fora: _tx(c, "Você volta na próxima onda", Vector2(L / 2, 160), 26, CREME, 1)
-	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar", Vector2(L / 2, 150), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, 178), 48, VERDE, 1)
+	if j.caido > 0 and j.rede.ativo and j.rede.fora: _tx(c, "Você volta na próxima onda", Vector2(L / 2, A / 2 - 35), 26, CREME, 1)
+	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar", Vector2(L / 2, A / 2 - 45), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, A / 2 - 17), 48, VERDE, 1)
 
 func _parceiro(c: Control) -> void: # vida no canto e nome em cima dele (ou na borda da tela)
 	var j = jogo; var r = j.rede; var y := 92.0
 	_tx(c, "Parceiro", Vector2(12, y), 17, Color("#7fc6d8")); c.draw_rect(Rect2(12, y + 20, 92, 10), TINTA); c.draw_rect(Rect2(14, y + 22, 88 * clampf(r.r_hp, 0, 1), 6), VERDE)
 	if r.r_fora: return
-	var cam: Camera3D = j.des.cam; var alvo: Vector3 = r.R + Vector3(0, 2.15, 0); var u := cam.unproject_position(alvo) / Vector2(j.vp.size) * Vector2(L, 390); var atras := cam.is_position_behind(alvo)
-	if atras or u.x < 90 or u.x > L - 90: u.x = 90.0 if (cam.global_transform.affine_inverse() * alvo).x < 0 else L - 90; u.y = 190
-	u.y = clampf(u.y, 80, 300)
+	var cam: Camera3D = j.des.cam; var alvo: Vector3 = r.R + Vector3(0, 2.15, 0); var u := cam.unproject_position(alvo) / Vector2(j.vp.size) * Vector2(L, A); var atras := cam.is_position_behind(alvo)
+	if atras or u.x < 90 or u.x > L - 90: u.x = 90.0 if (cam.global_transform.affine_inverse() * alvo).x < 0 else L - 90; u.y = A / 2 - 5
+	u.y = clampf(u.y, 80, A - 90)
 	var txt := "Caiu! Chegue perto" if r.r_caido else "Parceiro %dm" % roundi(j.P.distance_to(r.R))
 	_tx(c, txt, u - Vector2(0, 18), 17, Color("#ff6a4a") if r.r_caido else Color("#7fc6d8"), 1)
 
@@ -280,7 +306,7 @@ func _parceiro(c: Control) -> void: # vida no canto e nome em cima dele (ou na b
 func _ligou(dev: int, on: bool) -> void:
 	if on: return
 	if pad != "" and Input.get_connected_joypads().is_empty():
-		pad = ""; teclado = not DisplayServer.is_touchscreen_available()
+		pad = ""; teclado = pc
 		if jogo.estado == "jogo": pausa()
 func _usa(dev: int) -> void:
 	var n := Input.get_joy_name(dev).to_lower()

@@ -1,6 +1,8 @@
 config_version=5
 [application]
-config/name="Última Ficha"
+config/name="It's Probably Zombies!"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="godot/app_userdata/Última Ficha"
 run/main_scene="res://cenas/jogo.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://icone.png"

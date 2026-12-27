@@ -10,7 +10,7 @@ func _process(_dt: float) -> void: queue_redraw()
 func _draw() -> void:
 	if j == null or j.estado != "jogo" or j.aquece >= 0: return
 	var cam: Camera3D = j.des.cam; var olho := cam.global_position
-	var esc: Vector2 = j.tela3d.size / Vector2(j.vp.size); var zero: Vector2 = j.tela3d.position
+	var esc: Vector2 = j.mostrador.size / Vector2(j.vp.size); var zero: Vector2 = j.mostrador.position
 	var pulso := 0.5 + 0.5 * sin(j.T * 4.0)
 	for a in _alvos():
 		var ponto: Vector3 = a[0]; var d := Vector2(olho.x - ponto.x, olho.z - ponto.z).length()

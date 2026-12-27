@@ -84,8 +84,8 @@ func junto(hud, ctl: Control) -> void: # sala para jogar em dupla
 	h = hud; c = ctl; var rede = h.jogo.rede; _cabe(); _sala(rede); _solta()
 
 func _cabe() -> void: # em tela mais estreita que 844x390 o menu encolhe inteiro e fica no meio
-	c.draw_rect(Rect2(0, 0, h.L, 390), Color(0.03, 0.02, 0.045, 0.9))
-	esc = minf(1.0, h.L / 844.0); base = Vector2(roundf((h.L - 844 * esc) / 2.0), roundf(390 * (1 - esc) / 2.0)); o = Vector2.ZERO
+	c.draw_rect(Rect2(0, 0, h.L, h.A), Color(0.03, 0.02, 0.045, 0.9))
+	esc = minf(1.0, h.L / 844.0); base = Vector2(roundf((h.L - 844 * esc) / 2.0), roundf((h.A - 390 * esc) / 2.0)); o = Vector2.ZERO
 	c.draw_set_transform(base, 0, Vector2(esc, esc))
 func _solta() -> void: # devolve a escala e leva as áreas de toque junto
 	c.draw_set_transform(Vector2.ZERO)
@@ -133,7 +133,7 @@ func _pausa(j) -> void:
 	_bot("cheia", Rect2(352, 284, 220, 44), "Tela cheia"); _bot("menu", Rect2(588, 284, 220, 44), "Sair da partida", 22, IN, VM)
 
 func _dica() -> void: # iPhone não deixa o jogo ligar a tela cheia: ensina o caminho
-	h.bot.clear(); _r(0, 0, 844, 390, Color(0.03, 0.02, 0.045, 0.94)); _placa(Rect2(182, 60, 480, 280), IN, ESC)
+	h.bot.clear(); _r(-base.x, -base.y, h.L / esc, h.A / esc, Color(0.03, 0.02, 0.045, 0.94)); _placa(Rect2(182, 60, 480, 280), IN, ESC)
 	_t("Tela cheia no iPhone", 422, 80, 32, V, 1)
 	var p := ["1. Toque em Compartilhar no Safari", "2. Escolha Adicionar à Tela de Início", "3. Abra o jogo pelo ícone novo"]
 	for i in 3: _t(p[i], 212, 136 + i * 34, 23)
