@@ -8,7 +8,7 @@ class Zumbi:
 class Arma:
 	var tipo: String; var rar := 0; var el := ""; var dano := 0.0; var pente := 1; var bala := 1; var res := 1; var nome := ""; var pap := 0; var n := 0; var rec := 1.0; var lenda := false; var lvl := 0
 const CAIXA := "caixa"
-const PAL_NEON := [[253,244,162],[253,198,55],[97,224,217],[249,161,30],[246,123,32],[201,125,72],[23,130,174],[225,72,43],[229,30,47],[143,45,60],[20,68,117],[31,39,93],[43,23,77],[203,6,54],[204,4,9],[142,4,61],[144,3,12],[87,6,92],[90,3,25],[38,5,98],[34,4,63],[28,4,44],[36,2,20],[6,2,15],[10,6,24],[20,11,51],[38,24,72],[58,42,96],[92,74,130],[36,87,214],[47,224,224],[127,176,105],[224,32,47]]
+const PAL_NEON := [[253,244,162],[253,198,55],[97,224,217],[249,161,30],[246,123,32],[201,125,72],[23,130,174],[225,72,43],[229,30,47],[143,45,60],[20,68,117],[31,39,93],[43,23,77],[203,6,54],[204,4,9],[142,4,61],[144,3,12],[87,6,92],[90,3,25],[38,5,98],[34,4,63],[28,4,44],[36,2,20],[6,2,15],[10,6,24],[20,11,51],[38,24,72],[58,42,96],[92,74,130],[36,87,214],[47,224,224],[127,176,105],[224,32,47],[146,146,180],[218,150,104]]
 const REDE := preload("res://scripts/rede.gd")
 var rede
 const N := preload("res://scripts/novos.gd")
@@ -38,7 +38,7 @@ var estado := "menu"
 var T := 0.0
 # jogador
 var P := Vector3(0, 0, 21); var vel := Vector2.ZERO; var vy := 0.0; var yaw := 0.0; var pitch := 0.04; var hp := 100.0; var hpm := 100.0; var ferido := 9.0; var grana := 500; var armas: Array[Arma] = []; var ai := 0
-var cool := 0.0; var rel := 0.0; var relm := 1.0; var swap := 0.0; var rec := 0.0; var bob := 0.0; var chao := true; var treme := 0.0; var coice := 0.0; var clar := 0.0; var clar_c := Color(1, 0.7, 0.3); var fogo_t := 0.0; var fk := 0.0; var rr := 0.0; var dor := 0.0; var gran := 0.0; var turbo := 0.0; var vant := [0, 0, 0, 0]; var caido := 0.0; var quedas := 0; var acerto := 0.0; var acerto_k := 0.0; var na_mira := false; var sway := Vector2.ZERO; var alvo: Zumbi; var alvo_t := 0.0; var alvo_ve := false; var nome_t := 0.0; var vm := Transform3D.IDENTITY; var vm2 := Transform3D.IDENTITY
+var cool := 0.0; var rel := 0.0; var relm := 1.0; var swap := 0.0; var rec := 0.0; var bob := 0.0; var chao := true; var treme := 0.0; var coice := 0.0; var clar := 0.0; var clar_c := Color(1, 0.7, 0.3); var fogo_t := 0.0; var fk := 0.0; var rr := 0.0; var dor := 0.0; var gran := 0.0; var turbo := 0.0; var vant := [0, 0, 0, 0]; var caido := 0.0; var quedas := 0; var acerto := 0.0; var acerto_k := 0.0; var na_mira := false; var sway := Vector2.ZERO; var alvo: Zumbi; var alvo_t := 0.0; var alvo_ve := false; var nome_t := 0.0; var vm := Transform3D.IDENTITY; var vm2 := Transform3D.IDENTITY; var maos
 # partida
 var onda := 0; var faltam := 0; var espera := 8.0; var nasce := 0.0; var abates := 0; var na_testa := 0; var energia := false; var bateria := 0; var bat_p := Vector2.ZERO; var portas := []; var zona := 0; var vistas := {}; var chefe: Zumbi; var congela := 0.0; var gemido := 1.0; var recorde := 0; var tele_cd := 0.0
 var caixa := {spot = 0, st = "fechada", t = 0.0, usos = 0, k = 0, tampa = 0.0}; var turb := {st = false, t = 0.0}
@@ -47,7 +47,7 @@ var mover := Vector2.ZERO; var olhar := Vector2.ZERO; var atirando := false; var
 func _ready() -> void:
 	DisplayServer.window_set_title("It's Probably Zombies")
 	N.prepara(); rede = REDE.new(self); randomize(); vp = SubViewport.new(); vp.size = Vector2i(467, 216); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0; add_child(vp)
-	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); placas = load("res://scripts/placas.gd").new(); des.add_child(placas); placas.monta(des); fis = Fisica.new()
+	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); maos = load("res://scripts/maos.gd").new(); des.add_child(maos); maos.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); placas = load("res://scripts/placas.gd").new(); des.add_child(placas); placas.monta(des); fis = Fisica.new()
 	tela3d = TextureRect.new(); tela3d.texture = vp.get_texture(); tela3d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tela3d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tela3d.stretch_mode = TextureRect.STRETCH_SCALE; tela3d.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/pixel.gdshader"); var cs := []
 	for c in D.t.CORES: var k := Color(c); cs.append(Vector3(k.r, k.g, k.b))
 	cs = []
@@ -131,7 +131,7 @@ func raio_zumbi(o: Vector3, d: Vector3, m: float, larg := 0.0, pula := []) -> Ar
 func atira() -> void:
 	var a := armas[ai]; var b: Dictionary = D.t.WT[a.tipo]; a.bala -= 0 if ev(12) else 1; a.n += 1; if a.n == 1: Con.marca("arsenal", a.tipo)
 	cool = 60.0 / b.rpm; rec = minf(1.6, rec + b.rec * 0.7); coice += b.rec * 0.016; yaw += randf_range(-1, 1) * b.rec * 0.0032; clar = minf(0.6, 0.2 + b.rec * 0.16); clar_c = cor_arma(a) if a.pap or a.el != "" else Color(1, 0.72, 0.32); fk = minf(1.4, fk + b.rec * 0.5); rr = randf_range(-1, 1) * minf(1, b.rec); treme = maxf(treme, b.rec * 0.09); fogo_t = 0.055; Som.tiro(a.tipo)
-	var cam := des.cam.global_transform; var o := cam.origin; var F := -cam.basis.z; var boca := (vm2 if D.t.DUAS.has(a.tipo) and a.n % 2 else vm) * Vector3(0, D.t.MUZ[a.tipo][1], D.t.MUZ[a.tipo][0]); var c := cor_arma(a); var mu: float = (1 + a.lvl * 0.6) * TURB[a.pap] * (1.2 if vant[3] else 1.0)
+	var cam := des.cam.global_transform; var o := cam.origin; var F := -cam.basis.z; var boca := (vm2 if duas(a.tipo) and a.n % 2 else vm) * Vector3(0, D.t.MUZ[a.tipo][1], D.t.MUZ[a.tipo][0]); var c := cor_arma(a); var mu: float = (1 + a.lvl * 0.6) * TURB[a.pap] * (1.2 if vant[3] else 1.0)
 	if a.lenda and a.tipo == "precisao" and grana >= 50: grana -= 50; mu *= 2
 	des.acende(boca, 7.5 + b.rec * 2, clar_c, 1.6 + b.rec)
 	if b.rec > 1.2: Input.vibrate_handheld(15); racha = maxf(racha, 0.35)
@@ -569,6 +569,7 @@ func aquece_passo() -> void:
 	desenha(0.0)
 	for i in malhas.size():
 		if i % n <= aquece: des.poe(malhas[i].get_basename(), Desenho.trs(Vector3((i % 16) - 8, 1, (i / 16) - 4), Vector3.ZERO, Vector3.ONE * 0.2), Color.WHITE)
+	for t in maos.TIPOS: maos.mostra(t, Transform3D(Basis.IDENTITY, Vector3(0, 120, 5)), 0.0, 0, 1.0, 0.3, Vector3.ONE, Vector3.ONE)
 	for t in ["anel", "estrela", "brilho", "sombra"]: des.figura(Vector3(0, 3, 5), 3.0, t, Color.WHITE, 0.5)
 	des.fecha(); hud.queue_redraw()
 	aquece += 1
@@ -742,13 +743,23 @@ func luva(x: Transform3D, p: Vector3, r: Vector3) -> void:
 	pe.call(CAIXA, Vector3.ZERO, Vector3(0.1, 0.085, 0.12), c); for i in 4: pe.call(CAIXA, Vector3(-0.055, 0.03 - i * 0.026, -0.045), Vector3(0.055, 0.024, 0.055), c)
 	pe.call(CAIXA, Vector3(0.045, 0.045, -0.03), Vector3(0.035, 0.035, 0.09), c); pe.call("cilindro", Vector3(0.005, -0.02, 0.13), Vector3(0.1, 0.16, 0.1), D.c("preto"), 1.57); pe.call("cilindro", Vector3(0.01, -0.03, 0.32), Vector3(0.125, 0.3, 0.125), Color(0.29, 0.227, 0.188), 1.57)
 func desenha_mao() -> void:
-	var a := armas[ai]; var b := sin(bob); var b2 := absf(cos(bob)); var mv := clampf(vel.length() / 5, 0, 1); var r := sin((1 - rel / relm) * PI) if rel > 0 else 0.0; var sw := swap / 0.35; var du: bool = D.t.DUAS.has(a.tipo); var L: float = D.t.MUZ[a.tipo][0]; var SC := 0.98 if du else 0.8; var y := -0.25 - b2 * 0.012 * mv - r * 0.2 - minf(sw, 3) * 0.35; var x := (0.34 if du else 0.31) + b * 0.012 * mv; var cam := des.cam.global_transform
+	var a := armas[ai]; var b := sin(bob); var b2 := absf(cos(bob)); var mv := clampf(vel.length() / 5, 0, 1); var r := sin((1 - rel / relm) * PI) if rel > 0 and not maos.tem(a.tipo) else 0.0; var sw := swap / 0.35; var du: bool = duas(a.tipo); var L: float = D.t.MUZ[a.tipo][0]; var SC := 0.98 if du else 0.8; var y := -0.25 - b2 * 0.012 * mv - r * 0.2 - minf(sw, 3) * 0.35; var x := (0.34 if du else 0.31) + b * 0.012 * mv; var cam := des.cam.global_transform
 	var lado := func(sg: float, rc: float) -> Transform3D: return cam * Desenho.trs(Vector3(sg * x - sway.x * 0.25, y + sway.y * 0.2, -0.52 + rc * 0.115), Vector3(0.1 + rc * 0.24 - r * 0.5 - sw * 0.8 + sway.y * 0.4, sg * 0.3 + sway.x * 0.6 + r * 0.25 * sg, sg * (r * 0.5 - 0.06) + rr * rc * 0.09 + b * 0.015 * mv), Vector3.ONE * SC)
+	if maos.tem(a.tipo):
+		var qr := 1.0 - rel / relm if rel > 0 else 0.0; var er := smoothstep(0.0, 1.0, clampf(minf(qr, 1.0 - qr) / 0.16, 0.0, 1.0)) # na recarga a arma sobe para o pente aparecer
+		vm = lado.call(1.0, rec * 0.45); vm.origin += cam.basis * Vector3(-0.02 - er * 0.09, 0.045 + er * 0.13, -0.05 - er * 0.13) # a animação já traz o coice e a recarga
+		var k: Vector3 = Vector3(des.pal.shC.r, des.pal.shC.g, des.pal.shC.b).lerp(Vector3(des.pal.sunC.r, des.pal.sunC.g, des.pal.sunC.b), 0.62); k = Vector3.ONE * 0.5 + k * 0.5 + Vector3(des.clarao.r, des.clarao.g, des.clarao.b) * 0.5
+		var tc := D.cor(D.t.PAPC[a.pap]) if a.pap else D.c("ouro") if a.lenda else Color.WHITE; var tv := Vector3.ONE.lerp(Vector3(tc.r, tc.g, tc.b) * 1.5, 0.7 if a.pap or a.lenda else 0.0)
+		maos.mostra(a.tipo, vm, get_process_delta_time(), a.n, 60.0 / D.t.WT[a.tipo].rpm, 1.0 - rel / relm if rel > 0 else -1.0, k, tv); clarao_cano(a, cam, L, false); return
 	var im := a.n % 2; vm = lado.call(1.0, rec * 0.25 if du and im else rec); desenha_arma(a, vm, des.mao); luva(vm, Vector3(0, -0.06, 0.02), Vector3(0.1, 0, 0))
 	if du: vm2 = lado.call(-1.0, rec if im else rec * 0.25); desenha_arma(a, vm2, des.mao); luva(vm2, Vector3(0, -0.06, 0.02), Vector3(0.1, 0, 0))
 	else: luva(vm, Vector3(-0.02, -0.05 - r * 0.22, L * 0.55), Vector3(0.15, 0, -0.35))
-	if fogo_t > 0: var p := (vm2 if du and im else vm) * Vector3(0, D.t.MUZ[a.tipo][1], L); var s: float = (0.28 + D.t.WT[a.tipo].rec * 0.09) * randf_range(0.85, 1.2); var F := -cam.basis.z; var io := a.el == "choque" or a.tipo == "plasma" or a.pap == 2; des.figura(p + F * 0.12, s * 1.5, "brilho", cor_arma(a), 0.6); des.quadro(p + F * 0.1, s * (1.0 if D.t.WT[a.tipo].rec > 1 else 0.8), "cano_ion" if io else "cano_g" if D.t.WT[a.tipo].rec > 1.5 else "cano", a.n % 3, Color(0.7, 1.2, 0.4) if a.el == "acido" else Color(1.1, 0.6, 1.2) if a.pap == 1 else Color.WHITE, 1, a.n * 1.9, 0.35)
+	clarao_cano(a, cam, L, du and im == 1)
+func duas(t: String) -> bool: return D.t.DUAS.has(t) and not maos.tem(t)
+func clarao_cano(a: Arma, cam: Transform3D, L: float, segunda: bool) -> void:
+	if fogo_t > 0: var p := (vm2 if segunda else vm) * Vector3(0, D.t.MUZ[a.tipo][1], L); var s: float = (0.28 + D.t.WT[a.tipo].rec * 0.09) * randf_range(0.85, 1.2); var F := -cam.basis.z; var io := a.el == "choque" or a.tipo == "plasma" or a.pap == 2; des.figura(p + F * 0.12, s * 1.5, "brilho", cor_arma(a), 0.6); des.quadro(p + F * 0.1, s * (1.0 if D.t.WT[a.tipo].rec > 1 else 0.8), "cano_ion" if io else "cano_g" if D.t.WT[a.tipo].rec > 1.5 else "cano", a.n % 3, Color(0.7, 1.2, 0.4) if a.el == "acido" else Color(1.1, 0.6, 1.2) if a.pap == 1 else Color.WHITE, 1, a.n * 1.9, 0.35)
 func desenha(dt: float) -> void:
+	maos.esconde()
 	var o := des.cam.global_position; var vis := vizinhas(zona); if zona < 3: vis += [0, 1, 2]
 	if zona < 2: vis.append(3)
 	if zona == 3: vis += [0, 1, 2]

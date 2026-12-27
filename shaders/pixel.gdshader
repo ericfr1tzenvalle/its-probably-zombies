@@ -1,6 +1,6 @@
 // Acabamento: ondas de choque, separação de cor, vinheta, e a imagem vira 33 cores com pontilhado.
 shader_type canvas_item;
-uniform vec3 pal[33];
+uniform vec3 pal[35];
 uniform vec2 tam = vec2(467.0, 216.0);
 uniform float dor = 0.0;
 uniform float racha = 0.0; // separa vermelho e azul em pancada forte
@@ -17,5 +17,5 @@ void fragment() {
 	float l = dot(c, vec3(0.3, 0.59, 0.11)), v = distance(UV, vec2(0.5)); c *= mix(0.55, 1.18, smoothstep(0.03, 0.42, l)); c *= 1.0 - vinheta * smoothstep(0.38, 0.78, v); c += b4(q) * (0.035 + 0.075 * smoothstep(0.02, 0.3, l));
 	c *= mix(vec3(1.0), vec3(0.52, 0.56, 0.8) * (1.0 - 0.8 * smoothstep(0.12, 0.6, v)), escuro);
 	c = mix(c, vec3(0.42, 0.06, 0.08), dor * smoothstep(0.35, 0.75, v));
-	float m = 9.0; vec3 r = c; for (int i = 0; i < 33; i++) { vec3 d = pal[i] - c; float k = dot(d, vec3(0.3, 0.59, 0.11)), e = dot(d * d, vec3(0.9, 1.5, 0.7)) + 0.35 * k * k; if (e < m) { m = e; r = pal[i]; } } COLOR = vec4(r, 1.0);
+	float m = 9.0; vec3 r = c; for (int i = 0; i < 35; i++) { vec3 d = pal[i] - c; float k = dot(d, vec3(0.3, 0.59, 0.11)), e = dot(d * d, vec3(0.9, 1.5, 0.7)) + 0.35 * k * k; if (e < m) { m = e; r = pal[i]; } } COLOR = vec4(r, 1.0);
 }
