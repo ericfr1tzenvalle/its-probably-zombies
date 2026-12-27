@@ -131,7 +131,11 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if pad != "" or e.keycode in [KEY_W, KEY_A, KEY_S, KEY_D]: pad = ""; teclado = true
 		if e.keycode == KEY_ENTER and jogo.estado in ["menu", "fim"] and aba == "": _no_menu("jogar" if jogo.estado == "menu" else "denovo")
-		if aba == "junto" and jogo.rede.fase == "digita":
+		if jogo.estado == "menu" and aba == "" and e.keycode == KEY_J: _no_menu("junto")
+		elif aba == "junto" and jogo.rede.fase == "menu" and e.keycode == KEY_C: _no_menu("criar")
+		elif aba == "junto" and jogo.rede.fase == "menu" and e.keycode == KEY_E: _no_menu("entrar")
+		elif aba == "junto" and jogo.rede.fase == "ligado" and jogo.rede.anfitriao and e.keycode == KEY_ENTER: _no_menu("comecar")
+		elif aba == "junto" and jogo.rede.fase == "digita":
 			if e.unicode >= 48 and e.unicode <= 57: jogo.rede.digita(e.unicode - 48)
 			elif e.keycode == KEY_BACKSPACE: jogo.rede.digita(-1)
 			elif e.keycode == KEY_ENTER: jogo.rede.conecta()

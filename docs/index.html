@@ -56,7 +56,7 @@ window.ipz = (() => {
 </script>
 <script>
 // O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
-const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 24573224 };
+const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 24573384 };
 function conta(nome, r) {
   if (!r.ok) throw Error(nome + ' não abriu (' + r.status + ')');
   return r.body.pipeThrough(new TransformStream({ transform(c, k) { lidos[nome] = (lidos[nome] || 0) + c.length; const q = Object.values(lidos).reduce((a, b) => a + b, 0) / (total['motor.bin'] + total['jogo.bin']); barra.style.width = Math.min(100, q * 100) + '%'; if (q > .995) diz.textContent = 'Montando o mapa'; k.enqueue(c); } }));
