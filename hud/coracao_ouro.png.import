@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drehvvdc4gebk"
-path="res://.godot/imported/mao_granada_13_granada_de_mao_texture.png-e93c0b506c6216a8ab26206adc28d64b.ctex"
+uid="uid://s5nyfy8pd6r5"
+path="res://.godot/imported/coracao_ouro.png-55cb2b08b806d3d98cda5c09c869ba0e.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "0a9e8bafd6eda96af242cef8c063e4ae"
 }
 
 [deps]
 
-source_file="res://maos3d/mao_granada_13_granada_de_mao_texture.png"
-dest_files=["res://.godot/imported/mao_granada_13_granada_de_mao_texture.png-e93c0b506c6216a8ab26206adc28d64b.ctex"]
+source_file="res://hud/coracao_ouro.png"
+dest_files=["res://.godot/imported/coracao_ouro.png-55cb2b08b806d3d98cda5c09c869ba0e.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bf8m8ntyitisf"
-path="res://.godot/imported/revolver_02_revolver_texture.png-364243938e66a7a2ffc52a68fe4cb6d5.ctex"
+uid="uid://iht1huqgkxjj"
+path="res://.godot/imported/vida_on.png-f7a868d10b777f89e9345cb4d71f3543.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "e04ea51fc054f30e27c1f49d360cc4e9"
 }
 
 [deps]
 
-source_file="res://maos3d/revolver_02_revolver_texture.png"
-dest_files=["res://.godot/imported/revolver_02_revolver_texture.png-364243938e66a7a2ffc52a68fe4cb6d5.ctex"]
+source_file="res://arte/vida_on.png"
+dest_files=["res://.godot/imported/vida_on.png-f7a868d10b777f89e9345cb4d71f3543.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

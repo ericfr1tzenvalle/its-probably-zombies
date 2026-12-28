@@ -1,8 +1,11 @@
 extends Node
 ## Tabelas do jogo (armas, inimigos, portas, colisão, navegação), lidas de dados/dados.json.
+const CASSINO := preload("res://scripts/cassino.gd")
+const GERADOR := preload("res://scripts/gerador.gd")
 const E := 1.15 # quanto o mundo é mais largo que o desenho original (só na horizontal)
 var t: Dictionary
-var col: Array[PackedFloat32Array] = [] # x0 x1 y0 y1 z0 z1
+var col: Array[PackedFloat32Array] = []
+var vida := Vector2(-6.5 * E, 23.2) # máquina de Vida extra, no Pátio # x0 x1 y0 y1 z0 z1
 var camada := {}
 var nav_h: PackedFloat32Array
 var NX := 0
@@ -13,8 +16,11 @@ func _ready() -> void:
 	t = JSON.parse_string(FileAccess.get_file_as_string("res://dados/dados.json"))
 	_alarga()
 	for c in t.COL: col.append(PackedFloat32Array(c))
+	col.append(PackedFloat32Array([vida.x - 0.6, vida.x + 0.6, 0, 2.2, vida.y - 0.45, vida.y + 0.45]))
 	for i in t.texturas.size(): camada[t.texturas[i]] = i
 	nav_h = PackedFloat32Array(t.NAV.h); NX = int(t.NAV.NX); NZ = int(t.NAV.NZ); OX = t.NAV.N0X; OZ = t.NAV.N0Z
+	CASSINO.solidos(self)
+	GERADOR.solidos(self)
 func _esc(a: Array, idx: Array) -> void: for i in idx: a[i] *= E
 func _alarga() -> void:
 	for c in t.COL: _esc(c, [0, 1, 4, 5])

@@ -30,7 +30,7 @@ var conq := [] # fila de conquistas para mostrar
 var conq_t := 0.0
 var sens := 3
 var fov := 2
-var nitida := false # arma sem o filtro pesado; o padrão é o meio-termo
+var visual_arma := 0 # 0 meio-termo (padrão), 1 nítida, 2 filtro forte
 const FOVS := [56.0, 60.0, 64.0, 68.0, 72.0, 76.0, 80.0, 84.0] # vertical, em graus
 const VEL := [0.45, 0.65, 0.8, 1.0, 1.2, 1.35, 1.5, 1.75]
 var pad := "" # "" toque ou teclado; "x" controle Xbox; "p" controle PlayStation
@@ -49,7 +49,7 @@ var dica := false
 func _ready() -> void:
 	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = 4.0; Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_NEAREST
-	for n in ["barra", "vida_cheia", "vida_baixa", "vida_fundo", "coracao", "moeda", "vantagem0", "vantagem1", "vantagem2", "vantagem3", "b_atirar", "b_pular", "b_trocar", "b_granada", "b_dash", "b_pausa", "caveira", "bala", "bala_vazia", "direcional", "direcional_dedo"]: img[n] = load("res://hud/%s.png" % n)
+	for n in ["barra", "vida_cheia", "vida_baixa", "vida_fundo", "coracao", "coracao_ouro", "coracao_gasto", "moeda", "vantagem0", "vantagem1", "vantagem2", "vantagem3", "b_atirar", "b_pular", "b_trocar", "b_granada", "b_dash", "b_pausa", "caveira", "bala", "bala_vazia", "direcional", "direcional_dedo"]: img[n] = load("res://hud/%s.png" % n)
 	for n in 4: for e in ["on", "off"]: img["icone%d_%s" % [n, e]] = load("res://arte/icone%d_%s.png" % [n, e])
 	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
 	Input.joy_connection_changed.connect(_ligou)
@@ -63,12 +63,12 @@ func carrega() -> void:
 	if f.load("user://opcoes.cfg") != OK: return
 	var j = jogo
 	j.auto = f.get_value("o", "auto", j.auto); j.ajuda = f.get_value("o", "ajuda", j.ajuda); j.numeros_on = f.get_value("o", "num", j.numeros_on); j.tremor_on = f.get_value("o", "tremor", true)
-	sens = f.get_value("o", "sens", sens); fov = clampi(f.get_value("o", "fov", fov), 0, 7); nitida = f.get_value("o", "nitida", false); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8)
+	sens = f.get_value("o", "sens", sens); fov = clampi(f.get_value("o", "fov", fov), 0, 7); visual_arma = f.get_value("o", "arma", 1 if f.get_value("o", "nitida", false) else 0); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8)
 	var n: int = f.get_value("o", "efeitos", -1)
 	if n >= 0: j.amb.auto = false; j.amb.nivel = n
 func salva() -> void:
 	var f := ConfigFile.new(); var j = jogo
-	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["sens", sens], ["fov", fov], ["nitida", nitida], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
+	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["sens", sens], ["fov", fov], ["arma", visual_arma], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
 	f.save("user://opcoes.cfg")
 func _no_menu(n: String) -> void:
 	var j = jogo
@@ -108,7 +108,7 @@ func _no_menu(n: String) -> void:
 		"ajuda": j.ajuda = i; salva()
 		"sens": sens = i; salva()
 		"fov": fov = i; salva()
-		"arma": nitida = i == 1; salva()
+		"arma": visual_arma = i; salva()
 		"vfx": Som.vol_fx = 0 if i == 0 and Som.vol_fx == 1 else i + 1; Som.atualiza(j.zona); Som.toca("moeda", 0.8); salva()
 		"vmus": Som.vol_mus = 0 if i == 0 and Som.vol_mus == 1 else i + 1; salva()
 		"efeitos": j.amb.auto = false; j.amb.nivel = i; j.refaz_ambiente(); salva()
@@ -213,6 +213,10 @@ func _sobe(i: int) -> void:
 	var d: Dictionary = dedos.get(i, {}); dedos.erase(i); if d.get("k") == "anda": pau_on = false; jogo.mover = Vector2.ZERO
 	if d.has("f"): jogo.atirando = false
 func _bt(n: String, p: Vector2) -> bool: return bot.has(n) and bot[n].has_point(p)
+func _voltas(c: Control, j, bx: float) -> void: # quantas vezes ainda dá para levantar
+	var total: int = 2 + j.volta_extra; var w := total * 26 + 8; var q := Rect2(bx - w - 6, A - 33, w, 32)
+	c.draw_rect(q, Color("#17121d"))
+	for i in total: _px(c, "coracao_gasto" if i >= j.voltas() else "coracao_ouro" if j.volta_extra and i == j.voltas() - 1 else "coracao", Vector2(q.position.x + 6 + i * 26, q.position.y + 5))
 func _px(c: Control, n: String, p: Vector2, a := 1.0) -> void: c.draw_texture_rect(img[n], Rect2(p, img[n].get_size() * 2), false, Color(1, 1, 1, a))
 func _tx(c: Control, s: String, p: Vector2, t: int, cor := CREME, al := 0) -> float: # al: 0 esquerda, 1 centro, 2 direita; p.y é o topo
 	var w := fonte.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, t).x; var q := Vector2(roundf(p.x - w * al * 0.5), p.y + t * 0.75)
@@ -257,7 +261,10 @@ func _pinta(c: Control) -> void:
 	if j.chefe: _px(c, "caveira", Vector2(L / 2 - 134, 62)); c.draw_rect(Rect2(L / 2 - 112, 64, 236, 18), TINTA); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 10), Color("#e0442e")); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 2), Color("#ff8a6a"))
 	bot.pausa = Rect2(L - 46, 2, 44, 44); _px(c, "b_pausa", Vector2(L - 35, 13))
 	# barra de vida e munição
-	var bx := roundf(L / 2 - 150); _px(c, "barra", Vector2(bx, A - 40)); _px(c, "vida_fundo", Vector2(bx + 8, A - 30)); var f: float = clampf(j.hp / j.hpm, 0, 1); var t: Texture2D = img.vida_baixa if f < 0.35 else img.vida_cheia; var n := ceili(f * 56); c.draw_texture_rect_region(t, Rect2(bx + 24, A - 26, n * 2, 18), Rect2(0, 0, n, 9)); _px(c, "coracao", Vector2(bx + 8, A - 28))
+	var bx := roundf(L / 2 - 150); _px(c, "barra", Vector2(bx, A - 40)); _px(c, "vida_fundo", Vector2(bx + 8, A - 30)); var f: float = clampf(j.hp / j.hpm, 0, 1); var t: Texture2D = img.vida_baixa if f < 0.35 else img.vida_cheia; var n := ceili(f * 56); c.draw_texture_rect_region(t, Rect2(bx + 24, A - 26, n * 2, 18), Rect2(0, 0, n, 9))
+	if j.apostado > 0: var preso: float = roundf(clampf(j.apostado / j.hpm, 0, 1) * 112); c.draw_rect(Rect2(bx + 136 - preso, A - 26, preso, 18), Color("#5c0f1c"))
+	_px(c, "coracao", Vector2(bx + 8, A - 28))
+	_voltas(c, j, bx)
 	_tx(c, str(a.bala), Vector2(bx + 197, A - 33), 32, Color("#ff6a4a") if a.bala < a.pente * 0.25 else CREME, 2); _tx(c, str(a.res), Vector2(bx + 226, A - 22), 17, Color("#b9a9bd"), 2); var nb := mini(a.pente, 8); for i in nb: _px(c, "bala" if i < ceili(float(a.bala) / a.pente * nb) else "bala_vazia", Vector2(bx + 231 + i * 8, A - 23)); bot.recarrega = Rect2(bx + 150, A - 46, 150, 46)
 	if j.nome_t > 0:
 		var fx := bx - 12
@@ -301,7 +308,7 @@ func _pinta(c: Control) -> void:
 		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false); _tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
 	if j.rede.ativo: _parceiro(c)
 	if j.caido > 0 and j.rede.ativo and j.rede.fora: _tx(c, "Você volta na próxima onda", Vector2(L / 2, A / 2 - 35), 26, CREME, 1)
-	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar", Vector2(L / 2, A / 2 - 45), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, A / 2 - 17), 48, VERDE, 1)
+	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar" if j.voltas() > 0 else "Sem voltas: espere o parceiro" if j.rede.ativo else "Sem voltas", Vector2(L / 2, A / 2 - 45), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, A / 2 - 17), 48, VERDE, 1)
 
 func _parceiro(c: Control) -> void: # vida no canto e nome em cima dele (ou na borda da tela)
 	var j = jogo; var r = j.rede; var y := 92.0
@@ -422,7 +429,7 @@ func _chamar(c: Control) -> void: # botão pequeno, com área de toque maior que
 	c.draw_string(fonte, Vector2(r.position.x + (r.size.x - _larg("Chamar onda", 16)) / 2, r.position.y + 19), "Chamar onda", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TINTA)
 	if pad != "" or teclado: _icone(c, pad + "_x" if pad != "" else "k_e", r.position - Vector2(4, 2))
 func _tarefa(c: Control, j) -> void: # ligar a energia: tarefa com caixinhas
-	var lista := [["Pegar a bateria" if j.bateria else "Pegar a bateria no " + ("Ferro-velho" if j.bat_p.x > 14 else "Salão"), j.bateria > 0], ["Ligar o quadro no Salão", false]]
+	var lista := [["Pegar a bateria" if j.bateria else "Pegar a bateria no " + ("Ferro-velho" if j.bat_p.x > 14 else "Salão"), j.bateria > 0], ["Ligar o gerador no Ferro-velho", false]]
 	c.draw_rect(Rect2(10, 68, maxf(_larg(lista[0][0], 15), _larg(lista[1][0], 15)) + 36, 46), Color(TINTA, 0.8))
 	for i in 2:
 		var y := 73 + i * 20; var feito: bool = lista[i][1]

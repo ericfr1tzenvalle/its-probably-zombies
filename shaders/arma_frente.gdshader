@@ -1,4 +1,4 @@
-// Camada da arma: meio-termo (pixel do cenário + um pouco da paleta) ou nítida.
+// Camada da arma: meio-termo (pixel do cenário + um pouco da paleta), nítida ou filtro forte (só a paleta).
 shader_type canvas_item;
 uniform sampler2D cores : filter_nearest, repeat_disable;
 uniform float mistura = 0.45; // 0 = nítida
@@ -17,7 +17,7 @@ void fragment() {
 		vec3 d = c2 + b4(q) * (0.035 + 0.075 * smoothstep(0.02, 0.3, l));
 		ivec3 i3 = ivec3(clamp(d, 0.0, 1.0) * 63.0 + 0.5);
 		vec3 pal = texelFetch(cores, ivec2((i3.b & 7) * 64 + i3.r, (i3.b >> 3) * 64 + i3.g), 0).rgb;
-		c = mix(mix(c, clamp(c2, 0.0, 1.0), 0.5), pal, mistura);
+		c = mistura > 0.9 ? pal : mix(mix(c, clamp(c2, 0.0, 1.0), 0.5), pal, mistura);
 	} else {
 		vec4 t = texelFetch(TEXTURE, ivec2(UV * vec2(s)), 0);
 		if (!vale(t)) discard;

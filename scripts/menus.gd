@@ -167,7 +167,7 @@ func _grupo(x: float, tit: String, linhas: Array) -> void:
 
 func _opcoes(j) -> void:
 	_grupo(36, "Controle", [["dedo", "Tiro automático", "chave", "auto", j.auto], ["mira", "Ajuda de mira", "passos", "ajuda", j.ajuda, ["Sem", "Leve", "Forte"]], ["vel", "Velocidade da mira", "blocos", "sens", h.sens + 1], ["num", "Números de dano", "chave", "num", j.numeros_on], ["tela", "Tela cheia", "botao", "cheia", "Já está" if h.ja_cheia else "Ativar" if h.tela_cheia_ok else "Como fazer"]])
-	_grupo(430, "Som e imagem", [["som", "Efeitos sonoros", "blocos", "vfx", Som.vol_fx], ["nota", "Música", "blocos", "vmus", Som.vol_mus], ["fx", "Efeitos visuais", "passos", "efeitos", j.amb.nivel, ["Leve", "Médio", "Todos"]], ["raio", "Tremer a tela", "chave", "tremor", j.tremor_on], ["olho", "Campo de visão (FOV)", "blocos", "fov", h.fov + 1], ["mira", "Visual da arma", "passos", "arma", 1 if h.nitida else 0, ["Padrão", "Nítida"]]])
+	_grupo(430, "Som e imagem", [["som", "Efeitos sonoros", "blocos", "vfx", Som.vol_fx], ["nota", "Música", "blocos", "vmus", Som.vol_mus], ["fx", "Efeitos visuais", "passos", "efeitos", j.amb.nivel, ["Leve", "Médio", "Todos"]], ["raio", "Tremer a tela", "chave", "tremor", j.tremor_on], ["olho", "Campo de visão (FOV)", "blocos", "fov", h.fov + 1], ["mira", "Visual da arma", "passos", "arma", h.visual_arma, ["Padrão", "Nítida", "Forte"]]])
 
 func _conquistas(depois: float) -> void:
 	var L: Array = Con.L; var total := int(ceil(L.size() / 2.0)); var ini := clampi(h.rolagem, 0, total - LINHAS); h.rolagem = ini

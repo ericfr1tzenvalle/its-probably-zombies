@@ -1,8 +1,8 @@
 extends Node3D
 ## Mãos e armas em 3D animadas, vistas pelo jogador. Cada .glb traz "maos", "mangas", "arma" e "peca" separadas e as animações parada, tiro e recarga.
-const TIPOS := ["pistola", "revolver", "smg", "fuzil", "precisao", "escopeta", "tambor", "lanca", "plasma", "besta", "chamas", "granada"]
+const TIPOS := ["pistola", "revolver", "smg", "fuzil", "precisao", "escopeta", "tambor", "lanca", "plasma", "besta", "chamas", "granada", "mao_granada", "mao_refri"]
 ## Recarga ainda sem animação boa: o jogo só abaixa a arma (tirar da lista quando o modelo refeito chegar).
-const SEM_RECARGA := ["revolver", "lanca"]
+const SEM_RECARGA := []
 var _pele: Texture2D # a pintura das mãos é a mesma em todas
 var _m := {} # tipo -> {no, anim, mats da arma, mats da pele}
 var _t := 0.0
@@ -34,6 +34,13 @@ func usa(nome: String, x: Transform3D, quanto: float, luz: Vector3) -> void: # g
 	if p.current_animation != "usar": p.play("usar"); p.pause()
 	p.seek(clampf(quanto, 0.0, 0.999) * p.get_animation("usar").length, true); _tiro = 9.0
 	for m in e.arma + e.pele: m.set_shader_parameter("luz", luz)
+
+const ELEM := {"fogo": 1, "choque": 2, "acido": 3, "pap": 4, "fogo_pap": 6, "choque_pap": 7, "acido_pap": 8}
+func elemento(tipo: String, el: String) -> void: # veios do elemento correndo por cima da skin
+	var cx := AABB(); var prim := true
+	for mi: MeshInstance3D in _m[tipo].no.find_children("*", "MeshInstance3D", true, false):
+		if mi.material_override in _m[tipo].arma: cx = mi.mesh.get_aabb() if prim else cx.merge(mi.mesh.get_aabb()); prim = false
+	for m in _m[tipo].arma: m.set_shader_parameter("elem", ELEM.get(el, 0)); m.set_shader_parameter("tempo", _t); m.set_shader_parameter("esc", 1.0 / maxf(0.001, cx.get_longest_axis_size()))
 
 func tem(tipo: String) -> bool: return _m.has(tipo)
 func recarrega_na_mao(tipo: String) -> bool: return _m.has(tipo) and not tipo in SEM_RECARGA

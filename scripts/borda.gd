@@ -107,6 +107,7 @@ func _alvos() -> Array: # [ponto para medir distância e visão, [peças]]
 	l.append([Vector3(32.6 * E, 1.4, 1.6 * E), [_caixa(Vector3(38.2, 0.9, 1.8), Vector3(1.3, 1.8, 2.3)), _caixa(pl.dado.position, Vector3.ONE * 0.65)]])
 	for i in 4:
 		if not j.vant[i]: var s: Sprite3D = pl.maquina[i]; l.append([s.position + s.basis.z * 0.3, [s]])
+	if not j.volta_extra: l.append([pl.maq_vida.position + pl.maq_vida.basis.z * 0.3, [pl.maq_vida]])
 	var q := Vector3(t.PAPX[0], 0, t.PAPX[1])
 	l.append([q + Vector3(0, 1.5, 1.4), [_caixa(q + Vector3(0, 1.2, -0.5), Vector3(2.5, 2.4, 2.0)), _caixa(q + Vector3(0, 3.2, -0.3), Vector3(3.0, 0.7, 0.6))]])
 	q = Vector3(t.TELE[0], 0, t.TELE[1]); l.append([q + Vector3(0, 1.5, 0), [_cano(q, 1.5, 3.0)]])
@@ -114,7 +115,7 @@ func _alvos() -> Array: # [ponto para medir distância e visão, [peças]]
 	q = Vector3(t.RADIO[0], 0, t.RADIO[1]); l.append([q + Vector3(0, 1.4, 0.2), [_caixa(q + Vector3(0, 1.2, 0.7), Vector3(1.5, 2.4, 0.8))]])
 	q = Vector3(t.ALTAR[0], 0, t.ALTAR[1]); l.append([q + Vector3(0, 1.4, 0.4), [_caixa(q + Vector3(0, 0.8, 1.5), Vector3(3.0, 0.8, 2.0)), _caixa(q + Vector3(0, 1.6, 1.4), Vector3.ONE * 0.7)]])
 	if not j.energia:
-		q = Vector3(12.4 * E, 0, -19.2 * E); l.append([q + Vector3(0, 1.2, 0), [_caixa(q + Vector3(0.9, 1.1, -0.5), Vector3(0.8, 2.3, 1.4)), _caixa(q + Vector3(0.1, 0.5, 1.3), Vector3(1.5, 0.9, 1.5))]])
+		q = Vector3(32.4 * E, 0, 4.75 * E); l.append([q + Vector3(0, 1.2, 0), [_caixa(q + Vector3(0.9, 1.1, -0.5), Vector3(0.8, 2.3, 1.4)), _caixa(q + Vector3(0.1, 0.5, 1.3), Vector3(1.5, 0.9, 1.5))]])
 	if j.bateria == 0: q = Vector3(j.bat_p.x, 0.55, j.bat_p.y); l.append([q, [_caixa(q, Vector3.ONE * 0.7)]])
 	for d in j.portas:
 		if not d.open:

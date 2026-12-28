@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dylqg058nu80"
-path="res://.godot/imported/mao_refri_14_refrigerante_texture.png-a848b0437e8d5a4f538f21231abce511.ctex"
+uid="uid://boyaoj1ptahf2"
+path="res://.godot/imported/coracao_gasto.png-7636ba919e16b8dafddf22899360589c.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "94cb330b65b8746dd431bc5b814ea02c"
 }
 
 [deps]
 
-source_file="res://maos3d/mao_refri_14_refrigerante_texture.png"
-dest_files=["res://.godot/imported/mao_refri_14_refrigerante_texture.png-a848b0437e8d5a4f538f21231abce511.ctex"]
+source_file="res://hud/coracao_gasto.png"
+dest_files=["res://.godot/imported/coracao_gasto.png-7636ba919e16b8dafddf22899360589c.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -18,6 +18,6 @@ func _process(_dt: float) -> void:
 	size = j.mostrador.size
 	cam.global_transform = c.global_transform; cam.fov = c.fov; cam.near = c.near; cam.far = c.far; cam.keep_aspect = c.keep_aspect
 	var m := material as ShaderMaterial; var f := j.tela3d.material as ShaderMaterial
-	m.set_shader_parameter("mistura", 0.0 if j.hud.nitida else 0.45)
+	m.set_shader_parameter("mistura", [0.45, 0.0, 1.0][clampi(j.hud.visual_arma, 0, 2)])
 	for n in ["dor", "escuro"]:
 		var q = f.get_shader_parameter(n); m.set_shader_parameter(n, 0.0 if q == null else q)

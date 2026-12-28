@@ -6,6 +6,8 @@ const LOTES := ["Centro", "Mata", "Cripta", "Usina", "Laboratorio", "Base"]
 var _apagado := {}
 func _ready() -> void:
 	var m: ShaderMaterial = load("res://assets/mundo.tres"); m.set_shader_parameter("tex", load("res://assets/texturas.res").camadas()); m.set_shader_parameter("zum", load("res://assets/zumbis.res").camadas())
+	if not Engine.is_editor_hint(): var c = D.CASSINO.new(); c.D = D; c.monta(self)
+	if not Engine.is_editor_hint(): var g = D.GERADOR.new(); g.D = D; g.monta(self)
 func energia(ligada: bool) -> void:
 	for g in get_children():
 		for i in g.get_children():
