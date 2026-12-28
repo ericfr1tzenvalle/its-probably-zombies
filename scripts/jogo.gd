@@ -162,7 +162,11 @@ func atira() -> void:
 				for q: Zumbi in Z:
 					if not q.morto and q != h[0] and q.p.distance_to(p) < 7: var qp := q.p + Vector3.UP; fx.append({k = "b", a = p, b = qp, c = D.c("ouro"), w = 0.03, t = 0.0, l = 0.07}); fere(q, a.dano * mu * 0.7, false, a.el, qp); break
 			if a.lenda and a.tipo == "fuzil" and a.n % 5 == 0: explode(p, 2.4, a.dano * mu * 2, 0, a.el)
-		var pf := o + d * fim; if i < 6: var tl := boca.distance_to(pf); fx.append({k = "t", a = boca, b = pf, el = a.el, pap = a.pap, seg = 11 if b.pel > 1 else 29, t = 0.0, v = clampf(tl / 110.0, 0.07, 0.15), l = clampf(tl / 110.0, 0.07, 0.15) + 0.21})
+		var pf := o + d * fim
+		if i < 6:
+			var tl := boca.distance_to(pf)
+			if a.el == "" and a.pap == 0: fx.append({k = "t0", a = boca, b = pf, c = c, n = a.pap, w = (0.05 if b.rec > 1.5 else 0.034) * (1.0 + a.pap * 0.35) * (0.6 if b.pel > 1 else 1.0), v = clampf(tl / 190.0, 0.035, 0.16), t = 0.0, l = clampf(tl / 190.0, 0.035, 0.16) + (0.1 + a.pap * 0.09)}) # arma normal: risco reto
+			else: fx.append({k = "t", a = boca, b = pf, el = a.el, pap = a.pap, seg = 11 if b.pel > 1 else 29, t = 0.0, v = clampf(tl / 110.0, 0.07, 0.15), l = clampf(tl / 110.0, 0.07, 0.15) + 0.21})
 		if feitos.is_empty() and w[1] != null and w[0] < 80:
 			if i < 6: marca(pf, w[1], randf_range(0.07, 0.12), D.c("preto"), 9)
 			anim("p_brilho", pf + w[1] * 0.06, minf(0.42, 0.06 + w[0] * 0.07), 0.13, c, 0.8, 0, randf() * TAU);
@@ -918,5 +922,17 @@ func desenha(dt: float) -> void:
 						var tm: float = o.distance_to(m) * 0.018 * (1.0 - q2)
 						des.poe(CAIXA, Desenho.trs(m, Vector3(i + q2 * 4, i * 2, 0), Vector3(tm, tm * (2.5 if el == "gelo" else 1.0), tm)), c.lerp(Color.WHITE, 0.25), 1, 0, -1, 0, -1)
 					des.figura(f.b - d * 0.2, o.distance_to(f.b) * 0.16 * (1.0 - q2), "brilho", c, 0.8); des.acende(f.b - d * 0.3, 4.0, c, 1.0 - q2)
+			"t0": # arma sem elemento e sem turbinar: risco reto com cauda
+				var d: Vector3 = f.b - f.a; var l := maxf(d.length(), 0.01); d /= l; var fr := minf(1, f.t / f.v); var ca: float = l * fr; var cau := maxf(0, ca - 5.0 - f.n * 2.0); var g := Vector3(-asin(d.y), atan2(d.x, d.z), 0); var some := 1 - q
+				var larg: float = (0.0085 + f.n * 0.0035) * (0.75 if f.w < 0.03 else 1.0) # em pontos da tela, para não sumir de longe
+				if fr < 1:
+					for i in 4: var z0 := lerpf(cau, ca, i / 4.0); var z1 := lerpf(cau, ca, (i + 1) / 4.0); var m := f.a + d * (z0 + z1) / 2 as Vector3; var k := maxf(0.012, o.distance_to(m) * larg * (0.5 + i * 0.22)); des.poe(CAIXA, Desenho.trs(m, g, Vector3(k, k, z1 - z0 + 0.02)), f.c.lerp(Color.WHITE, i * 0.25), 1, 0, -1, 0, -1)
+					var ph: Vector3 = f.a + d * ca; des.figura(ph, o.distance_to(ph) * larg * 7, "brilho", f.c, 0.9)
+					if f.n: des.acende(ph, 4.0 + f.n, f.c, 0.9)
+				if f.n > 0 or q < 0.45:
+					for i in 5: var z0 := lerpf(0.5, ca, i / 5.0); var z1 := lerpf(0.5, ca, (i + 1) / 5.0); var m := f.a + d * (z0 + z1) / 2 as Vector3; var k := o.distance_to(m) * larg * 0.55 * some; des.poe(CAIXA, Desenho.trs(m, g, Vector3(k, k, maxf(0.02, z1 - z0 + 0.02))), f.c, 1, 0, -1, 0, -1)
+				if f.n > 0:
+					for i in 4 + f.n * 2: var z := 3.0 + fmod(i * 0.618, 1.0) * maxf(0, ca - 3.0); var m := f.a + d * z as Vector3; if z < ca: des.quadro(m + Vector3(sin(i * 5.1), cos(i * 3.7), sin(i * 2.3)) * 0.1 * (1 + q * 3), o.distance_to(m) * (0.03 + 0.008 * f.n), "p_brilho", int(q * 7), f.c, some, i, 0.5)
+				if f.n == 3 and ca > 3: des.raio(f.a + d * 1.5, f.a + d * ca, f.c, 0.03 * some, 9, 0.25)
 			"b": var d: Vector3 = f.b - f.a; var l := maxf(d.length(), 0.01); des.poe(CAIXA, Desenho.trs((f.a + f.b) / 2, Vector3(-asin(d.y / l), atan2(d.x, d.z), 0), Vector3(f.w * (1 - q), f.w * (1 - q), l)), f.c.lerp(Color.WHITE, 0.35), 1, 0, -1, 0, -1)
 	if estado != "fim": desenha_mao()

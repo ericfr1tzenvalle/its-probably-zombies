@@ -119,8 +119,8 @@ window.ipz = (() => {
 <script>
 // O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
 try { navigator.storage?.persist?.(); } catch (e) {} // pede ao navegador para não limpar o progresso
-const VERSAO = '4421a5c957';
-const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 31307480 };
+const VERSAO = '8dbeb4d0ae';
+const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 31308888 };
 // A barra é dividida pelo que acontece de verdade: baixar (até 50%), ligar o motor, e o jogo preparando cada parte (65% a 100%).
 let quanto = 0, pinta = 0; // no máximo uma pintura por quadro, senão a barra trava o PC enquanto baixa
 function mostra(q) { quanto = Math.min(1, q); if (!pinta) pinta = requestAnimationFrame(() => { pinta = 0; barra.style.width = quanto * 100 + '%'; document.getElementById('palco').style.setProperty('--q', quanto); }); }
