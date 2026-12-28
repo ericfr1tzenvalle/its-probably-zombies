@@ -53,7 +53,7 @@ func _ready() -> void:
 	for n in 4: for e in ["on", "off"]: img["icone%d_%s" % [n, e]] = load("res://arte/icone%d_%s.png" % [n, e])
 	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
 	Input.joy_connection_changed.connect(_ligou)
-	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d)); app = not OS.has_feature("web"); pc = not DisplayServer.is_touchscreen_available() or OS.has_feature("windows"); if not app: pc = pc or bool(JavaScriptBridge.eval("matchMedia('(pointer: fine)').matches", true))
+	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d)); app = not OS.has_feature("web"); cortina = load("res://scripts/cortina.gd").new(); add_child(cortina); pc = not DisplayServer.is_touchscreen_available() or OS.has_feature("windows"); if not app: pc = pc or bool(JavaScriptBridge.eval("matchMedia('(pointer: fine)').matches", true))
 	teclado = pc
 	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled); ja_cheia = bool(JavaScriptBridge.eval("navigator.standalone === true", true)); dica = not ja_cheia and not FileAccess.file_exists("user://dica.cfg") and bool(JavaScriptBridge.eval("/iPhone|iPod/.test(navigator.userAgent)", true)); if dica: FileAccess.open("user://dica.cfg", FileAccess.WRITE).store_string("visto") # só na primeira vez, mesmo que feche sem tocar em Entendi
 	if not app and bool(JavaScriptBridge.eval("!!window.semPlaca", true)): sem_placa = true; jogo.amb.nivel = 0; jogo.amb.resol = 0
@@ -62,15 +62,26 @@ func carrega() -> void:
 	var f := ConfigFile.new()
 	if f.load("user://opcoes.cfg") != OK: return
 	var j = jogo
-	j.auto = f.get_value("o", "auto", j.auto); j.ajuda = f.get_value("o", "ajuda", j.ajuda); j.numeros_on = f.get_value("o", "num", j.numeros_on); j.tremor_on = f.get_value("o", "tremor", true)
+	j.auto = f.get_value("o", "auto", j.auto); j.ajuda = f.get_value("o", "ajuda", j.ajuda); j.numeros_on = f.get_value("o", "num", j.numeros_on); j.tremor_on = f.get_value("o", "tremor", true); j.luzes_on = f.get_value("o", "luzes", true)
 	sens = f.get_value("o", "sens", sens); fov = clampi(f.get_value("o", "fov", fov), 0, 7); visual_arma = f.get_value("o", "arma", 1 if f.get_value("o", "nitida", false) else 0); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8)
 	var n: int = f.get_value("o", "efeitos", -1)
 	if n >= 0: j.amb.auto = false; j.amb.nivel = n
 func salva() -> void:
 	var f := ConfigFile.new(); var j = jogo
-	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["sens", sens], ["fov", fov], ["arma", visual_arma], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
+	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["luzes", j.luzes_on], ["sens", sens], ["fov", fov], ["arma", visual_arma], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
 	f.save("user://opcoes.cfg")
+var cortina: Control
+func _muda_tela(n: String) -> bool: # o que troca a tela inteira; a pausa fica instantânea
+	var j = jogo; var p := n.get_slice("_", 0)
+	if p == "menu": return true
+	if j.estado == "pausa": return false
+	if p == "denovo": return j.estado != "fim" or passe.pronto
+	return n in ["junto", "comecar", "sair", "voltar"] or p == "jogar" or (p == "aba" and aba == "")
 func _no_menu(n: String) -> void:
+	if cortina.ocupada(): return
+	if _muda_tela(n): cortina.troca(_no_menu_ja.bind(n))
+	else: _no_menu_ja(n)
+func _no_menu_ja(n: String) -> void:
 	var j = jogo
 	match n:
 		"junto": aba = "junto"; j.rede.sai(); j.rede.abre_menu(); return
@@ -105,6 +116,7 @@ func _no_menu(n: String) -> void:
 		"auto": j.auto = not j.auto; salva()
 		"num": j.numeros_on = not j.numeros_on; salva()
 		"tremor": j.tremor_on = not j.tremor_on; salva()
+		"luzes": j.luzes_on = not j.luzes_on; salva()
 		"ajuda": j.ajuda = i; salva()
 		"sens": sens = i; salva()
 		"fov": fov = i; salva()
@@ -306,7 +318,7 @@ func _pinta(c: Control) -> void:
 		var q: Array = conq[0]; var des := clampf(minf((4.0 - conq_t) / 0.18, conq_t / 0.18), 0, 1); var w := maxf(fonte.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 96) + 56; var r := Rect2(L - 58 - w, -46 + roundf(des * 27) * 2, w, 42); c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size).grow(-2), Color("#ffc21f")); c.draw_rect(r.grow_individual(0, -2, 0, -2), TINTA); c.draw_rect(r.grow_individual(-2, 0, -2, 0), TINTA)
 		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false); _tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
 	if j.rede.ativo: _parceiro(c)
-	if j.caido > 0 and j.rede.ativo and j.rede.fora: _tx(c, "Você volta na próxima onda", Vector2(L / 2, A / 2 - 35), 26, CREME, 1)
+	if j.caido > 0 and j.rede.ativo and j.rede.fora: _tx(c, "Assistindo o parceiro. Você volta na próxima onda", Vector2(L / 2, A / 2 - 35), 26, CREME, 1)
 	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar" if j.voltas() > 0 else "Sem voltas: espere o parceiro" if j.rede.ativo else "Sem voltas", Vector2(L / 2, A / 2 - 45), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, A / 2 - 17), 48, VERDE, 1)
 
 func _parceiro(c: Control) -> void: # vida no canto e nome em cima dele (ou na borda da tela)
@@ -316,7 +328,7 @@ func _parceiro(c: Control) -> void: # vida no canto e nome em cima dele (ou na b
 	var cam: Camera3D = j.des.cam; var alvo: Vector3 = r.R + Vector3(0, 2.15, 0); var u := cam.unproject_position(alvo) / Vector2(j.vp.size) * Vector2(L, A); var atras := cam.is_position_behind(alvo)
 	if atras or u.x < 90 or u.x > L - 90: u.x = 90.0 if (cam.global_transform.affine_inverse() * alvo).x < 0 else L - 90; u.y = A / 2 - 5
 	u.y = clampf(u.y, 80, A - 90)
-	var txt := "Caiu! Chegue perto" if r.r_caido else "Parceiro %dm" % roundi(j.P.distance_to(r.R))
+	var txt: String = ("Levantando %d%%" % roundi(clampf(r.r_levanta / 3.0, 0, 1) * 100) if r.r_levanta > 0 else "Caiu! Chegue perto") if r.r_caido else "Parceiro %dm" % roundi(j.P.distance_to(r.R))
 	_tx(c, txt, u - Vector2(0, 18), 17, Color("#ff6a4a") if r.r_caido else Color("#7fc6d8"), 1)
 
 # ---------- controle

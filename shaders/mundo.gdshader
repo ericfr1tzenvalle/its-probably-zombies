@@ -39,6 +39,7 @@ float toca(vec2 u, float z) { // média de 4 vizinhos
 	vec2 p = u * 1024.0 - 0.5, f = fract(p), b = (floor(p) + 0.5) / 1024.0; const float e = 1.0 / 1024.0;
 	return mix(mix(step(z, prof(b)), step(z, prof(b + vec2(e, 0.0))), f.x), mix(step(z, prof(b + vec2(0.0, e))), step(z, prof(b + vec2(e, e))), f.x), f.y);
 }
+#include "res://shaders/natal_luz.gdshaderinc"
 void fragment() {
 	if (prm.z > -1.0 && prm.z <= 0.01 && (abs(prm.y - 10.0) < 0.5 || abs(prm.y - 13.0) < 0.5 || (prm.y > 14.5 && prm.y < 18.5))) discard; // placas antigas
 	bool ff = frente > 0.5 && prm.y >= 0.0; vec4 t;
@@ -59,6 +60,7 @@ void fragment() {
 	if (sir.w > 0.0) { vec3 v = sir.xyz - wp; float r = length(v.xz) / sir.w; if (r < 1.0) { float c = dot(-v.xz / max(length(v.xz), 0.001), vec2(cos(sir_ang), sin(sir_ang)));
 		vec3 f = vec3(1.0, 0.04, 0.08) * pow(max(c, 0.0), 3.0) + vec3(0.05, 0.55, 1.7) * pow(max(-c, 0.0), 3.0);
 		lit += f * (1.0 - r) * (1.0 - smoothstep(3.0, 6.0, abs(v.y))) * (0.35 + 0.65 * max(0.0, dot(N, normalize(v)))) * (b * 2.2 + 0.3); } }
+	lit += (b * 1.5 + 0.05) * natal_luz(wp, TIME);
 	float alto = max(lit.r, max(lit.g, lit.b)); if (alto > 0.9) lit *= (0.9 + (alto - 0.9) / (1.0 + (alto - 0.9) * 2.6)) / alto; // luz forte não vira branco chapado
 	lit = mix(lit, b * 1.25, cor.a); if (prm.w > 0.0) lit = mix(lit, vec3(1.0, 0.95, 0.85), prm.w);
 	lit = mix(lit, bcor * 1.4, borda);

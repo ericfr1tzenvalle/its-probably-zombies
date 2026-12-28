@@ -75,6 +75,7 @@ func zona(z: int, abertas: Array) -> void:
 func clima(z: int, k: float) -> void:
 	var a: Dictionary = D.t.PAL.noite if z == -2 else D.t.PAL[D.t.PZ[maxi(z, 0)]]; for i in a: pal[i] = lerpf(pal.get(i, a[i]), a[i], k) if a[i] is float else (pal.get(i, D.cor(a[i])) as Color).lerp(D.cor(a[i]), k)
 func _v3(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
+var lz_agora := []; var lc_agora := []
 func mostra_luzes(t: float, lotes_ok: Callable) -> void:
 	var lz := []; var lc := []; var o0 := cam.global_position; vivas.sort_custom(func(a, b): return a[0].distance_to(o0) - a[1] < b[0].distance_to(o0) - b[1])
 	for v in vivas.slice(0, 3): lz.append(Vector4(v[0].x, v[0].y, v[0].z, v[1])); lc.append(_v3(v[2]) * v[3])
@@ -89,6 +90,7 @@ func mostra_luzes(t: float, lotes_ok: Callable) -> void:
 		if i < 18 and l[i][3] > 0: figura(p, 1.5 * fl, "brilho", Color(q[4], q[5], q[6]), 0.5); if q[7] == 1: var g := 2.6 if q[8] > 1.45 and q[3] == 9 else 0.85; laco(p + Vector3(0, g * 0.3 - 0.1, 0), g, "chama", t + q[0], 11, Color.WHITE, 1, 0.25)
 	while lz.size() < 6: lz.append(Vector4()); lc.append(Vector3())
 	for m in [mundo, mat_mao]: m.set_shader_parameter("lz", lz); m.set_shader_parameter("lc", lc)
+	lz_agora = lz; lc_agora = lc
 func fecha() -> void: # manda tudo do quadro para a placa de vídeo
 	coisas.envia(); mao.envia(); _fb.resize(MAXF * 16); figuras.buffer = _fb; figuras.visible_instance_count = _fn; _fb = PackedFloat32Array(); _fn = 0; var sh := _v3(pal.shC) + _v3(clarao)
 	for m in [mundo, mat_mao]: m.set_shader_parameter("fogC", _v3(pal.fogC)); m.set_shader_parameter("fogD", pal.fogD); m.next_pass.set_shader_parameter("fogC", _v3(pal.fogC)); m.next_pass.set_shader_parameter("fogD", pal.fogD)

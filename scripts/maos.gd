@@ -44,6 +44,12 @@ func elemento(tipo: String, el: String) -> void: # veios do elemento correndo po
 
 func tem(tipo: String) -> bool: return _m.has(tipo)
 func recarrega_na_mao(tipo: String) -> bool: return _m.has(tipo) and not tipo in SEM_RECARGA
+func ilumina(lz: Array, lc: Array, sir, sir_ang, forca: float) -> void: # luzes de perto (e a sirene) pegando na luva e na arma
+	for t in _m:
+		if not _m[t].no.visible: continue
+		for m in _m[t].pele + _m[t].arma:
+			m.set_shader_parameter("extra", forca); m.set_shader_parameter("lz", lz); m.set_shader_parameter("lc", lc)
+			m.set_shader_parameter("sir", sir if sir != null else Vector4()); m.set_shader_parameter("sir_ang", sir_ang if sir_ang != null else 0.0)
 func esconde() -> void: for t in _m: _m[t].no.visible = false
 
 func mostra(tipo: String, x: Transform3D, dt: float, tiros: int, folga: float, recarga: float, luz: Vector3, tinta: Vector3) -> void:

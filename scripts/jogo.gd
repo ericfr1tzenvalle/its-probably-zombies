@@ -47,11 +47,11 @@ var cool := 0.0; var rel := 0.0; var relm := 1.0; var swap := 0.0; var rec := 0.
 var onda := 0; var faltam := 0; var espera := 8.0; var nasce := 0.0; var abates := 0; var na_testa := 0; var chefes_p := 0; var energia := false; var bateria := 0; var bat_p := Vector2.ZERO; var portas := []; var zona := 0; var vistas := {}; var chefe: Zumbi; var congela := 0.0; var gemido := 1.0; var recorde := 0; var tele_cd := 0.0
 var caixa := {spot = 0, st = "fechada", t = 0.0, usos = 0, k = 0, tampa = 0.0}; var turb := {st = false, t = 0.0}
 var Z: Array[Zumbi] = []; var fx: Array[Dictionary] = []; var tiros: Array[Dictionary] = []; var itens: Array[Dictionary] = []; var manchas: Array[Dictionary] = []; var numeros: Array[Dictionary] = []; var marcas: Array[Dictionary] = []
-var mover := Vector2.ZERO; var olhar := Vector2.ZERO; var atirando := false; var pular := false; var tremor_on := true; var auto := true; var ajuda := 1; var opcao := {}; var foto := ""
+var mover := Vector2.ZERO; var olhar := Vector2.ZERO; var atirando := false; var pular := false; var tremor_on := true; var luzes_on := true; var auto := true; var ajuda := 1; var opcao := {}; var foto := ""
 func _ready() -> void:
 	DisplayServer.window_set_title("It's Probably Zombies")
 	N.prepara(); rede = REDE.new(self); randomize(); vp = SubViewport.new(); vp.size = Vector2i(467, 216); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0; vp2 = SubViewport.new(); vp2.disable_3d = true; vp2.size = vp.size; vp2.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp2); vp2.add_child(vp)
-	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); maos = load("res://scripts/maos.gd").new(); des.add_child(maos); maos.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); placas = load("res://scripts/placas.gd").new(); des.add_child(placas); placas.monta(des); fis = Fisica.new()
+	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); maos = load("res://scripts/maos.gd").new(); des.add_child(maos); maos.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); placas = load("res://scripts/placas.gd").new(); des.add_child(placas); placas.monta(des); des.add_child(load("res://scripts/natal.gd").new()); des.get_child(des.get_child_count() - 1).monta(des); fis = Fisica.new()
 	tela3d = TextureRect.new(); tela3d.texture = vp.get_texture(); tela3d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tela3d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tela3d.stretch_mode = TextureRect.STRETCH_SCALE; tela3d.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/pixel.gdshader")
 	mostrador = TextureRect.new(); mostrador.texture = vp2.get_texture(); mostrador.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; mostrador.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; mostrador.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.set_shader_parameter("cores", load("res://hud/cores.png")); tela3d.material = m; hud = load("res://scripts/hud.gd").new(); hud.jogo = self; add_child(hud); vp2.add_child(tela3d); hud.add_child(mostrador); hud.move_child(mostrador, 0); var bd = load("res://scripts/borda.gd").new(); bd.j = self; bd.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(bd); hud.move_child(bd, 1)
@@ -109,7 +109,7 @@ func pega_arma(a: Arma, onde = null) -> void:
 		if onde != null: itens.append({k = "arma", a = o, p = onde, t = 0.0})
 	swap = 0.35; rel = 0; nome_t = 2.4; Som.recarga(a.tipo); hud.aviso(a.nome, D.t.RAR[a.rar] + (" " + D.t.ELS[a.el].n if a.el != "" else ""), Color(D.t.RCS[a.rar]), 2.0)
 func recarrega() -> void:
-	var a := armas[ai]; if rel > 0 or a.bala >= a.pente or a.res <= 0 or swap > 0 or caido > 0: return
+	var a := armas[ai]; if rel > 0 or a.bala >= a.pente or a.res <= 0 or swap > 0: return
 	relm = a.rec * (0.55 if vant[1] else 1.0); rel = relm; Som.recarga(a.tipo)
 func troca() -> void:
 	if armas.size() < 2: return
@@ -269,11 +269,11 @@ func apanha(d: float) -> void:
 	if protegido > 0: Som.toca("faisca", 0.25, 1.5); return
 	levou = true
 	hp -= d; ferido = 0; dor = minf(1, dor + 0.5); racha = maxf(racha, 0.7); treme = maxf(treme, 0.25); Som.toca("g1", 0.6, 0.7); Input.vibrate_handheld(30)
-	if hp <= 0: hp = 0; quedas += 1; caido = maxf(4, 11 - quedas * 1.6); if armas[ai].bala + armas[ai].res < 3: armas[ai].bala = armas[ai].pente
+	if hp <= 0: hp = 0; quedas += 1; caido = maxf(12.0, 20.0 - quedas * 2.0) if rede.ativo else maxf(4, 11 - quedas * 1.6); if armas[ai].bala + armas[ai].res < 3: armas[ai].bala = armas[ai].pente
 	if hp <= 0 and voltas() == 0 and not rede.ativo: caido = 0.001 # sem volta sozinho: acabou
 func fim() -> void:
 	if estado == "fim": return
-	hud.passe.comeca(self); rede.fora = false; estado = "fim"; hud.aba = ""; hud.novo = onda - 1 > recorde; if onda - 1 > recorde: recorde = onda - 1; var cf := ConfigFile.new(); cf.set_value("r", "ondas", recorde); cf.save("user://recorde.cfg"); Con.leva()
+	hud.passe.comeca(self); hud.cortina.abre(); rede.fora = false; estado = "fim"; hud.aba = ""; hud.novo = onda - 1 > recorde; if onda - 1 > recorde: recorde = onda - 1; var cf := ConfigFile.new(); cf.set_value("r", "ondas", recorde); cf.save("user://recorde.cfg"); Con.leva()
 # ---------- efeitos
 func estrela(p: Vector3, s: float, c: Color, l := 0.08) -> void: fx.append({k = "s", p = p, s = s, c = c, t = 0.0, l = l, r = randf() * TAU})
 func fumaca(p: Vector3, n: int, c: Color, s: float) -> void:
@@ -680,7 +680,7 @@ func passo(dt: float) -> void:
 	if caido > 0:
 		if rede.ativo:
 			if rede.caido_passo(dt): fim(); return
-			if not rede.fora: caido = maxf(0.001, caido - dt)
+			if not rede.fora and caido > 0: caido = maxf(0.001, caido - dt) # levantado agora mesmo: não volta a cair
 		else:
 			caido -= dt; if caido <= 0: fim(); return
 	elif ferido > 4.5: hp = minf(hpm, hp + dt * 22)
@@ -695,7 +695,7 @@ func passo(dt: float) -> void:
 	cool -= dt * (1.6 if turbo > 0 else 1.0); swap = maxf(0, swap - dt); rec *= exp(-dt * 11); fk *= exp(-dt * 13); var kk := coice * minf(1, dt * 14); pitch = minf(1.45, pitch + kk); coice -= kk; var a := armas[ai]
 	if rel > 0:
 		rel -= dt; if rel <= 0: var n := mini(a.pente - a.bala, a.res); a.bala += n; a.res -= n
-	if (atirando or (auto and na_mira and em[1] < (11 if a.tipo == "escopeta" else 45))) and cool <= 0 and swap <= 0 and rel <= 0 and uso.is_empty():
+	if (atirando or (auto and na_mira and em[1] < (11 if a.tipo == "escopeta" else 45))) and cool <= 0 and swap <= 0 and rel <= 0 and uso.is_empty() and not (rede.ativo and rede.fora):
 		if a.bala > 0: atira()
 		elif a.res > 0: recarrega()
 		elif armas.size() > 1 and armas[1 - ai].bala + armas[1 - ai].res > 0: troca()
@@ -715,7 +715,8 @@ func passo(dt: float) -> void:
 	else:
 		nasce -= dt; if faltam > 0 and nasce <= 0 and Z.size() < mini(16, 7 + int(onda * 1.2)): nasce_do_plano()
 		if faltam == 0 and Z.is_empty() and nasce < -1: ganha(75 + onda * 25 + (400 if ev(3) else 0), true); Con.recorde("onda", onda); Con.soma("ileso", 1 if onda >= 3 and not levou else 0); evento = -1; espera = 20; get_tree().create_timer(4).timeout.connect(func(): if estado == "jogo" and espera > 0 and not sorteio and evento < 0: sorteia_evento()); hp = hpm; Som.toca("liga", 0.4, 1.4)
-	var z := D.zona(P.x, P.z)
+	var onde: Vector3 = rede.R if rede.ativo and rede.fora else P # morto: o cenário acompanha o parceiro
+	var z := D.zona(onde.x, onde.z)
 	if z >= 0 and z != zona: zona = z; refaz_ambiente(); if not vistas.has(z): vistas[z] = 1; Con.recorde("areas", vistas.size()); hud.aviso(D.t.ZN8[z], ["", "", "", "A fogueira cura", "O altar aceita apostas de sangue", "Tem uma torre de tiro", "Tem um teleporte", "O rádio chama mísseis"][z])
 	fis.nav_passo(P.x, P.z, 900); gemido -= dt
 	if gemido < 0: gemido = randf_range(0.9, 2.6); if Z.size(): var q: float = Z.pick_random().p.distance_to(P); if q < 18: Som.toca("z%d" % (randi() % 6), clampf(1.1 - q / 18, 0.15, 0.8))
@@ -723,8 +724,15 @@ func passo(dt: float) -> void:
 	if rede.convidado: rede.segue(dt)
 	else: passo_zumbis(dt)
 	passo_tiros(dt); passo_fx(dt); opcao = opcoes()
+var olho_yaw := 0.0
 func camera() -> void:
 	var c := des.cam
+	if estado != "menu" and rede.ativo and rede.fora and not rede.r_fora: # morreu: assiste o parceiro por trás
+		olho_yaw = lerp_angle(olho_yaw, rede.r_yaw, 1.0 - exp(-get_process_delta_time() * 8.0))
+		var frente := Vector3(-sin(olho_yaw), 0, -cos(olho_yaw)); var base: Vector3 = rede.R + Vector3(0, 1.6, 0); var tras := (-frente * 3.0 + Vector3(0, 0.9, 0)).normalized()
+		var q: Array = fis.raio(base, tras, 3.4); var de := base + tras * maxf(0.5, q[0] - 0.25)
+		c.fov = hud.FOVS[hud.fov]; c.transform = Transform3D(Basis.IDENTITY, de).looking_at(base + frente * 3.0, Vector3.UP); return
+	olho_yaw = yaw
 	if estado == "menu": var a := sin(T * 0.22) * 0.14; c.fov = rad_to_deg(0.8); c.transform = Transform3D(Basis.from_euler(Vector3(0.15, a + 0.06, 0)), Vector3((2.8 + sin(a) * 8) * D.E, 1.35, (14 + cos(a) * 8) * D.E))
 	else: c.fov = hud.FOVS[hud.fov] + rad_to_deg(fk * 0.045); c.transform = Transform3D(Basis.from_euler(Vector3(pitch + randf_range(-1, 1) * treme * 0.02 * float(tremor_on), yaw + randf_range(-1, 1) * treme * 0.02 * float(tremor_on), 0.14 if caido > 0 else 0.0)), P + Vector3(0, (0.55 if caido > 0 else 1.62) + absf(cos(bob)) * 0.035, 0))
 func passo_novos(dt: float) -> void:
@@ -797,8 +805,8 @@ func desenha_mao() -> void:
 		vm = lado.call(1.0, minf(rec, 0.7) * 0.25); vm.origin += cam.basis * Vector3(-0.02 - er * 0.05, 0.045 + er * 0.06, -0.05 - er * 0.16) # a animação já traz o coice e a recarga
 		var k: Vector3 = Vector3(des.pal.shC.r, des.pal.shC.g, des.pal.shC.b).lerp(Vector3(des.pal.sunC.r, des.pal.sunC.g, des.pal.sunC.b), 0.62); k = Vector3.ONE * 0.5 + k * 0.5 + Vector3(des.clarao.r, des.clarao.g, des.clarao.b) * 0.5
 		var tc := D.cor(D.t.PAPC[a.pap]) if a.pap else D.c("ouro") if a.lenda else Color.WHITE; var tv := Vector3.ONE.lerp(Vector3(tc.r, tc.g, tc.b) * 1.5, 0.7 if a.pap or a.lenda else 0.0)
-		if not uso.is_empty() and maos.tem(uso.n): maos.usa(uso.n, vm, uso.t, k); return # a mão troca a arma pela granada ou garrafa
-		maos.elemento(a.tipo, ("pap" if a.el == "" else a.el + "_pap") if a.pap else a.el); maos.mostra(a.tipo, vm, get_process_delta_time(), a.n, 60.0 / D.t.WT[a.tipo].rpm, 1.0 - rel / relm if rel > 0 else -1.0, k, tv); clarao_cano(a, cam, L, false); return
+		if not uso.is_empty() and maos.tem(uso.n): maos.usa(uso.n, vm, uso.t, k); maos.ilumina(des.lz_agora, des.lc_agora, des.mundo.get_shader_parameter("sir"), des.mundo.get_shader_parameter("sir_ang"), 1.0 if luzes_on else 0.0); return # a mão troca a arma pela granada ou garrafa
+		maos.elemento(a.tipo, ("pap" if a.el == "" else a.el + "_pap") if a.pap else a.el); maos.mostra(a.tipo, vm, get_process_delta_time(), a.n, 60.0 / D.t.WT[a.tipo].rpm, 1.0 - rel / relm if rel > 0 else -1.0, k, tv); clarao_cano(a, cam, L, false); maos.ilumina(des.lz_agora, des.lc_agora, des.mundo.get_shader_parameter("sir"), des.mundo.get_shader_parameter("sir_ang"), 1.0 if luzes_on else 0.0); return
 	var im := a.n % 2; vm = lado.call(1.0, rec * 0.25 if du and im else rec); desenha_arma(a, vm, des.mao); luva(vm, Vector3(0, -0.06, 0.02), Vector3(0.1, 0, 0))
 	if du: vm2 = lado.call(-1.0, rec if im else rec * 0.25); desenha_arma(a, vm2, des.mao); luva(vm2, Vector3(0, -0.06, 0.02), Vector3(0.1, 0, 0))
 	else: luva(vm, Vector3(-0.02, -0.05 - r * 0.22, L * 0.55), Vector3(0.15, 0, -0.35))
@@ -844,7 +852,8 @@ func desenha(dt: float) -> void:
 		if p.t > (52 if p.k == "arma" else 24) and sin(T * 16) > 0: continue
 		var m := Desenho.trs(p.p + Vector3(0, sin(T * 3 + p.p.x) * 0.07, 0), Vector3(0, T * 1.6, 0))
 		if p.k == "arma": desenha_arma(p.a, m * Desenho.trs(Vector3(0, 0, 0.2), Vector3.ZERO, Vector3.ONE * 1.7), des.coisas); des.figura(p.p, 1.9, "brilho", D.cor(D.t.RC[p.a.rar]), 0.6); if p.a.rar > 1: des.laco(p.p + Vector3(sin(p.t * 2) * 0.4, fmod(p.t * 0.7, 1.6), cos(p.t * 2) * 0.4), 0.4, "p_brilho", p.t, 10, D.cor(D.t.RC[p.a.rar]), 1, 0.8)
-		if p.k == "arma": des.figura(Vector3(p.p.x, p.p.y - 0.6, p.p.z), 1.4 + fmod(p.t, 1.0) * 1.2, "anel", D.cor(D.t.RC[p.a.rar]), 1 - fmod(p.t, 1.0), 0, true); for k in 6: var h := fmod(p.t * 1.1 + k * 0.5, 3.0); des.figura(p.p + Vector3(sin(k * 2.4) * 0.25, h, cos(k * 2.4) * 0.25), 0.34, "estrela", D.cor(D.t.RC[p.a.rar]), 1.0 - h / 3.0)
+		if p.k == "arma" and p.a.rar > 0 and luzes_on: des.acende(p.p, 2.6, D.cor(D.t.RC[p.a.rar]), 1.3 + sin(p.t * 4) * 0.2) # luz da raridade em volta
+		if p.k == "arma": for k in 6: var h := fmod(p.t * 1.1 + k * 0.5, 3.0); des.figura(p.p + Vector3(sin(k * 2.4) * 0.25, h, cos(k * 2.4) * 0.25), 0.34, "estrela", D.cor(D.t.RC[p.a.rar]), 1.0 - h / 3.0)
 		elif p.k == "municao": des.poe(CAIXA, m * Desenho.trs(Vector3.ZERO, Vector3.ZERO, Vector3(0.55, 0.36, 0.36)), D.c("ouro"), 0, T_.metal, T_.zebra)
 		else: des.poe(CAIXA, m * Desenho.trs(Vector3.ZERO, Vector3.ZERO, Vector3(0.5, 0.16, 0.16)), D.c("verm"), 0.4); des.poe(CAIXA, m * Desenho.trs(Vector3.ZERO, Vector3.ZERO, Vector3(0.165, 0.5, 0.165)), D.c("verm"), 0.4)
 	for p in tiros:
@@ -936,4 +945,5 @@ func desenha(dt: float) -> void:
 					for i in 4 + f.n * 2: var z := 3.0 + fmod(i * 0.618, 1.0) * maxf(0, ca - 3.0); var m := f.a + d * z as Vector3; if z < ca: des.quadro(m + Vector3(sin(i * 5.1), cos(i * 3.7), sin(i * 2.3)) * 0.1 * (1 + q * 3), o.distance_to(m) * (0.03 + 0.008 * f.n), "p_brilho", int(q * 7), f.c, some, i, 0.5)
 				if f.n == 3 and ca > 3: des.raio(f.a + d * 1.5, f.a + d * ca, f.c, 0.03 * some, 9, 0.25)
 			"b": var d: Vector3 = f.b - f.a; var l := maxf(d.length(), 0.01); des.poe(CAIXA, Desenho.trs((f.a + f.b) / 2, Vector3(-asin(d.y / l), atan2(d.x, d.z), 0), Vector3(f.w * (1 - q), f.w * (1 - q), l)), f.c.lerp(Color.WHITE, 0.35), 1, 0, -1, 0, -1)
-	if estado != "fim": desenha_mao()
+	if rede.ativo and rede.fora: maos.esconde()
+	if estado != "fim" and not (rede.ativo and rede.fora): desenha_mao()

@@ -16,6 +16,7 @@ var r_arma := "pistola"
 var r_pap := 0
 var r_hp := 1.0
 var r_caido := false
+var r_levanta := 0.0
 var r_fora := false
 var r_passo := 0.0
 var r_tiro := 0.0
@@ -95,10 +96,10 @@ func _solta_zumbis() -> void: for e in j.Z: e.segue = false
 
 func _eu() -> Array:
 	var a = j.armas[j.ai]
-	return [snappedf(j.P.x, 0.01), snappedf(j.P.y, 0.01), snappedf(j.P.z, 0.01), snappedf(j.yaw, 0.01), a.tipo, a.pap, snappedf(j.hp / j.hpm, 0.01), int(j.caido > 0), int(fora), int(j.fogo_t > 0), j.zona]
+	return [snappedf(j.P.x, 0.01), snappedf(j.P.y, 0.01), snappedf(j.P.z, 0.01), snappedf(j.yaw, 0.01), a.tipo, a.pap, snappedf(j.hp / j.hpm, 0.01), int(j.caido > 0), int(fora), int(j.fogo_t > 0), j.zona, snappedf(levanta, 0.1)]
 func _le_parceiro(v: Array) -> void:
 	r_alvo = Vector3(v[0], v[1], v[2]); r_yaw = v[3]; r_arma = v[4]; r_pap = int(v[5]); r_hp = v[6]; r_caido = v[7] == 1; r_fora = v[8] == 1; if v[9] == 1: r_tiro = 0.12
-	r_zona = int(v[10])
+	r_zona = int(v[10]); r_levanta = v[11] if v.size() > 11 else 0.0
 
 func _manda_estado() -> void:
 	if convidado: manda({t = "s", j = _eu()}); return
@@ -138,7 +139,7 @@ func _zumbi(id: int):
 func _trata(m: Dictionary) -> void:
 	match m.t:
 		"ini":
-			if convidado: j.hud.aba = ""; j.comeca(); _zera(); j.bat_p = Vector2(m.bx, m.bz)
+			if convidado: j.hud.aba = ""; j.hud.cortina.abre(); j.comeca(); _zera(); j.bat_p = Vector2(m.bx, m.bz)
 			return
 	if not ativo: return
 	match m.t:
@@ -236,10 +237,10 @@ func volta_para_mim() -> void:
 func caido_passo(dt: float) -> bool: # devolve true se o jogo acabou para os dois
 	if not ativo: return true
 	if not fora:
-		if j.caido > 0 and not r_caido and not r_fora and Vector2(j.P.x - R.x, j.P.z - R.z).length() < 2.2:
+		if j.caido > 0 and not r_caido and not r_fora and Vector2(j.P.x - R.x, j.P.z - R.z).length() < 3.0:
 			levanta += dt; j.caido += dt
 			if levanta > 3: levanta = 0; j.caido = 0; j.hp = j.hpm * 0.5; j.protegido = 3.0; j.hud.aviso("Levantado", "Valeu, parceiro"); Som.toca("liga", 0.6)
-		else: levanta = 0.0
+		else: levanta = maxf(0.0, levanta - dt * 2.0)
 		if j.caido > 0 and j.caido <= dt: fora = true; j.caido = 1.0
 	else: j.caido = 1.0
 	if anfitriao and fora and r_fora: manda({t = "fim"}); return true
@@ -264,5 +265,6 @@ func desenha() -> void:
 	var am = j.Arma.new(); am.tipo = r_arma; am.pap = r_pap
 	var mao: Transform3D = base * Desenho.trs(Vector3(0.2, 1.14, 0.55), Vector3(0, PI, 0), Vector3.ONE * 1.15)
 	j.desenha_arma(am, mao, des.coisas)
+	if j.luzes_on: des.acende(R + Vector3(0, 1.2, 0), 2.6, Color(0.2, 0.85, 1.0), 0.9)
 	if r_tiro > 0: var p: Vector3 = base * Vector3(0.2, 1.2, 1.15); des.figura(p, 0.9, "brilho", Color(1, 0.75, 0.3), 0.9); des.acende(p, 5, Color(1, 0.72, 0.32), 1.5)
 	des.figura(Vector3(R.x, j.fis.chao(R.x, R.z, 0.1, R.y, 0.3) + 0.07, R.z), 1.3, "sombra", Color(0.1, 0.03, 0.12), 0.42, 0, true)
