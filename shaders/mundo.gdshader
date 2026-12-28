@@ -11,6 +11,8 @@ uniform vec3 shC = vec3(0.5);
 uniform vec3 fogC = vec3(0.0);
 uniform float fogD = 0.002;
 uniform bool arma = false; // arma na mão: sem sombra e sempre na frente
+uniform vec4 sir = vec4(0.0); // sirene: xyz e alcance
+uniform float sir_ang = 0.0;
 uniform vec4 lz[6];
 uniform vec3 lc[6];
 varying flat vec4 prm;
@@ -54,6 +56,9 @@ void fragment() {
 	float h = step(0.62, fract((FRAGCOORD.x + FRAGCOORD.y) * 0.11));
 	vec3 lit = b * mix(shC, sunC, k); lit *= 1.0 - 0.13 * h * (1.0 - smoothstep(0.0, 0.8, k)); lit *= 0.92 + 0.08 * N.y;
 	for (int i = 0; i < 6; i++) { vec3 q2 = lz[i].xyz - wp; float r2 = dot(q2, q2) / max(lz[i].w * lz[i].w, 0.001); if (r2 < 1.0) { float a = 1.0 - r2; lit += b * lc[i] * a * a * (0.3 + 0.7 * max(0.0, dot(N, normalize(q2)))); } }
+	if (sir.w > 0.0) { vec3 v = sir.xyz - wp; float r = length(v.xz) / sir.w; if (r < 1.0) { float c = dot(-v.xz / max(length(v.xz), 0.001), vec2(cos(sir_ang), sin(sir_ang)));
+		vec3 f = vec3(1.0, 0.04, 0.08) * pow(max(c, 0.0), 3.0) + vec3(0.05, 0.55, 1.7) * pow(max(-c, 0.0), 3.0);
+		lit += f * (1.0 - r) * (1.0 - smoothstep(3.0, 6.0, abs(v.y))) * (0.35 + 0.65 * max(0.0, dot(N, normalize(v)))) * (b * 2.2 + 0.3); } }
 	float alto = max(lit.r, max(lit.g, lit.b)); if (alto > 0.9) lit *= (0.9 + (alto - 0.9) / (1.0 + (alto - 0.9) * 2.6)) / alto; // luz forte não vira branco chapado
 	lit = mix(lit, b * 1.25, cor.a); if (prm.w > 0.0) lit = mix(lit, vec3(1.0, 0.95, 0.85), prm.w);
 	lit = mix(lit, bcor * 1.4, borda);

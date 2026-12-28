@@ -132,7 +132,7 @@ func _vantagens(des) -> void: # máquinas desenhadas no lugar das de blocos
 		var s := _placa("perk%d_on" % i, meio + frente * 0.52, yaw, 1.0); s.pixel_size = 3.2 / s.texture.get_height(); maquina.append(s)
 		var cx := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(s.texture.get_width() * s.pixel_size * 0.68, 2.2, 0.9); cx.mesh = bm
 		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = corpos[i]; cx.material_override = m; cx.position = Vector3(meio.x, 1.1, meio.z); cx.rotation.y = yaw; add_child(cx)
-	_vida_extra()
+	if D.VIDA_EXTRA: _vida_extra()
 
 func _vida_extra() -> void:
 	for e in ["off", "on"]: _tex_vida.append(load("res://arte/vida_%s.png" % e))
@@ -141,8 +141,8 @@ func _vida_extra() -> void:
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.02, 0.14, 0.17); cx.material_override = m; cx.position = Vector3(meio.x, 1.1, meio.z); add_child(cx)
 
 func vantagens(des, vant: Array, energia: bool, olho: Vector3, dt: float) -> void:
-	maq_vida.texture = _tex_vida[1 if energia else 0]
-	if energia and maq_vida.position.distance_to(olho) < 14.0: des.acende(maq_vida.position + maq_vida.basis.z * 1.2, 4.5, Color(0.2, 0.9, 0.9), 0.9)
+	if maq_vida: maq_vida.texture = _tex_vida[1 if energia else 0]
+	if maq_vida and energia and maq_vida.position.distance_to(olho) < 14.0: des.acende(maq_vida.position + maq_vida.basis.z * 1.2, 4.5, Color(0.2, 0.9, 0.9), 0.9)
 	var cores := [Color(1.0, 0.25, 0.2), Color(0.3, 1.0, 0.45), Color(1.0, 0.75, 0.2), Color(0.3, 0.75, 1.0)]
 	for i in 4:
 		if vant[i] and not _tinha[i]: _saindo[i] = 3.0

@@ -41,7 +41,7 @@ var estado := "menu"
 var T := 0.0
 # jogador
 var P := Vector3(0, 0, 21); var vel := Vector2.ZERO; var vy := 0.0; var yaw := 0.0; var pitch := 0.04; var hp := 100.0; var hpm := 100.0; var ferido := 9.0; var grana := 500; var armas: Array[Arma] = []; var ai := 0
-const VIDA_EXTRA := false # desativada por enquanto
+@onready var VIDA_EXTRA: bool = D.VIDA_EXTRA
 var cool := 0.0; var rel := 0.0; var relm := 1.0; var swap := 0.0; var rec := 0.0; var bob := 0.0; var chao := true; var treme := 0.0; var coice := 0.0; var clar := 0.0; var clar_c := Color(1, 0.7, 0.3); var fogo_t := 0.0; var fk := 0.0; var rr := 0.0; var dor := 0.0; var gran := 0.0; var turbo := 0.0; var vant := [0, 0, 0, 0]; var caido := 0.0; var quedas := 0; var voltas_usadas := 0; var volta_extra := 0; const VOLTA_VIDA := [0.6, 0.4, 0.3]; const VOLTA_PRECO := 4000; var acerto := 0.0; var acerto_k := 0.0; var na_mira := false; var sway := Vector2.ZERO; var alvo: Zumbi; var alvo_t := 0.0; var alvo_ve := false; var nome_t := 0.0; var vm := Transform3D.IDENTITY; var vm2 := Transform3D.IDENTITY; var maos
 # partida
 var onda := 0; var faltam := 0; var espera := 8.0; var nasce := 0.0; var abates := 0; var na_testa := 0; var chefes_p := 0; var energia := false; var bateria := 0; var bat_p := Vector2.ZERO; var portas := []; var zona := 0; var vistas := {}; var chefe: Zumbi; var congela := 0.0; var gemido := 1.0; var recorde := 0; var tele_cd := 0.0
