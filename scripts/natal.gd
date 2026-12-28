@@ -7,6 +7,7 @@ const CORES := [Color(1, 0.18, 0.2), Color(1, 0.82, 0.25), Color(0.25, 1, 0.4), 
 var des
 var _mat: ShaderMaterial
 var _malhas := {}
+var _aquecendo := false
 var _fios: Array = [] # [posição, cor, fase]
 
 func monta(d) -> void:
@@ -31,7 +32,10 @@ func monta(d) -> void:
 			_poe(cubos[(i * 2 + int(anel[1])) % cubos.size()], centro + Vector3(sin(a) * r, 0.48, cos(a) * r), anel[2] + anel[3] * absf(sin(i * 1.9)), a + i * 0.7)
 	# montinhos encostados nas paredes perto da largada
 	for m in [[-3.1, 26.4], [3.1, 26.4], [-4.4, 1.0], [4.5, 1.0]]:
-		for k in 4: _poe(caixas[(k * 3 + int(m[0] + 9)) % caixas.size()], Vector3(m[0] + (k - 1.5) * 0.42 * signf(m[0]), 0, m[1] + (0.12 if k % 2 else -0.12)), 0.4 + 0.12 * (k % 3), k * 1.3)
+		for k in 4:
+			var nome: String = caixas[(k * 3 + int(m[0] + 9)) % caixas.size()]
+			if nome == "present_F_blue": continue
+			_poe(nome, Vector3(m[0] + (k - 1.5) * 0.42 * signf(m[0]), 0, m[1] + (0.12 if k % 2 else -0.12)), 0.4 + 0.12 * (k % 3), k * 1.3)
 	_poe("snowman_A", Vector3(-6.4, 0, 26.35), 1.7, PI - 0.3); _poe("snowman_B", Vector3(6.4, 0, 26.35), 1.6, PI + 0.3)
 	for x in [-2.55, 2.55]: _poe("candycane_small", Vector3(x, 0, 0.85), 1.5, 0.0 if x < 0 else PI)
 	_poe("wreath", Vector3(-10.5, 2.5, 0.72), 1.1, 0.0); _poe("wreath", Vector3(0, 3.55, 0.75), 1.0, 0.0) # longe dos letreiros
@@ -92,6 +96,11 @@ func _lampadas() -> void:
 
 func _process(_dt: float) -> void:
 	if des == null: return
+	var aq: bool = des.cam.global_position.y > 100.0 # no aquecimento a câmera olha de muito alto: nada pode sumir por distância
+	if aq != _aquecendo:
+		_aquecendo = aq
+		for c in get_children():
+			if c is MeshInstance3D and c.material_override == _mat: c.visibility_range_end = 0.0 if aq else 45.0
 	for k in ["sunC", "shC", "fogC", "fogD", "lz", "lc", "sol"]:
 		var v = des.mundo.get_shader_parameter(k)
 		if v != null: _mat.set_shader_parameter(k, v); if k.begins_with("fog"): _mat.next_pass.set_shader_parameter(k, v)

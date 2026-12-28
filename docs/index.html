@@ -119,11 +119,36 @@ window.ipz = (() => {
 <script>
 // O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
 try { navigator.storage?.persist?.(); } catch (e) {} // pede ao navegador para não limpar o progresso
-const VERSAO = '6525f51d64';
-const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 32433128 };
+const VERSAO = '1d554d48dd';
+const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 32436024 };
 // A barra é dividida pelo que acontece de verdade: baixar (até 50%), ligar o motor, e o jogo preparando cada parte (65% a 100%).
-let quanto = 0, pinta = 0, ligando = false; // no máximo uma pintura por quadro, senão a barra trava o PC enquanto baixa
-function mostra(q) { quanto = Math.min(1, q); if (!pinta) pinta = requestAnimationFrame(() => { pinta = 0; barra.style.transition = 'transform .2s linear'; barra.style.transform = 'translateX(' + (quanto - 1) * 100 + '%)'; document.getElementById('palco').style.setProperty('--q', quanto); }); }
+// O zumbi anda até onde o carregamento está de verdade, com velocidade máxima: nunca pula. A tela só sai quando ele chega.
+let alvo = 0, pos = 0, acabou = false, ligando = false, ant = 0, troca = 0, vez = 0;
+const FRASES = [
+  'Conquista nova: você abriu um jogo de zumbi. Recompensa: zumbis.',
+  'Atenção, sobrevivente. Sua sobrevivência não está incluída.',
+  'Tiro na cabeça paga mais. Eles não estavam usando mesmo.',
+  'Parabéns! Você esperou uma barra encher. A plateia está em êxtase.',
+  'Aviso do sistema: o garçom não aceita reclamação. Nem gorjeta.',
+  'Caixa da Sorte: o nome é propaganda enganosa.',
+  'Se um zumbi te abraçar, não é carinho.',
+  'Novo recorde possível: morrer antes da onda 2. Acreditamos em você.',
+  'Recarregar no meio da horda é uma escolha. Uma escolha ruim.',
+  'Os patrocinadores pedem que você morra de um jeito interessante.',
+  'Seu parceiro caiu. Levante ele. Ou finja que não viu.',
+  'Este zumbi andando aí embaixo trabalha mais que você.'
+];
+const dica = document.getElementById('dica'); let ordem = FRASES.map((f, i) => [Math.random(), i]).sort().map(p => p[1]);
+function mostra(q) { alvo = Math.max(alvo, Math.min(1, q)); }
+function anda(t) {
+  const dt = Math.min(.05, Math.max(0, (t - ant) / 1000)); ant = t; // depois de uma engasgada ele retoma o passo, sem saltar
+  if (ligando && alvo < .64) alvo = Math.min(.64, alvo + dt * .012);
+  if (alvo > pos) { pos = Math.min(alvo, pos + dt * Math.min(.4, .06 + (alvo - pos) * 1.5)); barra.style.transform = 'translateX(' + (pos - 1) * 100 + '%)'; document.getElementById('palco').style.setProperty('--q', pos); }
+  if (t > troca) { troca = t + 3800; dica.textContent = FRASES[ordem[vez++ % ordem.length]]; }
+  if (acabou && pos >= .999) { setTimeout(() => { document.getElementById('abre').style.display = 'none'; }, 250); return; }
+  requestAnimationFrame(anda);
+}
+requestAnimationFrame(anda);
 // Guarda o que já baixou: da segunda vez em diante abre sem baixar tudo de novo, até sair versão nova.
 async function pega(nome, o) {
   const url = nome + '?v=' + VERSAO; let c = null;
@@ -136,10 +161,10 @@ async function pega(nome, o) {
   return r;
 }
 window.carga = f => { diz.textContent = f < .6 ? 'Montando o mapa' : 'Acendendo as luzes'; mostra(.65 + .35 * Math.min(1, f)); };
-window.pronto = () => { mostra(1); document.getElementById('abre').style.display = 'none'; };
+window.pronto = () => { mostra(1); acabou = true; };
 function conta(nome, r) {
   if (!r.ok) throw Error(nome + ' não abriu (' + r.status + ')');
-  return r.body.pipeThrough(new TransformStream({ transform(c, k) { lidos[nome] = (lidos[nome] || 0) + c.length; const q = Object.values(lidos).reduce((a, b) => a + b, 0) / (total['motor.bin'] + total['jogo.bin']); if (!ligando) mostra(q * .5); if (q > .995 && !ligando) { ligando = true; diz.textContent = 'Ligando o motor'; requestAnimationFrame(() => requestAnimationFrame(() => { barra.style.transition = 'transform 14s cubic-bezier(.1,.6,.4,1)'; barra.style.transform = 'translateX(-36%)'; })); } k.enqueue(c); } }));
+  return r.body.pipeThrough(new TransformStream({ transform(c, k) { lidos[nome] = (lidos[nome] || 0) + c.length; const q = Object.values(lidos).reduce((a, b) => a + b, 0) / (total['motor.bin'] + total['jogo.bin']); if (!ligando) mostra(q * .5); if (q > .995 && !ligando) { ligando = true; diz.textContent = 'Ligando o motor'; } k.enqueue(c); } }));
 }
 window.fetch = (u, o) => {
   const s = String(u?.url || u);

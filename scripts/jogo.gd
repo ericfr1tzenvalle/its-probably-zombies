@@ -27,6 +27,7 @@ const VERDE := Color(0.56, 0.88, 0.17)
 var amb: Ambiente
 var placas
 var aquece := 0
+var esquenta := 0 # quadros do menu desenhados ainda atrás da tela de carregamento
 var evento := -1; var sorteio := {}; var niq := {st = 0, t = 0.0, a = [0.0, 0.0, 0.0], de = [0.0, 0.0, 0.0], k = [0, 0, 0], ok = 0}; var rol := {st = 0, a = 0.0, t = 0.0}; var roda := {st = 0, a = 0.0, t = 0.0}; var dobro := {st = 0, t = 0.0}; var trap := {t = 0.0, cd = 0.0, k = 0.0}; var torre := {t = 0.0, cd = 0.0, k = 0.0, yaw = 0.0, rc = 0.0}; var missil := {n = 0, k = 0.0, cd = 0.0}; var altar := 0; var apostado := 0.0; var aposta_onda := -1 # vida presa no altar até essa onda acabar
 var protegido := 0.0; var levou := false; var na_partida := {}; var ondas_choque := []; var racha := 0.0; var numeros_on := true; var tique := 0
 var des: Desenho
@@ -601,14 +602,18 @@ func aquece_passo() -> void:
 	for t in ["anel", "estrela", "brilho", "sombra"]: des.figura(Vector3(0, 3, 5), 3.0, t, Color.WHITE, 0.5)
 	des.fecha(); hud.queue_redraw()
 	aquece += 1
-	_js("window.carga && carga(%f)" % (float(aquece) / (n + 1)))
+	_js("window.carga && carga(%f)" % (0.75 * aquece / (n + 1)))
 	if aquece > n:
 		aquece = -1; tela3d.modulate = Color.WHITE
 		for q in [amb.chuva, amb.poeira, amb.brasas, amb.folhas, amb.vagalumes]: q.visible = false; q.emitting = false
-		refaz_ambiente(); _js("window.pronto && pronto()")
+		refaz_ambiente(); esquenta = 30
 
 func _process(dt_real: float) -> void:
 	if aquece >= 0: hud.arruma(); aquece_passo(); return
+	if esquenta > 0:
+		esquenta -= 1
+		_js("window.carga && carga(%f)" % (1.0 - esquenta / 120.0))
+		if esquenta == 0: _js("window.pronto && pronto()")
 	var dt := minf(dt_real, 0.05); T += dt; hud.arruma(); rede.passo(dt)
 	if estado == "jogo" or (estado == "pausa" and rede.ativo):
 		if congela > 0: congela -= dt; if not rede.ativo: dt *= 0.1

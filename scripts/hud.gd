@@ -1,6 +1,7 @@
 extends Control
 ## HUD em pixel e toque. Tudo é desenhado numa tela de 390 de altura; de pé, a tela inteira gira.
 var jogo
+var golpe := 9.0; var antes := 1.0; var enchendo := 0.0; var cheio := 9.0; var vida := 1.0; var rastro := 1.0; var sangue := 0.0; var espera_rastro := 0.0; var borda_dano: ImageTexture
 var k := 1.0
 var L := 844.0
 var A := 390.0 # altura da base: 390 no celular; no PC cresce com a tela, então tudo fica menor
@@ -58,6 +59,38 @@ func _ready() -> void:
 	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled); ja_cheia = bool(JavaScriptBridge.eval("navigator.standalone === true", true)); dica = not ja_cheia and not FileAccess.file_exists("user://dica.cfg") and bool(JavaScriptBridge.eval("/iPhone|iPod/.test(navigator.userAgent)", true)); if dica: FileAccess.open("user://dica.cfg", FileAccess.WRITE).store_string("visto") # só na primeira vez, mesmo que feche sem tocar em Entendi
 	if not app and bool(JavaScriptBridge.eval("!!window.semPlaca", true)): sem_placa = true; jogo.amb.nivel = 0; jogo.amb.resol = 0
 	carrega()
+func _process(dt: float) -> void: # barra de vida animada (apanhando e enchendo) e vermelho nas laterais
+	var j = jogo
+	if j == null or j.estado == "menu" or j.estado == "fim": vida = 1.0; rastro = 1.0; antes = 1.0; sangue = 0.0; enchendo = 0.0; cheio = 9.0; golpe = 9.0; return
+	if j.estado == "pausa": return
+	var f: float = clampf(j.hp / j.hpm, 0, 1)
+	golpe += dt; cheio += dt; espera_rastro -= dt
+	if f < antes - 0.002: # apanhou
+		if sangue < 0.85: sangue = 1.0
+		if golpe > 0.08: golpe = 0.0
+		if espera_rastro <= 0: espera_rastro = 0.3
+		rastro = maxf(rastro, vida); vida = minf(vida, f); enchendo = 0.0
+	antes = f
+	if f > vida: # enchendo: sobe suave, mesmo quando a vida volta de uma vez
+		vida = move_toward(vida, f, dt * maxf(0.3, (f - vida) * 2.5)); enchendo = 1.0
+		if vida >= 1.0: cheio = 0.0
+	else:
+		vida = f; enchendo = maxf(0.0, enchendo - dt * 4.0)
+	if rastro < vida: rastro = vida
+	elif espera_rastro <= 0: rastro = move_toward(rastro, vida, dt * 0.55)
+	sangue = maxf(0.0, sangue - dt * 1.3)
+
+func _borda_dano() -> ImageTexture: # vermelho pontilhado que some para o centro
+	var w := 48; var h := 195; var im := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var M := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+	for x in w:
+		for y in h:
+			var beira := absf(y - h * 0.5) / (h * 0.5) # mais forte em cima e embaixo, faz uma curva
+			var a := clampf(1.0 - float(x) / (w * (0.55 + 0.45 * beira * beira)), 0.0, 1.0)
+			var v := a * a * 4.0; var passo := floorf(v) + (1.0 if v - floorf(v) > (M[(x % 4) + (y % 4) * 4] + 0.5) / 16.0 else 0.0)
+			if passo > 0: im.set_pixel(x, y, Color(0.8 - passo * 0.04, 0.02, 0.06, minf(1.0, passo * 0.3)))
+	return ImageTexture.create_from_image(im)
+
 func carrega() -> void:
 	var f := ConfigFile.new()
 	if f.load("user://opcoes.cfg") != OK: return
@@ -260,6 +293,10 @@ func _pinta(c: Control) -> void:
 		c.draw_set_transform(Vector2.ZERO); for n in bot: bot[n] = Rect2(bot[n].position + Vector2(0, dy), bot[n].size)
 		return
 	if j.ofusca > 0: c.draw_rect(Rect2(0, 0, L, A), Color(1, 0.97, 0.85, clampf(j.ofusca * 0.75, 0, 0.82)))
+	var verm := maxf(sangue, 0.3 + 0.15 * sin(j.T * 5.0) if vida < 0.35 and j.hp > 0 else 0.0)
+	if verm > 0.01:
+		if borda_dano == null: borda_dano = _borda_dano()
+		c.draw_texture_rect(borda_dano, Rect2(0, 0, 130, A), false, Color(1, 1, 1, verm)); c.draw_texture_rect(borda_dano, Rect2(L - 130, 0, -130, A), false, Color(1, 1, 1, verm))
 	var a = j.armas[j.ai]
 	# cantos
 	_px(c, "moeda", Vector2(12, 10)); _tx(c, "$" + _milhar(j.grana), Vector2(36, 11), 21, Color("#ffc21f")); var x := 12.0
@@ -273,9 +310,22 @@ func _pinta(c: Control) -> void:
 	if j.chefe: _px(c, "caveira", Vector2(L / 2 - 134, 62)); c.draw_rect(Rect2(L / 2 - 112, 64, 236, 18), TINTA); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 10), Color("#e0442e")); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 2), Color("#ff8a6a"))
 	bot.pausa = Rect2(L - 46, 2, 44, 44); _px(c, "b_pausa", Vector2(L - 35, 13))
 	# barra de vida e munição
-	var bx := roundf(L / 2 - 150); _px(c, "barra", Vector2(bx, A - 40)); _px(c, "vida_fundo", Vector2(bx + 8, A - 30)); var f: float = clampf(j.hp / j.hpm, 0, 1); var t: Texture2D = img.vida_baixa if f < 0.35 else img.vida_cheia; var n := ceili(f * 56); c.draw_texture_rect_region(t, Rect2(bx + 24, A - 26, n * 2, 18), Rect2(0, 0, n, 9))
-	if j.apostado > 0: var preso: float = roundf(clampf(j.apostado / j.hpm, 0, 1) * 112); c.draw_rect(Rect2(bx + 136 - preso, A - 26, preso, 18), Color("#5c0f1c"))
-	_px(c, "coracao", Vector2(bx + 8, A - 28))
+	var bx := roundf(L / 2 - 150)
+	var treme := Vector2.ZERO # pancada: o painel da vida sacode
+	if golpe < 0.3: treme = Vector2(sin(golpe * 90.0) * 5.0, cos(golpe * 71.0) * 3.0) * (1.0 - golpe / 0.3)
+	_px(c, "barra", Vector2(bx, A - 40)); _px(c, "vida_fundo", Vector2(bx + 8, A - 30) + treme); var f: float = clampf(j.hp / j.hpm, 0, 1); var t: Texture2D = img.vida_baixa if f < 0.35 else img.vida_cheia
+	var x0 := bx + 24 + treme.x; var y0 := A - 26 + treme.y; var n := ceili(vida * 58); c.draw_texture_rect_region(t, Rect2(x0, y0, n * 2, 18), Rect2(0, 0, n, 9))
+	var nr := ceili(rastro * 58) # o pedaço perdido estoura branco, fica vermelho e encolhe
+	if nr > n: c.draw_rect(Rect2(x0 + n * 2, y0, (nr - n) * 2, 18), Color.WHITE if golpe < 0.12 else Color("#e0442e")); c.draw_rect(Rect2(x0 + n * 2, y0 + 14, (nr - n) * 2, 4), Color.WHITE if golpe < 0.12 else Color("#90030c"))
+	if enchendo > 0.0 and n > 3: # enchendo: ponta acesa e um brilho correndo pela barra
+		c.draw_rect(Rect2(x0 + n * 2 - 6, y0, 6, 18), Color(1, 1, 0.85, enchendo)); c.draw_rect(Rect2(x0 + n * 2 - 12, y0, 6, 18), Color(1, 1, 0.85, enchendo * 0.45))
+		var onde := fmod(j.T * 1.6, 1.0) * (n * 2 + 24) - 12
+		for lin in 9:
+			var px := roundf((onde - lin * 2) / 2.0) * 2.0; var de_x := clampf(px, 0, n * 2); var ate := clampf(px + 10, 0, n * 2)
+			if ate > de_x: c.draw_rect(Rect2(x0 + de_x, y0 + lin * 2, ate - de_x, 2), Color(1, 1, 1, 0.55 * enchendo))
+	if cheio < 0.4: c.draw_rect(Rect2(x0, y0, n * 2, 18), Color(1, 1, 1, 0.9 * (1.0 - cheio / 0.4))) # completou: pisca
+	if j.apostado > 0: var preso: float = roundf(clampf(j.apostado / j.hpm, 0, 1) * 116); c.draw_rect(Rect2(bx + 140 - preso, A - 26, preso, 18), Color("#5c0f1c"))
+	var bate := maxf(0.0, sin(j.T * 11.0)) * 3.0 * enchendo; c.draw_texture_rect(img.coracao, Rect2(Vector2(bx + 8, A - 28) + treme - Vector2(bate, bate), img.coracao.get_size() * 2 + Vector2(bate, bate) * 2), false)
 	_tx(c, str(a.bala), Vector2(bx + 197, A - 33), 32, Color("#ff6a4a") if a.bala < a.pente * 0.25 else CREME, 2); _tx(c, str(a.res), Vector2(bx + 226, A - 22), 17, Color("#b9a9bd"), 2); var nb := mini(a.pente, 8); for i in nb: _px(c, "bala" if i < ceili(float(a.bala) / a.pente * nb) else "bala_vazia", Vector2(bx + 231 + i * 8, A - 23)); bot.recarrega = Rect2(bx + 150, A - 46, 150, 46)
 	if j.nome_t > 0:
 		var fx := bx - 12
