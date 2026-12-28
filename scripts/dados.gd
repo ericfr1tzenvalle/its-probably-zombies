@@ -2,6 +2,7 @@ extends Node
 ## Tabelas do jogo (armas, inimigos, portas, colisão, navegação), lidas de dados/dados.json.
 const CASSINO := preload("res://scripts/cassino.gd")
 const GERADOR := preload("res://scripts/gerador.gd")
+const CARRO = preload("res://scripts/carro.gd")
 const E := 1.15 # quanto o mundo é mais largo que o desenho original (só na horizontal)
 var t: Dictionary
 var col: Array[PackedFloat32Array] = []

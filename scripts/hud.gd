@@ -264,7 +264,6 @@ func _pinta(c: Control) -> void:
 	var bx := roundf(L / 2 - 150); _px(c, "barra", Vector2(bx, A - 40)); _px(c, "vida_fundo", Vector2(bx + 8, A - 30)); var f: float = clampf(j.hp / j.hpm, 0, 1); var t: Texture2D = img.vida_baixa if f < 0.35 else img.vida_cheia; var n := ceili(f * 56); c.draw_texture_rect_region(t, Rect2(bx + 24, A - 26, n * 2, 18), Rect2(0, 0, n, 9))
 	if j.apostado > 0: var preso: float = roundf(clampf(j.apostado / j.hpm, 0, 1) * 112); c.draw_rect(Rect2(bx + 136 - preso, A - 26, preso, 18), Color("#5c0f1c"))
 	_px(c, "coracao", Vector2(bx + 8, A - 28))
-	_voltas(c, j, bx)
 	_tx(c, str(a.bala), Vector2(bx + 197, A - 33), 32, Color("#ff6a4a") if a.bala < a.pente * 0.25 else CREME, 2); _tx(c, str(a.res), Vector2(bx + 226, A - 22), 17, Color("#b9a9bd"), 2); var nb := mini(a.pente, 8); for i in nb: _px(c, "bala" if i < ceili(float(a.bala) / a.pente * nb) else "bala_vazia", Vector2(bx + 231 + i * 8, A - 23)); bot.recarrega = Rect2(bx + 150, A - 46, 150, 46)
 	if j.nome_t > 0:
 		var fx := bx - 12
