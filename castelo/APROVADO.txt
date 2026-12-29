@@ -1,0 +1,4 @@
+VERSÃO DEFINITIVA DO CASTELO (aprovada em 29/12 para o jogo)
+Luz só das velas, sem luar azul; trono vazio; passagem atrás do trono travada; mão na paleta do jogo, fora do filtro do cenário.
+Valores em castelo.gd, assa.gd, luz.gdshader, principal.gd e shaders/maos.gdshader desta pasta.
+Quando o castelo entrar no jogo, partir daqui, não de castelo_teste.
