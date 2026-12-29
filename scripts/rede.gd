@@ -10,6 +10,7 @@ var ativo := false # partida em dupla rolando
 var anfitriao := false
 var convidado := false
 var R := Vector3.ZERO # parceiro: posição mostrada
+var _quadro := 0
 var r_alvo := Vector3.ZERO
 var r_yaw := 0.0
 var r_arma := "pistola"
@@ -250,21 +251,18 @@ func _volta() -> void:
 	fora = false; j.caido = 0; j.hp = j.hpm; j.P = R + Vector3(0.8, 0, 0); j.protegido = 4.0; j.hud.aviso("De volta", "")
 func onda_nova() -> void: if ativo: _volta()
 
-# ---------- parceiro no mundo 3D: boneco em blocos com a arma na mão
+# ---------- parceiro no mundo 3D: boneco animado com a arma na mão
+var boneco: Node3D
 func desenha() -> void:
-	if not ativo or r_fora or religando: return
-	var des = j.des; var base := Desenho.trs(R, Vector3(0, r_yaw + PI, -1.45 if r_caido else 0.0), Vector3.ONE)
-	var pele := Color(0.93, 0.68, 0.5); var roupa := Color(0.13, 0.55, 0.95); var calca := Color(0.12, 0.12, 0.2)
-	var cx := func(p: Vector3, s: Vector3, c: Color, em := 0.25, rx := 0.0): des.poe(j.CAIXA, base * Desenho.trs(p, Vector3(rx, 0, 0), s), c, em)
-	var bal := sin(r_passo * 6) * 0.5
-	for s in [-1, 1]: cx.call(Vector3(s * 0.14, 0.38, 0), Vector3(0.2, 0.76, 0.24), calca, 0.2, bal * s)
-	cx.call(Vector3(0, 1.08, 0), Vector3(0.56, 0.66, 0.34), roupa, 0.35)
-	cx.call(Vector3(0, 1.62, 0), Vector3(0.4, 0.4, 0.4), pele, 0.35)
-	cx.call(Vector3(0, 1.82, 0.02), Vector3(0.44, 0.12, 0.44), Color(1, 0.76, 0.12), 0.45)
-	for s in [-1, 1]: cx.call(Vector3(s * 0.09, 1.65, 0.205), Vector3(0.07, 0.07, 0.02), Color(0.05, 0.03, 0.08), 0.0); cx.call(Vector3(s * 0.32, 1.15, 0.18), Vector3(0.14, 0.14, 0.52), roupa, 0.3)
-	var am = j.Arma.new(); am.tipo = r_arma; am.pap = r_pap
-	var mao: Transform3D = base * Desenho.trs(Vector3(0.2, 1.14, 0.55), Vector3(0, PI, 0), Vector3.ONE * 1.15)
-	j.desenha_arma(am, mao, des.coisas)
+	if not ativo or r_fora or religando:
+		if boneco: boneco.visible = false
+		return
+	var des = j.des
+	if not boneco: boneco = load("res://scripts/parceiro.gd").new(); des.add_child(boneco); boneco.prepara(j.maos)
+	var agora := Time.get_ticks_msec(); var dt := clampf((agora - _quadro) / 1000.0, 0.0, 0.1); _quadro = agora
+	var giro := r_yaw + PI
+	var cor: Color = Color(1, 1, 1).lerp(D.cor(D.t.PAPC[r_pap]), 0.6) if r_pap else Color.WHITE
+	boneco.mostra(R, giro, r_caido, r_tiro > 0, r_arma, cor, dt, r_levanta > 0.05 and not r_caido)
 	if j.luzes_on: des.acende(R + Vector3(0, 1.2, 0), 2.6, Color(0.2, 0.85, 1.0), 0.9)
-	if r_tiro > 0: var p: Vector3 = base * Vector3(0.2, 1.2, 1.15); des.figura(p, 0.9, "brilho", Color(1, 0.75, 0.3), 0.9); des.acende(p, 5, Color(1, 0.72, 0.32), 1.5)
+	if r_tiro > 0 and not r_caido: var p: Vector3 = boneco.boca(giro); des.figura(p, 0.9, "brilho", Color(1, 0.75, 0.3), 0.9); des.acende(p, 5, Color(1, 0.72, 0.32), 1.5)
 	des.figura(Vector3(R.x, j.fis.chao(R.x, R.z, 0.1, R.y, 0.3) + 0.07, R.z), 1.3, "sombra", Color(0.1, 0.03, 0.12), 0.42, 0, true)

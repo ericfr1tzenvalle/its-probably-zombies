@@ -154,9 +154,9 @@ func _blocos(n: String, val: int, x: float, y: float) -> void: # 8 degraus; val 
 		if i < val: _r(bx + 2, by, 10, 2, VL)
 		_area("%s_%d" % [n, i], Rect2(bx - 1, y - 12, 16, 52))
 func _grupo(x: float, tit: String, linhas: Array) -> void:
-	_placa(Rect2(x, 78, 378, 296), IN, ESC); _t(tit, x + 14, 90, 19, OU)
+	_placa(Rect2(x, 78, 378, 302), IN, ESC); _t(tit, x + 14, 90, 19, OU)
 	for i in linhas.size():
-		var y := 112.0 + i * 52 if linhas.size() < 6 else 107.0 + i * 44; var l: Array = linhas[i]
+		var y := 112.0 + i * 52 if linhas.size() < 6 else 107.0 + i * 44 if linhas.size() < 7 else 103.0 + i * 37; var l: Array = linhas[i]
 		if i: _sep(x + 14, y, 350)
 		_ic(l[0], Vector2(x + 14, y + 16)); _t(l[1], x + 44, y + 13, 21)
 		match l[2]:
@@ -166,8 +166,8 @@ func _grupo(x: float, tit: String, linhas: Array) -> void:
 			"blocos": _blocos(l[3], l[4], x + 364 - 128, y + 8)
 
 func _opcoes(j) -> void:
-	_grupo(36, "Controle", [["dedo", "Tiro automático", "chave", "auto", j.auto], ["mira", "Ajuda de mira", "passos", "ajuda", j.ajuda, ["Sem", "Leve", "Forte"]], ["vel", "Velocidade da mira", "blocos", "sens", h.sens + 1], ["num", "Números de dano", "chave", "num", j.numeros_on], ["olho", "Luz na mão e nos itens", "chave", "luzes", j.luzes_on], ["tela", "Tela cheia", "botao", "cheia", "Já está" if h.ja_cheia else "Ativar" if h.tela_cheia_ok else "Como fazer"]])
-	_grupo(430, "Som e imagem", [["som", "Efeitos sonoros", "blocos", "vfx", Som.vol_fx], ["nota", "Música", "blocos", "vmus", Som.vol_mus], ["fx", "Efeitos visuais", "passos", "efeitos", j.amb.nivel, ["Leve", "Médio", "Todos"]], ["raio", "Tremer a tela", "chave", "tremor", j.tremor_on], ["olho", "Campo de visão (FOV)", "blocos", "fov", h.fov + 1], ["mira", "Visual da arma", "passos", "arma", h.visual_arma, ["Padrão", "Nítida", "Forte"]]])
+	_grupo(36, "Controle", [["dedo", "Tiro automático", "chave", "auto", j.auto], ["mira", "Ajuda de mira", "passos", "ajuda", j.ajuda, ["Sem", "Leve", "Forte"]], ["vel", "Velocidade da mira", "blocos", "sens", h.sens + 1], ["num", "Números de dano", "chave", "num", j.numeros_on], ["olho", "Luz na mão e nos itens", "chave", "luzes", j.luzes_on], ["tela", "Tela cheia", "botao", "cheia", "Já está" if h.ja_cheia else "Ativar" if h.tela_cheia_ok else "Como fazer"], ["raio", "Contador de FPS", "chave", "fps", h.fps_on]])
+	_grupo(430, "Som e imagem", [["som", "Efeitos sonoros", "blocos", "vfx", Som.vol_fx], ["nota", "Música", "blocos", "vmus", Som.vol_mus], ["fx", "Efeitos visuais", "passos", "efeitos", j.amb.nivel, ["Leve", "Médio", "Todos"]], ["raio", "Tremer a tela", "chave", "tremor", j.tremor_on], ["olho", "Campo de visão (FOV)", "blocos", "fov", h.fov + 1], ["mira", "Visual da arma", "passos", "arma", h.visual_arma, ["Padrão", "Nítida", "Forte"]]] + ([["olho", "Qualidade no PC", "passos", "qual", int(h.alta), ["Normal", "Alta"]]] if h.pc else []))
 
 func _conquistas(depois: float) -> void:
 	var L: Array = Con.L; var total := int(ceil(L.size() / 2.0)); var ini := clampi(h.rolagem, 0, total - LINHAS); h.rolagem = ini

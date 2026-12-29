@@ -8,6 +8,8 @@ var A := 390.0 # altura da base: 390 no celular; no PC cresce com a tela, então
 var pc := false # tem mouse
 var app := false # rodando fora do navegador
 var sem_placa := false # navegador desenhando sem a placa de vídeo
+var fps_on := false # contador de quadros na tela
+var alta := false # qualidade alta (540 linhas), só no PC
 var quadros := 60.0 # média de quadros por segundo
 var lento_t := 0.0
 var avisa_t := 0.0
@@ -54,7 +56,7 @@ func _ready() -> void:
 	for n in 4: for e in ["on", "off"]: img["icone%d_%s" % [n, e]] = load("res://arte/icone%d_%s.png" % [n, e])
 	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
 	Input.joy_connection_changed.connect(_ligou)
-	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d)); app = not OS.has_feature("web"); cortina = load("res://scripts/cortina.gd").new(); add_child(cortina); pc = not DisplayServer.is_touchscreen_available() or OS.has_feature("windows"); if not app: pc = pc or bool(JavaScriptBridge.eval("matchMedia('(pointer: fine)').matches", true))
+	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d); _fps(d)); app = not OS.has_feature("web"); cortina = load("res://scripts/cortina.gd").new(); add_child(cortina); pc = not DisplayServer.is_touchscreen_available() or OS.has_feature("windows"); if not app: pc = pc or bool(JavaScriptBridge.eval("matchMedia('(pointer: fine)').matches", true))
 	teclado = pc
 	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled); ja_cheia = bool(JavaScriptBridge.eval("navigator.standalone === true", true)); dica = not ja_cheia and not FileAccess.file_exists("user://dica.cfg") and bool(JavaScriptBridge.eval("/iPhone|iPod/.test(navigator.userAgent)", true)); if dica: FileAccess.open("user://dica.cfg", FileAccess.WRITE).store_string("visto") # só na primeira vez, mesmo que feche sem tocar em Entendi
 	if not app and bool(JavaScriptBridge.eval("!!window.semPlaca", true)): sem_placa = true; jogo.amb.nivel = 0; jogo.amb.resol = 0
@@ -96,12 +98,12 @@ func carrega() -> void:
 	if f.load("user://opcoes.cfg") != OK: return
 	var j = jogo
 	j.auto = f.get_value("o", "auto", j.auto); j.ajuda = f.get_value("o", "ajuda", j.ajuda); j.numeros_on = f.get_value("o", "num", j.numeros_on); j.tremor_on = f.get_value("o", "tremor", true); j.luzes_on = f.get_value("o", "luzes", true)
-	sens = f.get_value("o", "sens", sens); fov = clampi(f.get_value("o", "fov", fov), 0, 7); visual_arma = f.get_value("o", "arma", 1 if f.get_value("o", "nitida", false) else 0); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8)
+	sens = f.get_value("o", "sens", sens); fov = clampi(f.get_value("o", "fov", fov), 0, 7); visual_arma = f.get_value("o", "arma", 1 if f.get_value("o", "nitida", false) else 0); Som.vol_fx = f.get_value("o", "vfx", 8); Som.vol_mus = f.get_value("o", "vmus", 8); fps_on = f.get_value("o", "fps", false); alta = f.get_value("o", "alta", false)
 	var n: int = f.get_value("o", "efeitos", -1)
 	if n >= 0: j.amb.auto = false; j.amb.nivel = n
 func salva() -> void:
 	var f := ConfigFile.new(); var j = jogo
-	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["luzes", j.luzes_on], ["sens", sens], ["fov", fov], ["arma", visual_arma], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
+	for q in [["auto", j.auto], ["ajuda", j.ajuda], ["num", j.numeros_on], ["tremor", j.tremor_on], ["luzes", j.luzes_on], ["sens", sens], ["fov", fov], ["arma", visual_arma], ["vfx", Som.vol_fx], ["vmus", Som.vol_mus], ["fps", fps_on], ["alta", alta], ["efeitos", -1 if j.amb.auto else j.amb.nivel]]: f.set_value("o", q[0], q[1])
 	f.save("user://opcoes.cfg")
 var cortina: Control
 func _muda_tela(n: String) -> bool: # o que troca a tela inteira; a pausa fica instantânea
@@ -154,6 +156,8 @@ func _no_menu_ja(n: String) -> void:
 		"sens": sens = i; salva()
 		"fov": fov = i; salva()
 		"arma": visual_arma = i; salva()
+		"fps": fps_on = not fps_on; salva()
+		"qual": alta = i == 1; salva()
 		"vfx": Som.vol_fx = 0 if i == 0 and Som.vol_fx == 1 else i + 1; Som.atualiza(j.zona); Som.toca("moeda", 0.8); salva()
 		"vmus": Som.vol_mus = 0 if i == 0 and Som.vol_mus == 1 else i + 1; salva()
 		"efeitos": j.amb.auto = false; j.amb.nivel = i; j.refaz_ambiente(); salva()
@@ -165,7 +169,7 @@ func arruma() -> void:
 	avisa_t = maxf(0, avisa_t - get_process_delta_time())
 	if pc and not app and Engine.get_process_frames() % 60 == 0: instalar = bool(JavaScriptBridge.eval("!!window.podeInstalar", true))
 	var w := get_window().size; gira = w.y > w.x and (DisplayServer.is_touchscreen_available() or not teclado); var W := float(maxi(w.x, w.y) if gira else w.x); var H := float(mini(w.x, w.y) if gira else w.y); get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; A = 390.0 if not pc or (not teclado and pad == "") else maxf(390, H / maxf(1, roundf(H / 1080 * 5.2) / 4)); k = H / A; L = W / k; scale = Vector2(k, k); size = Vector2(L, A); rotation = PI / 2 if gira else 0.0; position = Vector2(w.x, 0) if gira else Vector2.ZERO
-	jogo.mostrador.size = size; var li: int = jogo.amb.LINHAS[jogo.amb.resol]; var v := Vector2i(int(li * W / H), li); if jogo.vp.size != v: jogo.vp.size = v; jogo.vp2.size = v
+	jogo.mostrador.size = size; var li: int = 540 if alta and pc and jogo.amb.resol == 2 else jogo.amb.LINHAS[jogo.amb.resol]; var v := Vector2i(int(li * W / H), li); if jogo.vp.size != v: jogo.vp.size = v; jogo.vp2.size = v
 	jogo.tela3d.size = v
 	jogo.tela3d.material.set_shader_parameter("tam", Vector2(v))
 	get_node("Desenho").size = size
@@ -471,6 +475,8 @@ func _anda_foco(d: Vector2) -> void:
 func _icone(c: Control, n: String, centro: Vector2, t := 26.0) -> void:
 	c.draw_circle(centro, t * 0.52, TINTA)
 	c.draw_texture_rect(img[n], Rect2(centro - Vector2(t, t) / 2, Vector2(t, t)), false)
+func _fps(c: Control) -> void:
+	if fps_on: _tx(c, "%d FPS" % Engine.get_frames_per_second(), Vector2(L - 16, 58), 18, CREME, 2)
 func _marca(c: Control) -> void: # no menu com controle: moldura no botão escolhido e os ícones
 	if pad == "" or jogo.estado == "jogo" or bot.is_empty(): return
 	if not bot.has(foco):
