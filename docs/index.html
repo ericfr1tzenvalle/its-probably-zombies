@@ -49,6 +49,7 @@ canvas{position:fixed;inset:0;display:block;outline:0;touch-action:none}
 <div id="abre" role="status"><div id="palco"><div id="nome">It's Probably<br><em>Zombies</em></div><div id="pista"><div id="anda"></div><div id="trilho"><i></i></div></div><span id="diz">Baixando o jogo</span><span id="dica">Tiro na cabeça paga mais. Eles não estavam usando mesmo.</span></div></div>
 <script>{const a=()=>document.getElementById('palco').style.setProperty('--e',Math.min(innerWidth/844,innerHeight/390));addEventListener('resize',a);a()}</script>
 <script src="godot.js"></script>
+<script src="turn.js"></script>
 <script>
 // Jogar junto: ligação direta entre os dois aparelhos (WebRTC). O PeerJS só apresenta um ao outro pelo código.
 window.ipz = (() => {
@@ -58,6 +59,15 @@ window.ipz = (() => {
   function carrega() {
     if (window.Peer) return Promise.resolve();
     return new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEERJS; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+  }
+  // Sem chave no turn.js (ou se o serviço não responder) segue só com a ligação direta, como antes.
+  async function retransmissor() {
+    const t = window.TURN; if (!t || !t.app || !t.chave) return undefined;
+    try {
+      const r = await fetch('https://' + t.app.trim() + '.metered.live/api/v1/turn/credentials?apiKey=' + encodeURIComponent(t.chave.trim()), { signal: AbortSignal.timeout(5000) });
+      const lista = r.ok && await r.json();
+      return Array.isArray(lista) && lista.length ? { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...lista] } } : undefined;
+    } catch (e) { return undefined; }
   }
   function falha(m) { estado = 'erro:' + m; }
   function manda(s) { try { if (fio && fio.open) fio.send(s); } catch (e) {} }
@@ -91,9 +101,10 @@ window.ipz = (() => {
   }, 1000);
   function abre(codigo, anfitriao) {
     fecha(); const v = vez; estado = 'abrindo'; dono = anfitriao; sala = codigo;
-    carrega().then(() => {
+    carrega().then(async () => {
+      const extra = await retransmissor();
       if (v !== vez) return;
-      peer = dono ? new Peer(SALA + codigo) : new Peer();
+      peer = dono ? new Peer(SALA + codigo, extra) : new Peer(extra);
       peer.on('error', e => { if (v !== vez || estado === 'ligado' || estado === 'religando') return; falha(e.type === 'peer-unavailable' ? 'Não achei a sala ' + codigo : e.type === 'unavailable-id' ? 'Código em uso, crie outra sala' : 'Sem conexão com o servidor de salas'); });
       peer.on('disconnected', () => { if (v === vez && peer && !peer.destroyed) setTimeout(() => { if (v === vez && peer && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 1000); });
       if (dono) peer.on('connection', c => {
