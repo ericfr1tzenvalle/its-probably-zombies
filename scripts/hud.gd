@@ -369,6 +369,10 @@ func _pinta(c: Control) -> void:
 		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false); _tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
 	if j.rede.ativo: _parceiro(c)
 	if j.caido > 0 and j.rede.ativo and j.rede.fora: _tx(c, "Assistindo o parceiro. Você volta na próxima onda", Vector2(L / 2, A / 2 - 35), 26, CREME, 1)
+	elif j.morte_t >= 0.0:
+		var m: float = j.morte_t; var fecha := smoothstep(0.3, 2.1, m); c.draw_rect(Rect2(0, 0, L, A), Color(0.22 * (1.0 - fecha), 0.0, 0.015, 0.25 + 0.6 * fecha))
+		var borda := A * 0.35 * smoothstep(0.9, 2.3, m); c.draw_rect(Rect2(0, 0, L, borda), Color.BLACK); c.draw_rect(Rect2(0, A - borda, L, borda), Color.BLACK)
+		if m > 0.7: var al := smoothstep(0.7, 1.2, m); _tx(c, "Você morreu", Vector2(L / 2, A / 2 - 30), 52, Color(1.0, 0.27, 0.2, al), 1)
 	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar" if j.voltas() > 0 else "Sem voltas: espere o parceiro" if j.rede.ativo else "Sem voltas", Vector2(L / 2, A / 2 - 45), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, A / 2 - 17), 48, VERDE, 1)
 
 func _parceiro(c: Control) -> void: # vida no canto e nome em cima dele (ou na borda da tela)

@@ -67,7 +67,7 @@ func menu() -> void:
 func limpa() -> void: uso = {}; dash_cd = 0.0; empurrao = Vector2.ZERO; ofusca = 0; raio_ima = []; bombas = []; bomba_t = 3.0; evento = -1; sorteio = {}; niq.st = 0; rol.st = 0; roda.st = 0; dobro.st = 0; trap.t = 0.0; trap.cd = 0.0; torre.t = 0.0; torre.cd = 0.0; missil.n = 0; missil.cd = 0.0; altar = 0; apostado = 0.0; aposta_onda = -1; turbo = 0; ondas_choque.clear(); racha = 0; Z.clear(); fx.clear(); tiros.clear(); itens.clear(); manchas.clear(); numeros.clear(); marcas.clear(); chefe = null; alvo = null; turb.st = false; caixa = {spot = 0, st = "fechada", t = 0.0, usos = 0, k = 0, tampa = 0.0}
 func comeca() -> void:
 	if rede.fase != "ligado": rede.sai()
-	limpa(); estado = "jogo"; energia = false; bateria = 0; zona = 0; vistas = {0: 1}; portas = D.t.DOORS.duplicate(true); P = Vector3(0, 0, 21 * D.E); vel = Vector2.ZERO; vy = 0; yaw = 0; pitch = 0.04; hp = 100; hpm = 100; grana = 500; vant = [0, 0, 0, 0]; caido = 0; quedas = 0; voltas_usadas = 0; volta_extra = 0; onda = 0; faltam = 0; espera = 8; abates = 0; na_testa = 0; chefes_p = 0; gran = 0; dor = 0; clar = 0; swap = 0; rel = 0; tele_cd = 0; protegido = 4.0; levou = false; na_partida = {}
+	limpa(); estado = "jogo"; morte_t = -1.0; energia = false; bateria = 0; zona = 0; vistas = {0: 1}; portas = D.t.DOORS.duplicate(true); P = Vector3(0, 0, 21 * D.E); vel = Vector2.ZERO; vy = 0; yaw = 0; pitch = 0.04; hp = 100; hpm = 100; grana = 500; vant = [0, 0, 0, 0]; caido = 0; quedas = 0; voltas_usadas = 0; volta_extra = 0; onda = 0; faltam = 0; espera = 8; abates = 0; na_testa = 0; chefes_p = 0; gran = 0; dor = 0; clar = 0; swap = 0; rel = 0; tele_cd = 0; protegido = 4.0; levou = false; na_partida = {}
 	armas = [nova_arma(0, "pistola", "")]; ai = 0; var b: Array = [[32.4, 17], [17.3, -10.6], [-12.2, -21.4], [12.2, -22.2], [31.8, -9.4], [-4.6, -3.2]].pick_random(); bat_p = Vector2(b[0], b[1]) * D.E; mundo(); hud.aviso("Prepare-se", "Ache a bateria para ligar as máquinas")
 func mundo() -> void: rede.portas_mudaram(); fis.monta(portas); des.mapa.energia(energia); des.luzes = D.t.luz_on if energia else D.t.luz_off; refaz_ambiente()
 func refaz_ambiente() -> void: des.zona(zona, vizinhas(zona)); amb.muda(zona, vizinhas(zona), energia); Som.ambiente(zona)
@@ -228,7 +228,7 @@ func mata(e: Zumbi, testa: bool) -> void:
 	if ev(10) and e.k != "bola8" and e.k != "banca": explode(meio, 2.8, 60 * pow(1.10, onda - 1))
 	var am := armas[ai]
 	if am.lenda and am.tipo == "escopeta": am.bala = mini(am.pente, am.bala + 3)
-	if meu and not sem_volta and caido > 0 and not rede.fora and voltas() > 0: caido = 0; hp = hpm * VOLTA_VIDA[voltas_usadas]; voltas_usadas += 1; protegido = 3.0; Con.soma("voltas"); hud.aviso("De volta ao jogo", ""); Som.toca("liga", 0.6)
+	if meu and not sem_volta and caido > 0 and morte_t < 0.0 and not rede.fora and voltas() > 0: caido = 0; hp = hpm * VOLTA_VIDA[voltas_usadas]; voltas_usadas += 1; protegido = 3.0; Con.soma("voltas"); hud.aviso("De volta ao jogo", ""); Som.toca("liga", 0.6)
 	if rede.convidado:
 		if e.k == "banca": chefe = null; choca(meio, 1.6)
 		return
@@ -272,8 +272,15 @@ func apanha(d: float) -> void:
 	hp -= d; ferido = 0; dor = minf(1, dor + 0.5); racha = maxf(racha, 0.7); treme = maxf(treme, 0.25); Som.toca("g1", 0.6, 0.7); Input.vibrate_handheld(30)
 	if hp <= 0: hp = 0; quedas += 1; caido = maxf(12.0, 20.0 - quedas * 2.0) if rede.ativo else maxf(4, 11 - quedas * 1.6); if armas[ai].bala + armas[ai].res < 3: armas[ai].bala = armas[ai].pente
 	if hp <= 0 and voltas() == 0 and not rede.ativo: caido = 0.001 # sem volta sozinho: acabou
+var morte_t := -1.0 # sozinho: a queda aparece antes da tela de fim
+const MORTE_DURA := 2.4
+func tombo() -> float: var q := clampf(morte_t / 0.8, 0.0, 1.0); return q * q
 func fim() -> void:
 	if estado == "fim": return
+	if not rede.ativo and estado == "jogo":
+		if morte_t < 0.0: morte_t = 0.0; caido = 1.0; atirando = false; dor = 1.0; racha = 1.0; treme = 0.6; uso = {}; Som.toca("g1", 1.0, 0.45); Input.vibrate_handheld(220)
+		if morte_t < MORTE_DURA: return
+		morte_t = -1.0
 	hud.passe.comeca(self); hud.cortina.abre(); rede.fora = false; estado = "fim"; hud.aba = ""; hud.novo = onda - 1 > recorde; if onda - 1 > recorde: recorde = onda - 1; var cf := ConfigFile.new(); cf.set_value("r", "ondas", recorde); cf.save("user://recorde.cfg"); Con.leva()
 # ---------- efeitos
 func estrela(p: Vector3, s: float, c: Color, l := 0.08) -> void: fx.append({k = "s", p = p, s = s, c = c, t = 0.0, l = l, r = randf() * TAU})
@@ -686,8 +693,11 @@ func passo(dt: float) -> void:
 		if rede.ativo:
 			if rede.caido_passo(dt): fim(); return
 			if not rede.fora and caido > 0: caido = maxf(0.001, caido - dt) # levantado agora mesmo: não volta a cair
+		elif morte_t >= 0.0:
+			morte_t += dt; caido = 1.0
+			if morte_t >= MORTE_DURA and not hud.cortina.ocupada(): hud.cortina.troca(fim)
 		else:
-			caido -= dt; if caido <= 0: fim(); return
+			caido -= dt; if caido <= 0: fim()
 	elif ferido > 4.5: hp = minf(hpm, hp + dt * 22)
 	if apostado > 0:
 		if onda > aposta_onda or (onda == aposta_onda and espera > 0): apostado = 0.0 # acabou a onda: a vida volta a subir
@@ -739,7 +749,7 @@ func camera() -> void:
 		c.fov = hud.FOVS[hud.fov]; c.transform = Transform3D(Basis.IDENTITY, de).looking_at(base + frente * 3.0, Vector3.UP); return
 	olho_yaw = yaw
 	if estado == "menu": var a := sin(T * 0.22) * 0.14; c.fov = rad_to_deg(0.8); c.transform = Transform3D(Basis.from_euler(Vector3(0.15, a + 0.06, 0)), Vector3((2.8 + sin(a) * 8) * D.E, 1.35, (14 + cos(a) * 8) * D.E))
-	else: c.fov = hud.FOVS[hud.fov] + rad_to_deg(fk * 0.045); c.transform = Transform3D(Basis.from_euler(Vector3(pitch + randf_range(-1, 1) * treme * 0.02 * float(tremor_on), yaw + randf_range(-1, 1) * treme * 0.02 * float(tremor_on), 0.14 if caido > 0 else 0.0)), P + Vector3(0, (0.55 if caido > 0 else 1.62) + absf(cos(bob)) * 0.035, 0))
+	else: c.fov = hud.FOVS[hud.fov] + rad_to_deg(fk * 0.045); c.transform = Transform3D(Basis.from_euler(Vector3(pitch + randf_range(-1, 1) * treme * 0.02 * float(tremor_on), yaw + randf_range(-1, 1) * treme * 0.02 * float(tremor_on), lerpf(0.14, 0.95, tombo()) if caido > 0 else 0.0)) * Basis(Vector3.RIGHT, 0.3 * tombo()), P + Vector3(0, (lerpf(0.55, 0.16, tombo()) if caido > 0 else 1.62) + absf(cos(bob)) * 0.035, 0))
 func passo_novos(dt: float) -> void:
 	ofusca = maxf(0, ofusca - dt)
 	if raio_ima.size():
