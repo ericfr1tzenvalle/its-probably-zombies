@@ -13,19 +13,14 @@ func testa() -> void:
 	var plano = j.plano
 	j.rede = j.REDE.new(j)
 	j.portas = dados.t.DOORS.duplicate(true); j.fis = load("res://scripts/fisica.gd").new(); j.fis.monta(j.portas)
-	for onda in range(1, 6):
-		confere(is_equal_approx(j.ONDAS.dano_inimigo(onda), 1.56 * (1 + onda * 0.045)), "dano inicial preservado")
-	for onda in range(1, 100):
-		confere(j.ONDAS.dano_inimigo(onda + 1) >= j.ONDAS.dano_inimigo(onda), "dano monotônico")
-		confere(j.ONDAS.atraso_cura(onda + 1) >= j.ONDAS.atraso_cura(onda), "atraso monotônico")
-		confere(j.ONDAS.taxa_cura(onda + 1) <= j.ONDAS.taxa_cura(onda), "cura monotônica")
-	confere(is_equal_approx(j.ONDAS.dano_inimigo(100), 1.56 * 2.6), "dano limitado")
-	confere(is_equal_approx(j.ONDAS.atraso_cura(100), 6.0) and is_equal_approx(j.ONDAS.taxa_cura(100), 12.0), "cura limitada")
-	j.onda = 1; j.espera = 0; j.hp = 40; j.hpm = 100; j.ferido = 5.5; j.cura_passiva(1)
-	confere(is_equal_approx(j.hp, 62.0), "primeiras ondas curam como antes")
-	j.onda = 12; j.hp = 40; j.ferido = 5.5; j.cura_passiva(1)
-	confere(is_equal_approx(j.hp, 40.0), "onda avançada não cura cedo")
-	j.ferido = 7; j.cura_passiva(1); confere(is_equal_approx(j.hp, 52.0), "onda avançada cura 12 por segundo")
+	# Compara diretamente com as fórmulas anteriores ao P2, inclusive ondas altas.
+	for onda in range(1, 101):
+		j.onda = onda; j.espera = 0; j.hp = 40; j.hpm = 100
+		confere(is_equal_approx(j.ONDAS.dano_inimigo(onda), 1.56 * (1 + minf(1.4, onda * 0.045))), "dano original na onda %d" % onda)
+		j.ferido = 4.5; j.cura_passiva(1)
+		confere(is_equal_approx(j.hp, 40.0), "espera original na onda %d" % onda)
+		j.ferido = 4.6; j.cura_passiva(1)
+		confere(is_equal_approx(j.hp, 62.0), "cura original na onda %d" % onda)
 	j.espera = 8; j.hp = 40; j.ferido = 7; j.cura_passiva(1); confere(is_equal_approx(j.hp, 62.0), "entre ondas cura normal")
 	j.hp = 95; j.cura_passiva(1); confere(is_equal_approx(j.hp, 100.0), "vida máxima respeitada")
 	var e = j.Zumbi.new(); e.d = {dmg = 17}

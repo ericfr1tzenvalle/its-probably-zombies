@@ -25,17 +25,9 @@ var abates := 0
 var testas := 0
 var dist := 0.0
 
-# P2: mantém a introdução acessível; pressão cresce aos poucos depois da onda 3.
+# Progressão original: os inimigos ficam mais inteligentes, não mais punitivos.
 static func dano_inimigo(onda: int) -> float:
-	var comum := minf(1.4, maxf(0, onda) * 0.045)
-	var extra := minf(0.2, maxf(0, onda - 5) * 0.012)
-	return 1.56 * (1.0 + comum + extra)
-
-static func atraso_cura(onda: int) -> float:
-	return lerpf(4.5, 6.0, clampf((onda - 2) / 10.0, 0, 1))
-
-static func taxa_cura(onda: int) -> float:
-	return lerpf(22.0, 12.0, clampf((onda - 2) / 10.0, 0, 1))
+	return 1.56 * (1.0 + minf(1.4, onda * 0.045))
 
 # Memória espacial apenas do esquadrão atual, não muda o número ou composição.
 var pontos: Array[Vector2] = []

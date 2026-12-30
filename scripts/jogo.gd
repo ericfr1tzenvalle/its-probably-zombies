@@ -310,11 +310,8 @@ func dash() -> void: # arranco curto para onde está andando; parado, pula para 
 	empurrao += Vector2(m.x * cs - m.y * sn, -m.x * sn - m.y * cs) * DASH_V; dash_cd = DASH_CD; Som.toca("carta", 0.8, 0.55); fumaca(P + Vector3(0, 0.15, 0), 5, D.c("areia"), 1.0)
 func voltas() -> int: return maxi(0, 2 + volta_extra - voltas_usadas) # quantas vezes ainda levanta matando
 func cura_passiva(dt: float) -> void:
-	# Cura entre ondas continua igual; apenas a recuperação em combate é calibrada.
-	var em_onda := espera <= 0 and onda > 0
-	var atraso := ONDAS.atraso_cura(onda) if em_onda else 4.5
-	var taxa := ONDAS.taxa_cura(onda) if em_onda else 22.0
-	if ferido > atraso: hp = minf(hpm, hp + minf(dt, ferido - atraso) * taxa)
+	# Recuperação original em todas as ondas.
+	if ferido > 4.5: hp = minf(hpm, hp + dt * 22)
 func apanha(d: float) -> void:
 	if rede.mirando:
 		if d > 0: rede.manda({t = "d", d = d})
