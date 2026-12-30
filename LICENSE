@@ -1,0 +1,34 @@
+It's Probably Zombies
+Copyright (c) 2026 ericfr1tzenvalle. Todos os direitos reservados.
+
+O jogo, incluindo código, shaders, mapas, arte, textos, nome e identidade visual
+criados para este projeto, pertence ao autor.
+
+Sem autorização prévia e por escrito do autor, não é permitido:
+
+- modificar o jogo ou criar versões derivadas dele;
+- copiar, redistribuir ou publicar o jogo ou partes dele, em qualquer lugar;
+- vender ou usar o jogo, ou partes dele, com fins comerciais;
+- apresentar o jogo, ou partes dele, como sendo de outra pessoa.
+
+É permitido jogar pela página oficial:
+https://ericfr1tzenvalle.github.io/its-probably-zombies/
+
+O GitHub permite, pelos termos de uso dele, que repositórios públicos sejam
+vistos e copiados (fork) dentro da própria plataforma. Isso não autoriza
+modificar, redistribuir nem usar o jogo.
+
+O jogo é fornecido como está, sem garantias.
+
+--------------------------------------------------------------------------
+Componentes de terceiros
+
+Esta licença NÃO se aplica a eles. Cada um continua com a própria licença:
+
+- Modelos, texturas, efeitos, músicas e sons de Kenney, KayKit, Quaternius,
+  ambientCG, OpenGameArt e Free Firearm Sound Library: CC0 (domínio público)
+- Ícones de controle e teclado, de Xelu: CC0
+- Fonte Jersey 10: SIL Open Font License (OFL)
+- Modelo das mãos: MIT, Copyright (c) 2019 Amazon
+  (texto em maos3d/LICENCA_MAO_MIT.txt)
+- Motor Godot: MIT (https://godotengine.org/license)

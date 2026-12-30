@@ -111,4 +111,8 @@ godot --headless --path . --script res://ferramentas/monta.gd
 
 **Autor:** [ericfr1tzenvalle](https://github.com/ericfr1tzenvalle)
 
-Modelos, texturas, efeitos, músicas e sons de terceiros são CC0 (Kenney, KayKit, Quaternius, ambientCG, OpenGameArt e Free Firearm Sound Library). Ícones de controle e teclado de Xelu (CC0). Fonte Jersey 10, licença OFL. Motor [Godot](https://godotengine.org), licença MIT.
+Modelos, texturas, efeitos, músicas e sons de terceiros são CC0 (Kenney, KayKit, Quaternius, ambientCG, OpenGameArt e Free Firearm Sound Library). Ícones de controle e teclado de Xelu (CC0). Modelo das mãos da Amazon, licença MIT. Fonte Jersey 10, licença OFL. Motor [Godot](https://godotengine.org), licença MIT.
+
+## Licença
+
+Todos os direitos reservados. Não é permitido modificar, copiar ou redistribuir o jogo sem autorização do autor. Veja [LICENSE](LICENSE); componentes de terceiros mantêm as próprias licenças.
