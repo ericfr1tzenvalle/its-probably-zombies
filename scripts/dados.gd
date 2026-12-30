@@ -2,6 +2,7 @@ extends Node
 ## Tabelas do jogo (armas, inimigos, portas, colisão, navegação), lidas de dados/dados.json.
 const CASSINO := preload("res://scripts/cassino.gd")
 const GERADOR := preload("res://scripts/gerador.gd")
+const VEICULOS := preload("res://scripts/colisao_veiculos.gd")
 const CARRO = preload("res://scripts/carro.gd")
 const E := 1.15 # quanto o mundo é mais largo que o desenho original (só na horizontal)
 var t: Dictionary
@@ -9,6 +10,7 @@ var col: Array[PackedFloat32Array] = []
 var vida := Vector2(-6.5 * E, 23.2) # máquina de Vida extra, no Pátio # x0 x1 y0 y1 z0 z1
 const VIDA_EXTRA := false # máquina de vida extra desativada por enquanto
 var camada := {}
+var col_veiculos := []
 var nav_h: PackedFloat32Array
 var NX := 0
 var NZ := 0
@@ -23,6 +25,7 @@ func _ready() -> void:
 	nav_h = PackedFloat32Array(t.NAV.h); NX = int(t.NAV.NX); NZ = int(t.NAV.NZ); OX = t.NAV.N0X; OZ = t.NAV.N0Z
 	CASSINO.solidos(self)
 	GERADOR.solidos(self)
+	col_veiculos = VEICULOS.prepara(E)
 func _esc(a: Array, idx: Array) -> void: for i in idx: a[i] *= E
 func _alarga() -> void:
 	for c in t.COL: _esc(c, [0, 1, 4, 5])

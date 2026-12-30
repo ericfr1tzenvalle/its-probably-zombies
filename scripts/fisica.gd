@@ -1,6 +1,7 @@
 class_name Fisica
 ## Colisão por caixas e navegação em grade, iguais às do jogo web.
 var col: Array[PackedFloat32Array] = []
+var col_raio: Array[PackedFloat32Array] = []
 var _g := {}
 var bloq := {}
 var dist: PackedFloat32Array
@@ -16,6 +17,13 @@ func monta(portas: Array) -> void:
 		for i in range(-3, 4):
 			for w in [-0.45, 0.0, 0.45]:
 				if absf(i * 0.7) <= h: bloq[cel(g[0] + (i * 0.7 if x else w), g[1] + (w if x else i * 0.7))] = 1
+	# Só os raios usam a silhueta real dos veículos. Movimento mantém os sólidos da navegação.
+	var substituidas := {}
+	for v in D.col_veiculos:
+		if v.caixa >= 0: substituidas[v.caixa] = true
+	col_raio.clear()
+	for i in col.size():
+		if not substituidas.has(i): col_raio.append(col[i])
 	for i in col.size():
 		var c := col[i]
 		for a in range(floori((c[0] - 1.4) / 4), floori((c[1] + 1.4) / 4) + 1):
@@ -58,9 +66,12 @@ func raio(o: Vector3, d: Vector3, m: float) -> Array: # [distância, normal ou n
 	var t := m; var n = null
 	if d.y < 0 and -o.y / d.y < t: t = -o.y / d.y; n = Vector3.UP
 	var ix := 1.0 / d.x if absf(d.x) > 1e-7 else 1e9; var iz := 1.0 / d.z if absf(d.z) > 1e-7 else 1e9
-	for c in col:
+	for c in col_raio:
 		var ta := (c[0] - o.x) * ix; var tb := (c[1] - o.x) * ix; var tc := (c[4] - o.z) * iz; var td := (c[5] - o.z) * iz; if maxf(minf(ta, tb), minf(tc, td)) > minf(maxf(ta, tb), minf(maxf(tc, td), t)): continue
 		var h := caixa(o, d, c[0], c[1], c[2], c[3], c[4], c[5], t); if h.size() and h[0] < t: t = h[0]; n = Vector3.ZERO; n[h[1]] = h[2]
+	for v in D.col_veiculos:
+		var h := D.VEICULOS.raio(v, o, d, t)
+		if h.size() and h[0] >= 0.0 and h[0] < t: t = h[0]; n = h[1]
 	return [t, n]
 func cel(x: float, z: float) -> int: return clampi(floori(z / D.E - D.OZ), 0, D.NZ - 1) * D.NX + clampi(floori(x / D.E - D.OX), 0, D.NX - 1)
 func _alt(c: int) -> float: return 9.0 if bloq.has(c) else D.nav_h[c]
