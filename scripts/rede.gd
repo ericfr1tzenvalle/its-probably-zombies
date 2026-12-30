@@ -149,7 +149,7 @@ func _trata(m: Dictionary) -> void:
 			if convidado: _aplica(m)
 		"h": # convidado acertou um zumbi
 			var e = _zumbi(int(m.i))
-			if e and not e.morto: autor = true; j.fere(e, m.d, m.v, m.el, _v(m.p), m.b); autor = false
+			if e and not e.morto: autor = true; j.fere(e, m.d, m.v, m.el, _v(m.p), m.b, str(m.get("arma", ""))); autor = false
 		"m": _morte(m)
 		"d": j.apanha(m.d); if m.has("e"): j.empurrao += Vector2(m.e[0], m.e[1])
 		"tz":
@@ -208,6 +208,7 @@ func _aplica(m: Dictionary) -> void:
 
 func segue(dt: float) -> void: # no lugar de passo_zumbis, do lado do convidado
 	for e in j.Z:
+		e.impacto = move_toward(e.impacto, 0.0, j.IMPACTO_RECUPERA * dt)
 		e.t += dt; e.fl = maxf(0, e.fl - dt * 9); e.fln *= exp(-dt * 9); e.pousa = maxf(0, e.pousa - dt * 4.5); e.atk = maxf(0, e.atk - dt)
 		e.p = e.p.lerp(e.alvo_p, 1 - exp(-dt * 14)) if e.p.distance_to(e.alvo_p) < 5 else e.alvo_p
 

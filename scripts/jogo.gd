@@ -4,6 +4,7 @@ class Zumbi:
 	var k: String; var pele: String; var d: Dictionary; var p := Vector3.ZERO; var vy := 0.0; var v := Vector2.ZERO; var hp := 0.0; var hpm := 0.0; var t := 0.0; var atk := 0.0; var cd := 0.0; var fl := 0.0; var fln := 0.0; var st := 0.0; var fogo := 0.0; var fogo_d := 0.0; var fogo_t := 0.0; var fogo_fora := false; var acido := 0.0
 	var s := 1.0; var spd := 1.0; var lado := 1.0; var wk := 0.0; var pos := 0.0; var pousa := 0.0; var longe := 1.0; var ent = null; var ent_t := 0.0; var ent_T := 1.0; var ar := false; var morto := false; var sem_cabeca := false; var q := -1.0; var em := Vector2.ZERO; var chefe := ""; var ve := true; var ve_t := 0.0; var pf := false; var perto := false; var num = null; var choq := 0.0; var fim_el := 1
 	var id := 0; var segue := false; var alvo_p := Vector3.ZERO
+	var impacto := 0.0 # resistência temporária a impactos sucessivos (0 a 1)
 	var novo := ""; var fora_t := 0.0; var ho := 0.0; var act := 0; var feito := false; var cd2 := 3.0; var esp := 0.0; var festa := 0.0; var dash := 0.0; var dir := Vector2.ZERO; var fase := 0; var mascara := 0.0
 class Arma:
 	var tipo: String; var rar := 0; var el := ""; var dano := 0.0; var pente := 1; var bala := 1; var res := 1; var nome := ""; var pap := 0; var n := 0; var rec := 1.0; var lenda := false; var lvl := 0
@@ -18,6 +19,11 @@ var breu := 0.0
 var avisada := -1 # última onda cujo "vem aí" já foi mostrado
 var empurrao := Vector2.ZERO; var dash_cd := 0.0; const DASH_CD := 2.5; const DASH_V := 16.0; const PANCADA_R := 4.5; const PANCADA_M := 1.1; var ofusca := 0.0; var raio_ima := []; var bomba_t := 0.0; var bombas := []; var sem_volta := false # dano de míssil, bombardeio, torre ou armadilha não levanta
 const EV := [["Chuva de Fichas", "Dinheiro em dobro"], ["Gravidade de Lua", "Todo mundo pula alto"], ["Cabeçudos", "Cabeças enormes, tiro na testa vale mais"], ["Casa Cheia", "Mais inimigos, prêmio no fim da onda"], ["Sangue Quente", "Inimigos rápidos; cada abate cura"], ["Bala de Ouro", "Seu dano dobra nesta onda"], ["Noite de Gala", "Escurece, mas os prêmios são melhores"], ["Palhaçada", "Só palhaço, e eles explodem em cadeia"], ["Matilha", "Uma onda de cachorros"], ["Chão de Gelo", "Você e eles escorregam"], ["Tudo Explode", "Cada morte explode e leva os vizinhos"], ["Bombardeio", "Saia dos círculos no chão"], ["Munição Infinita", "Atire sem gastar bala"], ["Só na Cabeça", "Tiro no corpo quase não faz nada"], ["Gigantes", "Poucos, enormes e valem mais"], ["Tudo ou Nada", "Você e eles batem o dobro"], ["Adaptar", "Os zumbis aprendem com a sua última onda"]]
+# Impactos isolados mantêm a reação original. Rajadas acumulam resistência, que
+# some quando o inimigo fica um tempo sem receber dano. Não altera o dano.
+const IMPACTO_ACUMULO := 0.4
+const IMPACTO_RECUPERA := 1.3
+const IMPACTO_EMPURRA_MIN := 0.10
 const FORCA := [1.0, 1.25, 1.55, 1.9, 2.4] # dano por raridade
 const TURB := [1.0, 2.0, 3.6, 6.0] # dano por nível da Turbinadora
 const RESERVA := {pistola = 6, revolver = 6, smg = 5.5, escopeta = 5.5, fuzil = 5, precisao = 5.5, lanca = 3, tambor = 4, plasma = 5, besta = 6, chamas = 3, granada = 3} # pentes guardados
@@ -174,11 +180,11 @@ func atira() -> void:
 			anim("p_brilho", pf + w[1] * 0.06, minf(0.42, 0.06 + w[0] * 0.07), 0.13, c, 0.8, 0, randf() * TAU);
 			if i < 2: anim("fumaca_p", pf + w[1] * 0.12, minf(0.45, 0.08 + w[0] * 0.07), 0.45, Color(0.75, 0.7, 0.62), 0, 0.4, randf() * TAU)
 			if i < 3: fx.append({k = "d", p = pf, v = w[1] * 2 + Vector3(randf_range(-1, 1), randf_range(1, 3), randf_range(-1, 1)), s = 0.07, c = D.c("areia"), t = 0.0, l = 0.4, r = 0.0})
-func fere(e: Zumbi, d: float, testa: bool, el: String, p: Vector3, bala := false) -> void:
+func fere(e: Zumbi, d: float, testa: bool, el: String, p: Vector3, bala := false, arma_impacto := "") -> void:
 	if e.morto: return
 	if rede.convidado:
 		if rede.so_efeito: return
-		rede.manda({t = "h", i = e.id, d = d, v = testa, el = el, p = [p.x, p.y, p.z], b = bala})
+		rede.manda({t = "h", i = e.id, d = d, v = testa, el = el, p = [p.x, p.y, p.z], b = bala, arma = armas[ai].tipo})
 	if e.acido > 0: d *= 1.3
 	if ev(5) or ev(15): d *= 2
 	if ev(13) and bala and not testa: d *= 0.25
@@ -186,13 +192,32 @@ func fere(e: Zumbi, d: float, testa: bool, el: String, p: Vector3, bala := false
 	if e.novo != "":
 		d = N.recebe(self, e, d, testa, bala, p)
 		if d <= 0: return
-	e.hp -= d; e.fl = 1; if e.k != "banca" and e.k != "caca" and e.k != "guindaste": e.st = maxf(e.st, 0.07)
+	# A arma de quem disparou determina o impacto, inclusive no cooperativo.
+	var b := {}
+	if bala:
+		var tipo_impacto: String = armas[ai].tipo
+		if rede.autor:
+			if D.t.WT.has(arma_impacto): tipo_impacto = arma_impacto
+			elif D.t.WT.has(rede.r_arma): tipo_impacto = rede.r_arma
+		b = D.t.WT[tipo_impacto]
+	var fator_impacto := 1.0 - e.impacto
+	# Espingardas dividem o acúmulo pelos chumbinhos, para não tratar um tiro como uma rajada.
+	e.impacto = minf(1.0, e.impacto + IMPACTO_ACUMULO / (maxi(1, int(b.pel)) if bala else 1))
+	e.hp -= d; e.fl = 1
+	if e.k != "banca" and e.k != "caca" and e.k != "guindaste": e.st = maxf(e.st, 0.07 * fator_impacto)
 	if e.num != null and e.num.t < 0.05 and bala:
 		e.num.v += roundi(d)
 		if testa: e.num.g = true; e.num.c = Color("#8fe02c")
 	else: e.num = {p = p + Vector3(randf_range(-0.15, 0.15), 0.2, 0), v = roundi(d), g = testa, c = Color("#8fe02c") if testa else Color(D.t.ELS[el].s) if el != "" else Color.WHITE, t = 0.0, x = randf_range(-1.2, 1.2)}; numeros.append(e.num)
 	if bala:
-		var b: Dictionary = D.t.WT[armas[ai].tipo]; var hv := 0.04 if e.k == "banca" else 0.18 if e.k == "caca" else 1.0; var dr := Vector2(e.p.x - P.x, e.p.z - P.z).normalized(); e.v += dr * (0.55 if b.pel > 1 else 1.1 + b.rec) * hv * (1.4 if testa else 1.0); e.fln = minf(1, e.fln + (0.8 if testa else 0.3) * hv * (0.4 if b.pel > 1 else 1.0)); if testa and hv == 1: e.st = maxf(e.st, 0.2)
+		var hv := 0.04 if e.k == "banca" else 0.18 if e.k == "caca" else 1.0
+		var origem: Vector3 = rede.r_alvo if rede.autor else P
+		var dr := Vector2(e.p.x - origem.x, e.p.z - origem.z).normalized()
+		var impulso := lerpf(IMPACTO_EMPURRA_MIN, 1.0, fator_impacto)
+		e.v += dr * (0.55 if b.pel > 1 else 1.1 + b.rec) * hv * (1.4 if testa else 1.0) * impulso
+		# O flash de dano continua em todos os acertos; só a pose de cambalear diminui.
+		e.fln = minf(1, e.fln + (0.8 if testa else 0.3) * hv * (0.4 if b.pel > 1 else 1.0) * fator_impacto)
+		if testa and hv == 1: e.st = maxf(e.st, 0.2 * fator_impacto)
 	if el == "fogo" and e.pele != "bombeiro": e.fogo = 3; e.fogo_d = maxf(e.fogo_d, d * 0.22); e.fogo_fora = sem_volta
 	if el == "acido": e.acido = 4
 	if el == "choque": e.choq = 0.35
@@ -348,6 +373,7 @@ func passo_zumbis(dt: float) -> void:
 func passo_zumbi(e: Zumbi, dt: float) -> void:
 	if true:
 		e.t += dt; e.choq = maxf(0, e.choq - dt); e.fl = maxf(0, e.fl - dt * 9); e.fln *= exp(-dt * 9); e.pousa = maxf(0, e.pousa - dt * 4.5)
+		e.impacto = move_toward(e.impacto, 0.0, dt * IMPACTO_RECUPERA)
 		if e.ent != null: ent_passo(e, dt); return
 		var dx := P.x - e.p.x; var dz := P.z - e.p.z; var dist := sqrt(dx * dx + dz * dz); var gr := e.k == "banca"; e.longe -= dt
 		if e.longe < 0 and D.zona(e.p.x, e.p.z) < 0: entra(e, entrada()); return
