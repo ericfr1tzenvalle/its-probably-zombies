@@ -50,15 +50,30 @@ func empurra(p: Vector3, r: float, passo: float, alt: float) -> Vector3:
 			elif k == 2: p.z = c[4] - r
 			else: p.z = c[5] + r
 	return p
-# Limite de jogo, independente da altura: não interfere nos raios nem nos inimigos.
-# Só atravessa uma fronteira entre setores por uma porta realmente aberta.
-func passagem_jogador(a: Vector3, b: Vector3, portas: Array) -> bool:
+# Apenas a fronteira externa é intransponível, mesmo acima dos muros.
+# A colisão física normal decide se o jogador consegue pular os portões internos.
+func passagem_jogador(b: Vector3) -> bool:
+	return D.zona(b.x, b.z) >= 0
+
+func move_jogador(a: Vector3, d: Vector2) -> Vector3:
+	var b := empurra(a + Vector3(d.x, 0, d.y), 0.38, 0.5, 1.6)
+	if passagem_jogador(b): return b
+	# Desliza ao longo do limite, em vez de prender o movimento diagonal.
+	if absf(d.x) > 0.00001:
+		b = empurra(a + Vector3(d.x, 0, 0), 0.38, 0.5, 1.6)
+		if passagem_jogador(b): return b
+	if absf(d.y) > 0.00001:
+		b = empurra(a + Vector3(0, 0, d.y), 0.38, 0.5, 1.6)
+		if passagem_jogador(b): return b
+	return a
+
+# Só conta uma travessia efetiva por cima de um portão ainda fechado.
+# Não conta teleporte, reviver, andar por uma passagem aberta ou pular no lugar.
+func pulou_portao(a: Vector3, b: Vector3, portas: Array) -> bool:
 	var za := D.zona(a.x, a.z); var zb := D.zona(b.x, b.z)
-	if zb < 0: return false
-	if za == zb: return true
-	if za < 0: return true
+	if za < 0 or zb < 0 or za == zb: return false
 	for d in portas:
-		if not d.open or not ((za == int(d.z[0]) and zb == int(d.z[1])) or (za == int(d.z[1]) and zb == int(d.z[0]))): continue
+		if d.open or not ((za == int(d.z[0]) and zb == int(d.z[1])) or (za == int(d.z[1]) and zb == int(d.z[0]))): continue
 		var g: Array = d.g
 		var eixo := 2 if g[3] == "x" else 0
 		var lateral := 0 if eixo == 2 else 2
@@ -67,20 +82,8 @@ func passagem_jogador(a: Vector3, b: Vector3, portas: Array) -> bool:
 		var t: float = (g[1 if eixo == 2 else 0] - a[eixo]) / delta
 		if t < -0.001 or t > 1.001: continue
 		var centro: float = g[0 if eixo == 2 else 1]
-		if absf(lerpf(a[lateral], b[lateral], clampf(t, 0, 1)) - centro) <= g[2] * 0.5 - 0.38: return true
+		if lerpf(a.y, b.y, t) >= g[4] - 0.5 and absf(lerpf(a[lateral], b[lateral], t) - centro) <= g[2] * 0.5: return true
 	return false
-
-func move_jogador(a: Vector3, d: Vector2, portas: Array) -> Vector3:
-	var b := empurra(a + Vector3(d.x, 0, d.y), 0.38, 0.5, 1.6)
-	if passagem_jogador(a, b, portas): return b
-	# Desliza ao longo do limite, em vez de prender o movimento diagonal.
-	if absf(d.x) > 0.00001:
-		b = empurra(a + Vector3(d.x, 0, 0), 0.38, 0.5, 1.6)
-		if passagem_jogador(a, b, portas): return b
-	if absf(d.y) > 0.00001:
-		b = empurra(a + Vector3(0, 0, d.y), 0.38, 0.5, 1.6)
-		if passagem_jogador(a, b, portas): return b
-	return a
 
 # Atalhos da IA precisam caber no chão e na colisão de movimento, não só na linha de tiro.
 func caminho_intercepta(a: Vector3, b: Vector3, r: float) -> bool:

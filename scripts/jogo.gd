@@ -85,6 +85,17 @@ func vizinhas(z: int) -> Array:
 	for d in portas:
 		if d.open and (int(d.z[0]) == z or int(d.z[1]) == z): r.append(int(d.z[1]) if int(d.z[0]) == z else int(d.z[0]))
 	return r
+func setores_ligados(a: int, b: int) -> bool:
+	if a < 0 or b < 0: return false
+	var visitados := [a]; var i := 0
+	while i < visitados.size():
+		if visitados[i] == b: return true
+		for z in vizinhas(visitados[i]):
+			if not z in visitados: visitados.append(z)
+		i += 1
+	return false
+func registra_pulo_portao(a: Vector3, b: Vector3) -> void:
+	if caido <= 0 and not Con.feitas.has("vip_sem_ingresso") and fis.pulou_portao(a, b, portas): Con.recorde("pulo_portao", 1)
 # ---------- armas
 func sorteia_rar(s := 0.0) -> int:
 	var w := [46 - s * 4, 28.0, 15 + s, 8 + s * 1.2, 3 + s * 0.8]; var tot := 0.0
@@ -346,13 +357,14 @@ func explode(p: Vector3, r: float, d: float, em_mim := 0.0, el := "") -> void:
 	if em_mim > 0 and q < r * 0.9 and absf(P.y + 0.8 - p.y) < 2.5: apanha(em_mim * (1 - q / r * 0.5))
 # ---------- inimigos
 func entrada(minimo := 6.5) -> Array:
-	var l := []; var areas := vizinhas(zona); var quem := P
+	var l := []; var alvo_zona := D.zona(P.x, P.z) if rede.mirando else zona; if alvo_zona < 0: alvo_zona = zona
+	var areas := vizinhas(alvo_zona); var quem := P
 	if rede.ativo and not rede.mirando:
 		for z in vizinhas(rede.r_zona): if not z in areas: areas.append(z)
 		if randf() < 0.5: quem = rede.R
 	for z in areas:
 		for b in D.t.ENTR[z]: var d := Vector2(b[3] - quem.x, b[4] - quem.z).length(); if d > minimo: l.append([d, b])
-	l.sort_custom(func(a, b): return a[0] < b[0]); return l.slice(0, 7).pick_random()[1] if l.size() else D.t.ENTR[zona][0]
+	l.sort_custom(func(a, b): return a[0] < b[0]); return l.slice(0, 7).pick_random()[1] if l.size() else D.t.ENTR[alvo_zona][0]
 func entra(e: Zumbi, b: Array) -> void: e.ent = b; e.ent_t = 0; e.ent_T = {cerca = 1.7, janela = 1.25, bueiro = 1.15, queda = 0.85, cova = 1.15}[b[0]]; e.pf = false; e.p = Vector3(b[1], -3, b[2])
 func nasce_zumbi(k: String, p = null) -> Zumbi:
 	if rede.convidado: # quem cria zumbi é o anfitrião
@@ -389,7 +401,11 @@ func passo_zumbi(e: Zumbi, dt: float) -> void:
 		if e.ent != null: ent_passo(e, dt); return
 		var dx := P.x - e.p.x; var dz := P.z - e.p.z; var dist := sqrt(dx * dx + dz * dz); var gr := e.k == "banca"; e.longe -= dt
 		if e.longe < 0 and D.zona(e.p.x, e.p.z) < 0: entra(e, entrada()); return
-		if e.longe < 0: e.longe = 1.2; if dist > (34.0 if gr else 24.0) and fis.dist[fis.cel(e.p.x, e.p.z)] > 34 and not ve(e): entra(e, entrada()); return
+		if e.longe < 0:
+			e.longe = 1.2
+			var caminho := fis.dist[fis.cel(e.p.x, e.p.z)]
+			var separado := caminho > 1e8 and not setores_ligados(D.zona(e.p.x, e.p.z), D.zona(P.x, P.z))
+			if (dist > (34.0 if gr else 24.0) or (separado and (absf(P.y - fis.chao(P.x, P.z, 0.22, P.y, 0.5)) < 0.15) and dist > 5.0)) and caminho > 34 and not ve(e): entra(e, entrada()); return
 		e.st -= dt; e.cd -= dt; e.acido -= dt
 		if e.fogo > 0: e.fogo -= dt; e.fogo_t += dt; if e.fogo_t > 0.4: e.fogo_t = 0; sem_volta = e.fogo_fora; fere(e, e.fogo_d, false, "", e.p + Vector3(0, e.d.h * 0.8, 0)); sem_volta = false; fx.append({k = "p", p = e.p + Vector3(randf_range(-0.3, 0.3), 1, 0), v = Vector3(0, 2, 0), s = 0.5, c = D.c("laranja"), t = 0.0, l = 0.4, r = 0.0}); if e.morto: return
 		var quer := Vector2.ZERO; var rumo := Vector2(dx, dz) / maxf(dist, 0.01); var spd := e.spd * (0.7 if e.acido > 0 else 1.0) * (1.35 if ev(4) else 1.0); var M := (PANCADA_M if e.perto else 0.7) if gr else 0.6 if e.k == "caca" else 0.5 if e.k == "bola8" else 0.45
@@ -722,7 +738,10 @@ func passo(dt: float) -> void:
 	var sp := 5.3 * (1.25 if vant[2] else 1.0) * (0.0 if caido > 0 else 1.0); var sn := sin(yaw); var cs := cos(yaw); vel = vel.lerp(Vector2(m.x * cs - m.y * sn, -m.x * sn - m.y * cs) * sp, 1 - exp(-dt * (1.8 if ev(9) else 14.0 if chao else 4.0)))
 	var anda := (vel + empurrao) * dt; var passos := maxi(1, ceili(anda.length() / 0.25)); dash_cd = maxf(0, dash_cd - dt); empurrao *= exp(-dt * 4.5)
 	var antes_p := P
-	for i in passos: P = fis.move_jogador(P, anda / passos, portas) # também limita saltos e arranco
+	for i in passos:
+		var de := P
+		P = fis.move_jogador(P, anda / passos)
+		registra_pulo_portao(de, P)
 	vel_real = Vector2(P.x - antes_p.x, P.z - antes_p.z) / maxf(dt, 0.001)
 	var fl := fis.chao(P.x, P.z, 0.22, P.y, 0.5); vy -= (6 if ev(1) else 19) * dt; P.y += vy * dt
 	if P.y <= fl: P.y = lerpf(P.y, fl, 0.5) if fl - P.y > 0.05 and chao else fl; vy = 0; chao = true

@@ -251,7 +251,7 @@ func caido_passo(dt: float) -> bool: # devolve true se o jogo acabou para os doi
 	return false
 func _volta() -> void:
 	if not fora: return
-	fora = false; j.caido = 0; j.hp = j.hpm; j.P = R; j.P = j.fis.move_jogador(j.P, Vector2(0.8, 0), j.portas); j.protegido = 4.0; j.hud.aviso("De volta", "")
+	fora = false; j.caido = 0; j.hp = j.hpm; j.P = R; j.P = j.fis.move_jogador(j.P, Vector2(0.8, 0)); j.protegido = 4.0; j.hud.aviso("De volta", "")
 func onda_nova() -> void: if ativo: _volta()
 
 # ---------- parceiro no mundo 3D: boneco animado com a arma na mão
