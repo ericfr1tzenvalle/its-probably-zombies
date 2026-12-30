@@ -47,7 +47,7 @@ var tela3d: TextureRect
 var estado := "menu"
 var T := 0.0
 # jogador
-var P := Vector3(0, 0, 21); var vel := Vector2.ZERO; var vy := 0.0; var yaw := 0.0; var pitch := 0.04; var hp := 100.0; var hpm := 100.0; var ferido := 9.0; var grana := 500; var armas: Array[Arma] = []; var ai := 0
+var P := Vector3(0, 0, 21); var vel := Vector2.ZERO; var vel_real := Vector2.ZERO; var vy := 0.0; var yaw := 0.0; var pitch := 0.04; var hp := 100.0; var hpm := 100.0; var ferido := 9.0; var grana := 500; var armas: Array[Arma] = []; var ai := 0
 @onready var VIDA_EXTRA: bool = D.VIDA_EXTRA
 var cool := 0.0; var rel := 0.0; var relm := 1.0; var swap := 0.0; var rec := 0.0; var bob := 0.0; var chao := true; var treme := 0.0; var coice := 0.0; var clar := 0.0; var clar_c := Color(1, 0.7, 0.3); var fogo_t := 0.0; var fk := 0.0; var rr := 0.0; var dor := 0.0; var gran := 0.0; var turbo := 0.0; var vant := [0, 0, 0, 0]; var caido := 0.0; var quedas := 0; var voltas_usadas := 0; var volta_extra := 0; const VOLTA_VIDA := [0.6, 0.4, 0.3]; const VOLTA_PRECO := 4000; var acerto := 0.0; var acerto_k := 0.0; var na_mira := false; var sway := Vector2.ZERO; var alvo: Zumbi; var alvo_t := 0.0; var alvo_ve := false; var nome_t := 0.0; var vm := Transform3D.IDENTITY; var vm2 := Transform3D.IDENTITY; var maos
 # partida
@@ -73,7 +73,7 @@ func menu() -> void:
 func limpa() -> void: uso = {}; dash_cd = 0.0; empurrao = Vector2.ZERO; ofusca = 0; raio_ima = []; bombas = []; bomba_t = 3.0; evento = -1; sorteio = {}; niq.st = 0; rol.st = 0; roda.st = 0; dobro.st = 0; trap.t = 0.0; trap.cd = 0.0; torre.t = 0.0; torre.cd = 0.0; missil.n = 0; missil.cd = 0.0; altar = 0; apostado = 0.0; aposta_onda = -1; turbo = 0; ondas_choque.clear(); racha = 0; Z.clear(); fx.clear(); tiros.clear(); itens.clear(); manchas.clear(); numeros.clear(); marcas.clear(); chefe = null; alvo = null; turb.st = false; caixa = {spot = 0, st = "fechada", t = 0.0, usos = 0, k = 0, tampa = 0.0}
 func comeca() -> void:
 	if rede.fase != "ligado": rede.sai()
-	limpa(); estado = "jogo"; morte_t = -1.0; energia = false; bateria = 0; zona = 0; vistas = {0: 1}; portas = D.t.DOORS.duplicate(true); P = Vector3(0, 0, 21 * D.E); vel = Vector2.ZERO; vy = 0; yaw = 0; pitch = 0.04; hp = 100; hpm = 100; grana = 500; vant = [0, 0, 0, 0]; caido = 0; quedas = 0; voltas_usadas = 0; volta_extra = 0; onda = 0; faltam = 0; espera = 8; abates = 0; na_testa = 0; chefes_p = 0; gran = 0; dor = 0; clar = 0; swap = 0; rel = 0; tele_cd = 0; protegido = 4.0; levou = false; na_partida = {}
+	limpa(); estado = "jogo"; morte_t = -1.0; energia = false; bateria = 0; zona = 0; vistas = {0: 1}; portas = D.t.DOORS.duplicate(true); P = Vector3(0, 0, 21 * D.E); vel = Vector2.ZERO; vel_real = Vector2.ZERO; vy = 0; yaw = 0; pitch = 0.04; hp = 100; hpm = 100; grana = 500; vant = [0, 0, 0, 0]; caido = 0; quedas = 0; voltas_usadas = 0; volta_extra = 0; onda = 0; faltam = 0; espera = 8; abates = 0; na_testa = 0; chefes_p = 0; gran = 0; dor = 0; clar = 0; swap = 0; rel = 0; tele_cd = 0; protegido = 4.0; levou = false; na_partida = {}
 	armas = [nova_arma(0, "pistola", "")]; ai = 0; var b: Array = [[32.4, 17], [17.3, -10.6], [-12.2, -21.4], [12.2, -22.2], [31.8, -9.4], [-4.6, -3.2]].pick_random(); bat_p = Vector2(b[0], b[1]) * D.E; mundo(); hud.aviso("Prepare-se", "Ache a bateria para ligar as máquinas")
 func mundo() -> void: rede.portas_mudaram(); fis.monta(portas); des.mapa.energia(energia); des.luzes = D.t.luz_on if energia else D.t.luz_off; refaz_ambiente()
 func refaz_ambiente() -> void: des.zona(zona, vizinhas(zona)); amb.muda(zona, vizinhas(zona), energia); Som.ambiente(zona)
@@ -106,7 +106,19 @@ func nova_arma(rar: int, tipo := "", el := "?") -> Arma:
 	if tipo == "chamas": el = "fogo"
 	if el == "?": el = ["fogo", "choque", "acido"].pick_random() if randf() < [0.05, 0.25, 0.45, 0.6, 0.7][rar] else ""
 	var b: Dictionary = W[tipo]; var a := Arma.new(); a.tipo = tipo; a.rar = rar; a.el = el; a.lenda = rar == 4; a.dano = b.dmg * FORCA[rar] * randf_range(0.94, 1.08); a.pente = roundi(b.mag * (1 + rar * 0.1)); a.rec = b.rel * (1 - rar * 0.05); a.nome = D.t.LEG[tipo][0] if a.lenda else "%s %s" % [b.n, D.t.ADJ.pick_random()]; a.bala = a.pente; a.res = int(a.pente * RESERVA[tipo]); return a
-func dps(a: Arma) -> int: var b: Dictionary = D.t.WT[a.tipo]; return maxi(10, roundi(a.dano * b.pel * b.rpm / 600.0) * 10)
+func multiplicador_arma(a: Arma) -> float:
+	return (1 + a.lvl * 0.6) * TURB[a.pap] * (1.2 if vant[3] else 1.0)
+
+# DPS de rajada no corpo, sem recarga, efeitos de área ou bônus temporários.
+func dps(a: Arma) -> int:
+	var b: Dictionary = D.t.WT[a.tipo]
+	var mu := multiplicador_arma(a)
+	if a.lenda:
+		if a.tipo == "pistola": mu *= 2.0
+		elif a.tipo == "revolver": mu *= 11.0 / 6.0 # média do crítico de 6x
+		elif a.tipo == "precisao" and grana >= 50: mu *= 2.0
+		elif b.has("proj"): mu *= 1.8 # potencial dos três projéteis
+	return roundi(a.dano * mu * b.pel * b.rpm / 60.0)
 func cor_arma(a: Arma) -> Color: return D.cor(D.t.PAPC[a.pap]) if a.pap else D.cor(D.t.ELS[a.el].c) if a.el != "" else D.c("ouro")
 func pega_arma(a: Arma, onde = null) -> void:
 	if a.lenda: Con.soma("lendarias")
@@ -143,7 +155,7 @@ func raio_zumbi(o: Vector3, d: Vector3, m: float, larg := 0.0, pula := []) -> Ar
 func atira() -> void:
 	var a := armas[ai]; var b: Dictionary = D.t.WT[a.tipo]; a.bala -= 0 if ev(12) else 1; a.n += 1; if a.n == 1: Con.marca("arsenal", a.tipo)
 	cool = 60.0 / b.rpm; rec = minf(1.6, rec + b.rec * 0.7); coice += b.rec * 0.012; yaw += randf_range(-1, 1) * b.rec * 0.0032; clar = minf(0.6, 0.2 + b.rec * 0.16); clar_c = cor_arma(a) if a.pap or a.el != "" else Color(1, 0.72, 0.32); fk = minf(1.4, fk + b.rec * 0.5); rr = randf_range(-1, 1) * minf(1, b.rec); treme = maxf(treme, b.rec * 0.065); fogo_t = 0.055; Som.tiro(a.tipo)
-	var cam := des.cam.global_transform; var o := cam.origin; var F := -cam.basis.z; var boca := (vm2 if duas(a.tipo) and a.n % 2 else vm) * Vector3(0, D.t.MUZ[a.tipo][1], D.t.MUZ[a.tipo][0]); var c := cor_arma(a); var mu: float = (1 + a.lvl * 0.6) * TURB[a.pap] * (1.2 if vant[3] else 1.0)
+	var cam := des.cam.global_transform; var o := cam.origin; var F := -cam.basis.z; var boca := (vm2 if duas(a.tipo) and a.n % 2 else vm) * Vector3(0, D.t.MUZ[a.tipo][1], D.t.MUZ[a.tipo][0]); var c := cor_arma(a); var mu: float = multiplicador_arma(a)
 	if a.lenda and a.tipo == "precisao" and grana >= 50: grana -= 50; mu *= 2
 	des.acende(boca, 7.5 + b.rec * 2, clar_c, 1.6 + b.rec)
 	if b.rec > 1.2: Input.vibrate_handheld(15); racha = maxf(racha, 0.35)
@@ -464,7 +476,7 @@ func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 	if caido > 0: return {}
 	var bw := {}; var bd := 1.9
 	for p in itens: if p.k == "arma": var q := Vector2(p.p.x - P.x, p.p.z - P.z).length(); if q < bd: bd = q; bw = p
-	if bw: var a: Arma = bw.a; return {t = "%s, %s, dano/s %d (a sua: %d)" % [a.nome, D.t.RAR[a.rar], dps(a), dps(armas[ai])], o = [["Pegar" if armas.size() < 2 else "Trocar", 0, func(): itens.erase(bw); pega_arma(a, bw.p)]]}
+	if bw: var a: Arma = bw.a; return {t = "%s, %s, DPS de rajada %d (a sua: %d)" % [a.nome, D.t.RAR[a.rar], dps(a), dps(armas[ai])], o = [["Pegar" if armas.size() < 2 else "Trocar", 0, func(): itens.erase(bw); pega_arma(a, bw.p)]]}
 	if bateria == 0 and perto([bat_p.x, bat_p.y], 1.9): return {t = "", o = [["Pegar a bateria", 0, func(): bateria = 1; rede.manda({t = "bt"}); Som.toca("faisca", 0.7); hud.aviso("Bateria", "Leve ao gerador, no Ferro-velho")]]}
 	if not energia and perto([D.GERADOR.Q.x * D.E, D.GERADOR.Q.y * D.E], 2.7): return {t = "", o = [["Ligar a energia", 0, func(): liga(); rede.manda({t = "lg"})]]} if bateria else {t = "Gerador: falta a bateria", o = []}
 	var px: Array = D.t.PAPX
@@ -480,7 +492,7 @@ func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 	var bx: Array = D.t.BOXSPOT[caixa.spot]
 	if perto(bx, 2.6):
 		if caixa.st == "fechada": return {t = "Caixa da Sorte: uma arma qualquer", o = [["Abrir", 950, func(): if paga(950): caixa.st = "girando"; caixa.t = 0.0; caixa.usos += 1; caixa.a = nova_arma(sorteia_rar(1 + onda * 0.35 + (5.0 if ev(6) else 0.0))); caixa.mostra = caixa.a; Som.toca("porta", 0.6, 1.4)]]}
-		if caixa.st == "pronta": return {t = "%s, %s, dano/s %d (a sua: %d)" % [caixa.a.nome, D.t.RAR[caixa.a.rar], dps(caixa.a), dps(armas[ai])], o = [["Pegar", 0, func(): pega_arma(caixa.a); caixa.st = "fechada"]]}
+		if caixa.st == "pronta": return {t = "%s, %s, DPS de rajada %d (a sua: %d)" % [caixa.a.nome, D.t.RAR[caixa.a.rar], dps(caixa.a), dps(armas[ai])], o = [["Pegar", 0, func(): pega_arma(caixa.a); caixa.st = "fechada"]]}
 		return {}
 	for m in D.t.MUNI: if perto(m, 2.2): return {t = "", o = [["Encher munição", 400, func(): if paga(400): enche(); Som.toca("r_fuzil", 0.8)]]}
 	if perto(D.t.TELE, 2.2): return {t = "Teleporte: sem energia", o = []} if not energia else {t = "Teleporte recarregando", o = []} if tele_cd > 0 else {t = "Leva você para o Pátio", o = [["Teleportar", 0, func(): tele_cd = 40; clar = 2.4; clar_c = Color(0.37, 0.9, 0.96); Som.toca("teleporte", 1); anim("p_onda", P + Vector3.UP, 5, 0.5, CIA, 0.7); P = Vector3(0, 0, 19 * D.E); yaw = 0; protegido = 2.0; racha = 1; choca(P + Vector3(0, 1, -4), 1.6); anim("p_estouro", P + Vector3(0, 1, -3), 4, 0.5, CIA, 0.7)]]}
@@ -709,7 +721,9 @@ func passo(dt: float) -> void:
 	var m := mover; if m.length() > 1: m = m.normalized()
 	var sp := 5.3 * (1.25 if vant[2] else 1.0) * (0.0 if caido > 0 else 1.0); var sn := sin(yaw); var cs := cos(yaw); vel = vel.lerp(Vector2(m.x * cs - m.y * sn, -m.x * sn - m.y * cs) * sp, 1 - exp(-dt * (1.8 if ev(9) else 14.0 if chao else 4.0)))
 	var anda := (vel + empurrao) * dt; var passos := maxi(1, ceili(anda.length() / 0.25)); dash_cd = maxf(0, dash_cd - dt); empurrao *= exp(-dt * 4.5)
-	for i in passos: P.x += anda.x / passos; P.z += anda.y / passos; P = fis.empurra(P, 0.38, 0.5, 1.6) # em passos curtos, para o arranco não atravessar parede
+	var antes_p := P
+	for i in passos: P = fis.move_jogador(P, anda / passos, portas) # também limita saltos e arranco
+	vel_real = Vector2(P.x - antes_p.x, P.z - antes_p.z) / maxf(dt, 0.001)
 	var fl := fis.chao(P.x, P.z, 0.22, P.y, 0.5); vy -= (6 if ev(1) else 19) * dt; P.y += vy * dt
 	if P.y <= fl: P.y = lerpf(P.y, fl, 0.5) if fl - P.y > 0.05 and chao else fl; vy = 0; chao = true
 	elif P.y > fl + 0.1: chao = false

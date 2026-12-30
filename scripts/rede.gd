@@ -12,6 +12,7 @@ var convidado := false
 var R := Vector3.ZERO # parceiro: posição mostrada
 var _quadro := 0
 var r_alvo := Vector3.ZERO
+var r_vel := Vector2.ZERO
 var r_yaw := 0.0
 var r_arma := "pistola"
 var r_pap := 0
@@ -60,7 +61,7 @@ func comeca_dupla() -> void: # só o anfitrião
 	j.comeca(); _zera(); manda({t = "ini", bx = j.bat_p.x, bz = j.bat_p.y})
 func _zera() -> void:
 	ativo = true; fora = false; levanta = 0.0; _prox = 1; r_hp = 1.0; r_caido = false; r_fora = false; r_zona = 0
-	R = Vector3(1.4 if anfitriao else -1.4, 0, 21 * D.E); r_alvo = R; j.P.x = -1.4 if anfitriao else 1.4
+	R = Vector3(1.4 if anfitriao else -1.4, 0, 21 * D.E); r_alvo = R; r_vel = Vector2.ZERO; j.P.x = -1.4 if anfitriao else 1.4
 	fis2 = Fisica.new(); fis2.monta(j.portas)
 func portas_mudaram() -> void: if fis2: fis2.monta(j.portas)
 
@@ -97,10 +98,11 @@ func _solta_zumbis() -> void: for e in j.Z: e.segue = false
 
 func _eu() -> Array:
 	var a = j.armas[j.ai]
-	return [snappedf(j.P.x, 0.01), snappedf(j.P.y, 0.01), snappedf(j.P.z, 0.01), snappedf(j.yaw, 0.01), a.tipo, a.pap, snappedf(j.hp / j.hpm, 0.01), int(j.caido > 0), int(fora), int(j.fogo_t > 0), j.zona, snappedf(levanta, 0.1)]
+	return [snappedf(j.P.x, 0.01), snappedf(j.P.y, 0.01), snappedf(j.P.z, 0.01), snappedf(j.yaw, 0.01), a.tipo, a.pap, snappedf(j.hp / j.hpm, 0.01), int(j.caido > 0), int(fora), int(j.fogo_t > 0), j.zona, snappedf(levanta, 0.1), snappedf(j.vel_real.x, 0.1), snappedf(j.vel_real.y, 0.1)]
 func _le_parceiro(v: Array) -> void:
 	r_alvo = Vector3(v[0], v[1], v[2]); r_yaw = v[3]; r_arma = v[4]; r_pap = int(v[5]); r_hp = v[6]; r_caido = v[7] == 1; r_fora = v[8] == 1; if v[9] == 1: r_tiro = 0.12
 	r_zona = int(v[10]); r_levanta = v[11] if v.size() > 11 else 0.0
+	r_vel = Vector2(v[12], v[13]).limit_length(6.5) if v.size() > 13 else Vector2.ZERO
 
 func _manda_estado() -> void:
 	if convidado: manda({t = "s", j = _eu()}); return
@@ -249,7 +251,7 @@ func caido_passo(dt: float) -> bool: # devolve true se o jogo acabou para os doi
 	return false
 func _volta() -> void:
 	if not fora: return
-	fora = false; j.caido = 0; j.hp = j.hpm; j.P = R + Vector3(0.8, 0, 0); j.protegido = 4.0; j.hud.aviso("De volta", "")
+	fora = false; j.caido = 0; j.hp = j.hpm; j.P = R; j.P = j.fis.move_jogador(j.P, Vector2(0.8, 0), j.portas); j.protegido = 4.0; j.hud.aviso("De volta", "")
 func onda_nova() -> void: if ativo: _volta()
 
 # ---------- parceiro no mundo 3D: boneco animado com a arma na mão

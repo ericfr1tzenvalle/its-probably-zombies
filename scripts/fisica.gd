@@ -50,6 +50,47 @@ func empurra(p: Vector3, r: float, passo: float, alt: float) -> Vector3:
 			elif k == 2: p.z = c[4] - r
 			else: p.z = c[5] + r
 	return p
+# Limite de jogo, independente da altura: não interfere nos raios nem nos inimigos.
+# Só atravessa uma fronteira entre setores por uma porta realmente aberta.
+func passagem_jogador(a: Vector3, b: Vector3, portas: Array) -> bool:
+	var za := D.zona(a.x, a.z); var zb := D.zona(b.x, b.z)
+	if zb < 0: return false
+	if za == zb: return true
+	if za < 0: return true
+	for d in portas:
+		if not d.open or not ((za == int(d.z[0]) and zb == int(d.z[1])) or (za == int(d.z[1]) and zb == int(d.z[0]))): continue
+		var g: Array = d.g
+		var eixo := 2 if g[3] == "x" else 0
+		var lateral := 0 if eixo == 2 else 2
+		var delta: float = b[eixo] - a[eixo]
+		if absf(delta) < 0.00001: continue
+		var t: float = (g[1 if eixo == 2 else 0] - a[eixo]) / delta
+		if t < -0.001 or t > 1.001: continue
+		var centro: float = g[0 if eixo == 2 else 1]
+		if absf(lerpf(a[lateral], b[lateral], clampf(t, 0, 1)) - centro) <= g[2] * 0.5 - 0.38: return true
+	return false
+
+func move_jogador(a: Vector3, d: Vector2, portas: Array) -> Vector3:
+	var b := empurra(a + Vector3(d.x, 0, d.y), 0.38, 0.5, 1.6)
+	if passagem_jogador(a, b, portas): return b
+	# Desliza ao longo do limite, em vez de prender o movimento diagonal.
+	if absf(d.x) > 0.00001:
+		b = empurra(a + Vector3(d.x, 0, 0), 0.38, 0.5, 1.6)
+		if passagem_jogador(a, b, portas): return b
+	if absf(d.y) > 0.00001:
+		b = empurra(a + Vector3(0, 0, d.y), 0.38, 0.5, 1.6)
+		if passagem_jogador(a, b, portas): return b
+	return a
+
+# Atalhos da IA precisam caber no chão e na colisão de movimento, não só na linha de tiro.
+func caminho_intercepta(a: Vector3, b: Vector3, r: float) -> bool:
+	var n := maxi(1, ceili(Vector2(b.x - a.x, b.z - a.z).length() / 0.45))
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / n)
+		if D.zona(p.x, p.z) < 0 or _alt(cel(p.x, p.z)) > 1.35: return false
+		if empurra(p, r, 0.5, 1.8).distance_squared_to(p) > 0.001: return false
+	return true
+
 static func caixa(o: Vector3, d: Vector3, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, maxi: float) -> Array:
 	var a := 0.0; var b := maxi; var ax := -1; var sg := 0.0
 	for i in 3:

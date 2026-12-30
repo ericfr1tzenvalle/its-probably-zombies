@@ -28,6 +28,18 @@ static func nasce(j, e) -> void:
 	if e.k == "viralata": e.ve_t = randf_range(5, 9)
 
 # ---------- cabeça de cada um: devolve o ataque a começar (0 nenhum) e o quanto quer andar
+# Só os perseguidores rápidos antecipam a rota; a navegação normal é o fallback.
+static func intercepta(j, e, dist: float) -> Vector2:
+	if not (e.k == "viralata" or (e.k == "catador" and e.hp < e.hpm * 0.45)): return Vector2.ZERO
+	if dist < 3.0 or dist > 12.0 or absf(j.P.y - e.p.y) > 1.5: return Vector2.ZERO
+	var v: Vector2 = j.rede.r_vel if j.rede.mirando else j.vel_real
+	if v.length() < 1.0: return Vector2.ZERO
+	var prev := v.limit_length(6.5) * clampf(dist / 12.0, 0.25, 0.5)
+	var p: Vector3 = j.P + Vector3(prev.x, 0, prev.y)
+	if D.zona(p.x, p.z) != D.zona(j.P.x, j.P.z): return Vector2.ZERO
+	if not j.fis.caminho_intercepta(e.p, p, minf(0.6, e.d.r)): return Vector2.ZERO
+	return Vector2(p.x - e.p.x, p.z - e.p.z).normalized()
+
 static func pensa(j, e, dt: float, dist: float, rumo: Vector2, spd: float) -> Vector2:
 	e.cd2 -= dt; e.esp = maxf(0, e.esp - dt); e.festa = maxf(0, e.festa - dt)
 	if e.festa > 0: spd *= 1.4
@@ -40,6 +52,8 @@ static func pensa(j, e, dt: float, dist: float, rumo: Vector2, spd: float) -> Ve
 		if dist < e.d.r + 0.95 and alto: j.apanha(dano_de(j, e)); j.empurrao = rumo * -9.0; e.dash = 0
 		return e.dir * (11.0 if e.k == "catador" else 8.5)
 	if e.st > 0 or (e.k == "guindaste" and e.esp > 0): return Vector2.ZERO
+	var atalho := intercepta(j, e, dist)
+	if atalho != Vector2.ZERO: vai = atalho * spd
 	if e.k == "catador" and e.hp < e.hpm * 0.45: # perdeu o carrinho: corre
 		if not e.fase: e.fase = 1; j.cacos(e.p + Vector3(0, 0.6, 0), 10, ["ferro", "mad2"])
 		vai *= 1.8
