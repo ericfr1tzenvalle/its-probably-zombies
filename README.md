@@ -24,7 +24,7 @@ Parabéns! Você sobreviveu ao fim do mundo. Infelizmente, isso foi a parte fác
 - **8 áreas** para destravar, do Pátio à Base
 - **16 eventos** que viram a partida: Matilha, Chão de Gelo, Bombardeio, Tudo ou Nada...
 - **Máquinas e apostas**, porque o apocalipse não acabou com o seu otimismo
-- **25 conquistas**
+- **26 conquistas**
 - **Cooperativo para 2**, com sala por código. Agora dá pra culpar outra pessoa
 - **Feito para o celular**, com ajuda na mira e tiro automático
 

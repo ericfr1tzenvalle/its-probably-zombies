@@ -73,7 +73,7 @@ func menu() -> void:
 func limpa() -> void: uso = {}; dash_cd = 0.0; empurrao = Vector2.ZERO; ofusca = 0; raio_ima = []; bombas = []; bomba_t = 3.0; evento = -1; sorteio = {}; niq.st = 0; rol.st = 0; roda.st = 0; dobro.st = 0; trap.t = 0.0; trap.cd = 0.0; torre.t = 0.0; torre.cd = 0.0; missil.n = 0; missil.cd = 0.0; altar = 0; apostado = 0.0; aposta_onda = -1; turbo = 0; ondas_choque.clear(); racha = 0; Z.clear(); fx.clear(); tiros.clear(); itens.clear(); manchas.clear(); numeros.clear(); marcas.clear(); chefe = null; alvo = null; turb.st = false; caixa = {spot = 0, st = "fechada", t = 0.0, usos = 0, k = 0, tampa = 0.0}
 func comeca() -> void:
 	if rede.fase != "ligado": rede.sai()
-	limpa(); estado = "jogo"; morte_t = -1.0; energia = false; bateria = 0; zona = 0; vistas = {0: 1}; portas = D.t.DOORS.duplicate(true); P = Vector3(0, 0, 21 * D.E); vel = Vector2.ZERO; vel_real = Vector2.ZERO; vy = 0; yaw = 0; pitch = 0.04; hp = 100; hpm = 100; grana = 500; vant = [0, 0, 0, 0]; caido = 0; quedas = 0; voltas_usadas = 0; volta_extra = 0; onda = 0; faltam = 0; espera = 8; abates = 0; na_testa = 0; chefes_p = 0; gran = 0; dor = 0; clar = 0; swap = 0; rel = 0; tele_cd = 0; protegido = 4.0; levou = false; na_partida = {}
+	limpa(); estado = "jogo"; morte_t = -1.0; energia = false; bateria = 0; zona = 0; vistas = {0: 1}; portas = D.t.DOORS.duplicate(true); P = Vector3(0, 0, 21 * D.E); vel = Vector2.ZERO; vel_real = Vector2.ZERO; ferido = 9.0; vy = 0; yaw = 0; pitch = 0.04; hp = 100; hpm = 100; grana = 500; vant = [0, 0, 0, 0]; caido = 0; quedas = 0; voltas_usadas = 0; volta_extra = 0; onda = 0; faltam = 0; espera = 8; abates = 0; na_testa = 0; chefes_p = 0; gran = 0; dor = 0; clar = 0; swap = 0; rel = 0; tele_cd = 0; protegido = 4.0; levou = false; na_partida = {}
 	armas = [nova_arma(0, "pistola", "")]; ai = 0; var b: Array = [[32.4, 17], [17.3, -10.6], [-12.2, -21.4], [12.2, -22.2], [31.8, -9.4], [-4.6, -3.2]].pick_random(); bat_p = Vector2(b[0], b[1]) * D.E; mundo(); hud.aviso("Prepare-se", "Ache a bateria para ligar as máquinas")
 func mundo() -> void: rede.portas_mudaram(); fis.monta(portas); des.mapa.energia(energia); des.luzes = D.t.luz_on if energia else D.t.luz_off; refaz_ambiente()
 func refaz_ambiente() -> void: des.zona(zona, vizinhas(zona)); amb.muda(zona, vizinhas(zona), energia); Som.ambiente(zona)
@@ -309,6 +309,12 @@ func dash() -> void: # arranco curto para onde está andando; parado, pula para 
 	var m := mover if mover.length() > 0.2 else Vector2(0, -1); m = m.normalized(); var sn := sin(yaw); var cs := cos(yaw)
 	empurrao += Vector2(m.x * cs - m.y * sn, -m.x * sn - m.y * cs) * DASH_V; dash_cd = DASH_CD; Som.toca("carta", 0.8, 0.55); fumaca(P + Vector3(0, 0.15, 0), 5, D.c("areia"), 1.0)
 func voltas() -> int: return maxi(0, 2 + volta_extra - voltas_usadas) # quantas vezes ainda levanta matando
+func cura_passiva(dt: float) -> void:
+	# Cura entre ondas continua igual; apenas a recuperação em combate é calibrada.
+	var em_onda := espera <= 0 and onda > 0
+	var atraso := ONDAS.atraso_cura(onda) if em_onda else 4.5
+	var taxa := ONDAS.taxa_cura(onda) if em_onda else 22.0
+	if ferido > atraso: hp = minf(hpm, hp + minf(dt, ferido - atraso) * taxa)
 func apanha(d: float) -> void:
 	if rede.mirando:
 		if d > 0: rede.manda({t = "d", d = d})
@@ -365,8 +371,37 @@ func entrada(minimo := 6.5) -> Array:
 	for z in areas:
 		for b in D.t.ENTR[z]: var d := Vector2(b[3] - quem.x, b[4] - quem.z).length(); if d > minimo: l.append([d, b])
 	l.sort_custom(func(a, b): return a[0] < b[0]); return l.slice(0, 7).pick_random()[1] if l.size() else D.t.ENTR[alvo_zona][0]
+func entrada_esquadrao(tipo: String) -> Array:
+	# No começo cada grupo conserva o ritmo e distribuição originais.
+	if onda < 3: return entrada()
+	if plano.pontos.is_empty():
+		plano.alvo_remoto = rede.ativo and not rede.r_caido and not rede.r_fora and (caido > 0 or rede.fora or randf() < 0.5)
+	if plano.alvo_remoto and (not rede.ativo or rede.r_caido or rede.r_fora): plano.novo_esquadrao()
+	if rede.ativo and (caido > 0 or rede.fora) and not rede.r_caido and not rede.r_fora and not plano.alvo_remoto:
+		plano.novo_esquadrao(); plano.alvo_remoto = true
+	var alvo: Vector3 = rede.r_alvo if plano.alvo_remoto else P
+	var setor := D.zona(alvo.x, alvo.z)
+	if setor < 0: setor = zona
+	var candidatas := []; var alternativas := []
+	for z in vizinhas(setor):
+		for b in D.t.ENTR[z]:
+			var p := Vector2(b[3], b[4])
+			var d := p.distance_to(Vector2(alvo.x, alvo.z))
+			var seguranca := d
+			if rede.ativo:
+				var outro: Vector3 = P if plano.alvo_remoto else rede.r_alvo
+				var outro_ativo: bool = caido <= 0 and not rede.fora if plano.alvo_remoto else not rede.r_caido and not rede.r_fora
+				if outro_ativo: seguranca = minf(seguranca, p.distance_to(Vector2(outro.x, outro.z)))
+			alternativas.append([seguranca, b])
+			if seguranca >= 6.5: candidatas.append([d, b])
+	var b := ONDAS.escolhe_entrada(candidatas, Vector2(alvo.x, alvo.z), plano.pontos, tipo)
+	if b.is_empty() and not alternativas.is_empty():
+		alternativas.sort_custom(func(a, c): return a[0] > c[0]); b = alternativas[0][1]
+	if b.is_empty(): b = entrada()
+	plano.pontos.append(Vector2(b[3], b[4]))
+	return b
 func entra(e: Zumbi, b: Array) -> void: e.ent = b; e.ent_t = 0; e.ent_T = {cerca = 1.7, janela = 1.25, bueiro = 1.15, queda = 0.85, cova = 1.15}[b[0]]; e.pf = false; e.p = Vector3(b[1], -3, b[2])
-func nasce_zumbi(k: String, p = null) -> Zumbi:
+func nasce_zumbi(k: String, p = null, entrada_escolhida: Array = []) -> Zumbi:
 	if rede.convidado: # quem cria zumbi é o anfitrião
 		rede.manda({t = "nz", k = k}); var z := Zumbi.new(); z.k = k; z.d = D.t.ED[k].duplicate(); return z
 	var e := Zumbi.new(); e.k = k; e.d = D.t.ED[k].duplicate(); var ps: Array = D.t.PKS.get(k, []); 
@@ -376,7 +411,7 @@ func nasce_zumbi(k: String, p = null) -> Zumbi:
 	if ev(14) and k != "banca": e.s *= 1.3; e.hp *= 1.8; e.d.cash *= 2.5
 	if N.ST.has(k): N.nasce(self, e)
 	if k == "banca": e.hp = e.d.hp * 1.5 * pow(1.8, onda / 5.0 - 1); e.chefe = "bruto" if (onda / 5) % 2 else "cobra"; chefe = e; Som.toca("chefe", 1)
-	e.hpm = e.hp; entra(e, entrada() if p == null else ["queda", p.x, p.z, p.x, p.z]); Z.append(e); return e
+	e.hpm = e.hp; entra(e, entrada_escolhida if not entrada_escolhida.is_empty() else entrada() if p == null else ["queda", p.x, p.z, p.x, p.z]); Z.append(e); return e
 func ent_passo(e: Zumbi, dt: float) -> void:
 	e.ent_t += dt; var q := minf(1, e.ent_t / e.ent_T); var k: String = e.ent[0]; var a := Vector2(e.ent[1], e.ent[2]); var b := Vector2(e.ent[3], e.ent[4]); var ty := fis.chao(b.x, b.y, 0.2, 2.4, 0)
 	if k == "cerca" or k == "janela":
@@ -434,7 +469,7 @@ func passo_zumbi(e: Zumbi, dt: float) -> void:
 		if ev(1) and e.p.y <= f + 0.01 and randf() < dt * 0.9: e.vy = 4.5
 		e.vy -= (6 if ev(1) else 19) * dt; e.p.y += e.vy * dt; if e.p.y < f: e.p.y = e.p.y + dt * 6 if f - e.p.y > 0.5 else f; e.vy = maxf(0, e.vy)
 func golpe(e: Zumbi, dist: float) -> void:
-	e.pos = e.t + 0.22; var d: float = e.d.dmg * 1.56 * (1 + minf(1.4, onda * 0.045))
+	e.pos = e.t + 0.22; var d: float = e.d.dmg * ONDAS.dano_inimigo(onda)
 	if e.k == "bola8": mata(e, false); apanha(d if dist < 2.6 else 0.0); return
 	if e.k == "carta": joga(e, 13 + onda * 0.2, d, "carta", 0); Som.toca("carta", 0.7); if onda > 7: joga(e, 13, d, "carta", 0.16)
 	if e.k == "carta": return
@@ -703,10 +738,10 @@ func comeca_onda() -> void:
 func nasce_do_plano() -> void:
 	var ritmo := maxf(0.35, 1.45 - onda * 0.08)
 	if not plano.fila.is_empty() and plano.fila[0] == "|": # respiro; no fim da onda ele encurta (o pico)
-		plano.fila.pop_front(); nasce = (ritmo * 2.2 + 1.2) * (0.5 if faltam <= 7 else 1.0); return
+		plano.fila.pop_front(); plano.novo_esquadrao(); nasce = (ritmo * 2.2 + 1.2) * (0.5 if faltam <= 7 else 1.0); return
 	var k: String = plano.fila.pop_front() if not plano.fila.is_empty() else sorteia_zumbi()
 	if ev(7) or ev(8): k = sorteia_zumbi() # o evento manda em quem vem
-	var e := nasce_zumbi(k); faltam -= 1; nasce = ritmo * randf_range(0.3, 0.5)
+	var e := nasce_zumbi(k, null, entrada_esquadrao(k)); faltam -= 1; nasce = ritmo * randf_range(0.3, 0.5)
 	if plano.licao == "correndo": e.spd *= 1.2
 func sorteia_zumbi() -> String:
 	if ev(8) and randf() < 0.85: return "viralata"
@@ -757,7 +792,7 @@ func passo(dt: float) -> void:
 			if morte_t >= MORTE_DURA and not hud.cortina.ocupada(): hud.cortina.troca(fim)
 		else:
 			caido -= dt; if caido <= 0: fim()
-	elif ferido > 4.5: hp = minf(hpm, hp + dt * 22)
+	else: cura_passiva(dt)
 	if apostado > 0:
 		if onda > aposta_onda or (onda == aposta_onda and espera > 0): apostado = 0.0 # acabou a onda: a vida volta a subir
 		else: hp = minf(hp, hpm - apostado)

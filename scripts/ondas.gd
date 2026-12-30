@@ -25,6 +25,44 @@ var abates := 0
 var testas := 0
 var dist := 0.0
 
+# P2: mantém a introdução acessível; pressão cresce aos poucos depois da onda 3.
+static func dano_inimigo(onda: int) -> float:
+	var comum := minf(1.4, maxf(0, onda) * 0.045)
+	var extra := minf(0.2, maxf(0, onda - 5) * 0.012)
+	return 1.56 * (1.0 + comum + extra)
+
+static func atraso_cura(onda: int) -> float:
+	return lerpf(4.5, 6.0, clampf((onda - 2) / 10.0, 0, 1))
+
+static func taxa_cura(onda: int) -> float:
+	return lerpf(22.0, 12.0, clampf((onda - 2) / 10.0, 0, 1))
+
+# Memória espacial apenas do esquadrão atual, não muda o número ou composição.
+var pontos: Array[Vector2] = []
+var alvo_remoto := false
+func novo_esquadrao() -> void: pontos.clear(); alvo_remoto = false
+
+static func escolhe_entrada(candidatas: Array, alvo: Vector2, usadas: Array, tipo: String) -> Array:
+	if candidatas.is_empty(): return []
+	var l := candidatas.duplicate()
+	l.sort_custom(func(a,b): return a[0] < b[0])
+	l = l.slice(0, 7)
+	# Mantém a variedade do primeiro inimigo de cada grupo.
+	if usadas.is_empty(): return l.pick_random()[1]
+	var melhor: Array = []; var nota := -INF
+	var longo := tipo in ["carta", "garcom", "borracheiro", "soldador"]
+	for c in l:
+		var p := Vector2(c[1][3], c[1][4]); var dir := (p - alvo).normalized()
+		var separacao := PI; var distancia := INF
+		for u: Vector2 in usadas:
+			separacao = minf(separacao, absf(dir.angle_to((u - alvo).normalized())))
+			distancia = minf(distancia, p.distance_to(u))
+		# Prioriza ângulos distintos e entradas não repetidas, sem chamar zumbis de longe demais.
+		var score := separacao * 3.0 + minf(distancia, 5.0) * 0.25 - absf(float(c[0]) - (15.0 if longo else 10.0)) * 0.12
+		if distancia < 0.5: score -= 10.0
+		if score > nota: nota = score; melhor = c[1]
+	return melhor
+
 static func especial(onda: int) -> String:
 	if onda % 5 == 3: return "matilha"
 	if onda % 5 == 4: return "blecaute"
@@ -54,7 +92,7 @@ func _grupos(onda: int) -> Array:
 ## Monta a fila da onda; "|" é o respiro entre um esquadrão e outro.
 func monta(onda: int, quantos: int, evento: int) -> void:
 	licao = aprende() if evento == ADAPTAR else ""
-	fila = []; zera()
+	fila = []; zera(); novo_esquadrao()
 	var grupos := _grupos(onda); var n := 0
 	if onda % 5 == 0: fila.append_array(["ficha", "carta", "ficha", "|"]); n = 3 # escolta do chefe
 	while n < quantos:

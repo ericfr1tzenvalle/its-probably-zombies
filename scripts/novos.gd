@@ -97,7 +97,7 @@ static func andando_no_golpe(j, e, rumo: Vector2) -> Vector2:
 	if e.k == "viralata" and e.act == 2 and passou > 0.45 and passou < 0.85: return rumo * 12.5
 	if e.k == "garcom" and e.act == 1 and passou > 0.45 and passou < 0.7: return rumo * 5.0
 	return Vector2.ZERO
-static func dano_de(j, e) -> float: return e.d.dmg * 1.56 * (1 + minf(1.4, j.onda * 0.045))
+static func dano_de(j, e) -> float: return e.d.dmg * j.ONDAS.dano_inimigo(j.onda)
 
 static func tiro(j, e, tipo: String, vel_: float, d: float, ang := 0.0, alto := 0.65) -> void:
 	var o: Vector3 = e.p + Vector3(0, e.d.h * alto, 0); var alvo_: Vector3 = j.P + Vector3(0, 1.15, 0); var r := (alvo_ - o).normalized().rotated(Vector3.UP, ang)

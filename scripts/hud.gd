@@ -49,8 +49,9 @@ var arrasto := 0.0
 var tela_cheia_ok := true
 var ja_cheia := false # aberto pelo ícone da Tela de Início
 var dica := false
+func duracao_conquista(q: Array) -> float: return 6.0 if q.size() > 6 else 4.0
 func _ready() -> void:
-	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = 4.0; Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
+	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = duracao_conquista(c); Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_NEAREST
 	for n in ["barra", "vida_cheia", "vida_baixa", "vida_fundo", "coracao", "coracao_ouro", "coracao_gasto", "moeda", "vantagem0", "vantagem1", "vantagem2", "vantagem3", "b_atirar", "b_pular", "b_trocar", "b_granada", "b_dash", "b_pausa", "caveira", "bala", "bala_vazia", "direcional", "direcional_dedo"]: img[n] = load("res://hud/%s.png" % n)
 	for n in 4: for e in ["on", "off"]: img["icone%d_%s" % [n, e]] = load("res://arte/icone%d_%s.png" % [n, e])
@@ -178,7 +179,7 @@ func arruma() -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if travado and not preso and teclado and pad == "" and jogo.estado == "jogo" and not jogo.foto: pausa() # o navegador soltou o mouse (Esc)
 	travado = preso
-	av[3] = maxf(0, av[3] - get_process_delta_time()); if conq.size(): conq_t -= get_process_delta_time(); if conq_t <= 0: conq.pop_front(); conq_t = 4.0
+	av[3] = maxf(0, av[3] - get_process_delta_time()); if conq.size(): conq_t -= get_process_delta_time(); if conq_t <= 0: conq.pop_front(); conq_t = duracao_conquista(conq[0]) if not conq.is_empty() else 0.0
 	get_node("Desenho").queue_redraw()
 func aviso(a: String, b := "", c := VERDE, t := 2.4) -> void: av = [a, b, c, t]
 var mouse_ant := 0.0
@@ -374,8 +375,18 @@ func _pinta(c: Control) -> void:
 		var pq: float = j.protegido; if pq > 0.8 or fmod(pq, 0.2) > 0.1: for m in 3: c.draw_rect(Rect2(m * 2, m * 2, L - m * 4, A - m * 4), Color(0.37, 0.9, 0.96, 0.75 - m * 0.22), false, 2)
 		_tx(c, "Protegido %d" % ceili(pq), Vector2(bx + 6, A - 60), 17, Color("#7fc6d8"))
 	if conq.size(): # aviso de conquista: desce, espera e sobe
-		var q: Array = conq[0]; var des := clampf(minf((4.0 - conq_t) / 0.18, conq_t / 0.18), 0, 1); var w := maxf(fonte.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 96) + 56; var r := Rect2(L - 58 - w, -46 + roundf(des * 27) * 2, w, 42); c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size).grow(-2), Color("#ffc21f")); c.draw_rect(r.grow_individual(0, -2, 0, -2), TINTA); c.draw_rect(r.grow_individual(-2, 0, -2, 0), TINTA)
-		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false); _tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
+		var q: Array = conq[0]
+		var fala: Array = q[6] if q.size() > 6 else []
+		var des := clampf(minf((duracao_conquista(q) - conq_t) / 0.18, conq_t / 0.18), 0, 1)
+		var w := maxf(fonte.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 96) + 56
+		for linha: String in fala: w = maxf(w, fonte.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 56)
+		var altura := 42.0 + fala.size() * 15.0
+		var r := Rect2(L - 58 - w, -altura - 4 + roundf(des * (altura + 12) / 2) * 2, w, altura)
+		c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size).grow(-2), Color("#ffc21f")); c.draw_rect(r.grow_individual(0, -2, 0, -2), TINTA); c.draw_rect(r.grow_individual(-2, 0, -2, 0), TINTA)
+		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false)
+		_tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
+		for i in fala.size(): _tx(c, fala[i], r.position + Vector2(46, 39 + i * 15), 14, CREME)
+
 	if j.rede.ativo: _parceiro(c)
 	if j.caido > 0 and j.rede.ativo and j.rede.fora: _tx(c, "Assistindo o parceiro. Você volta na próxima onda", Vector2(L / 2, A / 2 - 35), 26, CREME, 1)
 	elif j.morte_t >= 0.0:
