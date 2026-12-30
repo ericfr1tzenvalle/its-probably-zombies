@@ -181,6 +181,7 @@ func arruma() -> void:
 	av[3] = maxf(0, av[3] - get_process_delta_time()); if conq.size(): conq_t -= get_process_delta_time(); if conq_t <= 0: conq.pop_front(); conq_t = 4.0
 	get_node("Desenho").queue_redraw()
 func aviso(a: String, b := "", c := VERDE, t := 2.4) -> void: av = [a, b, c, t]
+var mouse_ant := 0.0
 func _p(v: Vector2) -> Vector2: return get_global_transform().affine_inverse() * v
 func _input(e: InputEvent) -> void:
 	if e is InputEventJoypadButton:
@@ -211,7 +212,11 @@ func _input(e: InputEvent) -> void:
 		elif e.pressed: _desce(99, p); _sobe(99)
 		else: jogo.atirando = false
 		if e.pressed and e.button_index > 3: jogo.troca()
-	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: jogo.olhar += e.relative * 0.0023 * VEL[sens]
+	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		# o navegador às vezes entrega um salto enorme do nada com o mouse preso: descarta
+		var n: float = e.relative.length(); var salto: bool = n > 300.0 and n > mouse_ant * 4.0 + 100.0
+		mouse_ant = n
+		if not salto: jogo.olhar += e.relative * 0.0023 * VEL[sens]
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if pad != "" or e.keycode in [KEY_W, KEY_A, KEY_S, KEY_D]: pad = ""; teclado = true
 		if e.keycode == KEY_ENTER and jogo.estado in ["menu", "fim"] and aba == "": _no_menu("jogar" if jogo.estado == "menu" else "denovo")
