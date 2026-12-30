@@ -23,9 +23,9 @@ func prepara() -> void:
 			mi.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); var velho: BaseMaterial3D = mi.mesh.surface_get_material(0)
 			var m := ShaderMaterial.new(); m.shader = load("res://shaders/maos.gdshader"); m.render_priority = 20
 			var b := ShaderMaterial.new(); b.shader = load("res://shaders/maos_borda.gdshader"); b.render_priority = 20; m.next_pass = b
-			mi.material_override = m; var da_pele: bool = String(mi.name).begins_with("maos") or String(mi.name).begins_with("mangas"); m.set_shader_parameter("pele", String(mi.name).begins_with("maos"))
+			mi.material_override = m; var da_pele: bool = String(mi.name).begins_with("maos") or String(mi.name).begins_with("mangas"); m.set_shader_parameter("pele", da_pele)
 			mi.layers = 3; m.set_shader_parameter("mao", da_pele); b.set_shader_parameter("mao", da_pele) # camada 2: a da arma nítida (frente.gd)
-			if da_pele and _pele == null: _pele = velho.albedo_texture
+			if da_pele and _pele == null: _pele = load("res://maos3d/maos_personagem.png") # luva sem dedos, manga escura e antebraço de fora do personagem
 			m.set_shader_parameter("tex", _pele if da_pele else velho.albedo_texture); mi.mesh.surface_set_material(0, null); e["pele" if da_pele else "arma"].append(m)
 
 func usa(nome: String, x: Transform3D, quanto: float, luz: Vector3) -> void: # granada e refrigerante; quanto vai de 0 a 1
