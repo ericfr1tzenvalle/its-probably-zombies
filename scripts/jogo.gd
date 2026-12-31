@@ -2,6 +2,7 @@ extends Node
 ## Última Ficha no Godot. Regras portadas do jogo web; os números vêm de dados/dados.json.
 class Zumbi:
 	var k: String; var pele: String; var d: Dictionary; var p := Vector3.ZERO; var vy := 0.0; var v := Vector2.ZERO; var hp := 0.0; var hpm := 0.0; var t := 0.0; var atk := 0.0; var cd := 0.0; var fl := 0.0; var fln := 0.0; var st := 0.0; var fogo := 0.0; var fogo_d := 0.0; var fogo_t := 0.0; var fogo_fora := false; var acido := 0.0
+	var trava := 0.0; var desvia := 0.0 # preso numa quina: escorrega para o lado
 	var s := 1.0; var spd := 1.0; var lado := 1.0; var wk := 0.0; var pos := 0.0; var pousa := 0.0; var longe := 1.0; var ent = null; var ent_t := 0.0; var ent_T := 1.0; var ar := false; var morto := false; var sem_cabeca := false; var q := -1.0; var em := Vector2.ZERO; var chefe := ""; var ve := true; var ve_t := 0.0; var pf := false; var perto := false; var num = null; var choq := 0.0; var fim_el := 1
 	var id := 0; var segue := false; var alvo_p := Vector3.ZERO
 	var novo := ""; var fora_t := 0.0; var ho := 0.0; var act := 0; var feito := false; var cd2 := 3.0; var esp := 0.0; var festa := 0.0; var dash := 0.0; var dir := Vector2.ZERO; var fase := 0; var mascara := 0.0
@@ -373,11 +374,17 @@ func passo_zumbi(e: Zumbi, dt: float) -> void:
 			if tiro: quer = rumo * spd * (-0.8 if dist < 6 else 0.8 if dist > 11 else 0.0) + Vector2(rumo.y, -rumo.x) * e.lado * spd * 0.55
 			else: var n := Vector2.ZERO if dist < 1.8 and absf(P.y - e.p.y) < 1 else fis.nav_dir(e.p.x, e.p.z); quer = (n if n != Vector2.ZERO else rumo if dist > 1 else Vector2.ZERO) * spd
 			if e.cd <= 0 and (tiro or (dist < e.d.rg * (1.0 if gr else e.s) and absf(P.y - e.p.y) < 2) or (gr and e.ve and dist < 26)): e.perto = dist < e.d.rg; e.atk = (PANCADA_M if e.perto else 0.7) if gr else M; e.cd = randf_range(1.6, 2.6) if gr or e.k == "carta" else randf_range(0.9, 1.4)
+		if e.desvia > 0: e.desvia -= dt; quer = quer.rotated(1.3 * e.lado)
 		e.v = e.v.lerp(quer, 1 - exp(-dt * (1.4 if ev(9) else 7.0))); e.p.x += e.v.x * dt; e.p.z += e.v.y * dt
 		for q: Zumbi in Z:
 			if q != e and not q.morto and q.ent == null: var ax := e.p.x - q.p.x; var az := e.p.z - q.p.z; var m: float = (e.d.r + q.d.r) * 0.95; var d2 := ax * ax + az * az; if d2 < m * m and d2 > 1e-5: var l := sqrt(d2); var k: float = (m - l) * 0.5 * (q.d.r / (e.d.r + q.d.r)); e.p.x += ax / l * k; e.p.z += az / l * k
 		var pm: float = e.d.r + (0.9 if gr else 0.82); if dist < pm and absf(P.y - e.p.y) < 1.5: e.p.x = P.x - rumo.x * pm; e.p.z = P.z - rumo.y * pm
-		e.p = fis.empurra(e.p, minf(0.6, e.d.r), 1.35, 1.8); var f := fis.chao(e.p.x, e.p.z, 0.2, e.p.y, 1.35); if f > e.p.y + 0.55 and e.vy <= 0: e.vy = 6
+		var livre := e.p; e.p = fis.empurra(e.p, minf(0.6, e.d.r), 1.35, 1.8)
+		var andou := Vector2(e.p.x - livre.x, e.p.z - livre.z) + e.v * dt
+		if dist > 2.0 and e.desvia <= 0 and quer != Vector2.ZERO and andou.length() < quer.length() * dt * 0.3: e.trava += dt
+		else: e.trava = maxf(0, e.trava - dt * 2)
+		if e.trava > 0.2: e.trava = 0; e.desvia = randf_range(0.4, 1.3); e.lado = -e.lado
+		var f := fis.chao(e.p.x, e.p.z, 0.2, e.p.y, 1.35); if f > e.p.y + 0.55 and e.vy <= 0: e.vy = 6
 		if ev(1) and e.p.y <= f + 0.01 and randf() < dt * 0.9: e.vy = 4.5
 		e.vy -= (6 if ev(1) else 19) * dt; e.p.y += e.vy * dt; if e.p.y < f: e.p.y = e.p.y + dt * 6 if f - e.p.y > 0.5 else f; e.vy = maxf(0, e.vy)
 func golpe(e: Zumbi, dist: float) -> void:
