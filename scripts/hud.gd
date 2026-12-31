@@ -49,6 +49,9 @@ var arrasto := 0.0
 var tela_cheia_ok := true
 var ja_cheia := false # aberto pelo ícone da Tela de Início
 var dica := false
+const MISSAO := preload("res://scripts/missao.gd")
+
+var tarefa_fim := 68.0
 func _ready() -> void:
 	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = 4.0; Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_NEAREST
@@ -310,7 +313,8 @@ func _pinta(c: Control) -> void:
 	# cantos
 	_px(c, "moeda", Vector2(12, 10)); _tx(c, "$" + _milhar(j.grana), Vector2(36, 11), 21, Color("#ffc21f")); var x := 12.0
 	for i in 4: if j.vant[i]: c.draw_texture_rect(img["icone%d_on" % i], Rect2(x, 36, 28, 28), false); x += 31
-	if not j.energia and j.onda > 0: _tarefa(c, j)
+	tarefa_fim = 68.0
+	if j.onda > 0 and (not j.energia or j.missao_ativa): _tarefa(c, j)
 	if j.onda: _tx(c, str(j.onda), Vector2(L / 2, 4), 42, CREME, 1)
 	var vem: bool = av[3] > 0 and j.espera > 0 and str(av[0]).begins_with("Vem aí")
 	if vem: _tx(c, "%s  %ds" % [av[0], ceili(j.espera)], Vector2(L / 2, 44), 19, av[2], 1)
@@ -385,7 +389,7 @@ func _pinta(c: Control) -> void:
 	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar" if j.voltas() > 0 else "Sem voltas: espere o parceiro" if j.rede.ativo else "Sem voltas", Vector2(L / 2, A / 2 - 45), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, A / 2 - 17), 48, VERDE, 1)
 
 func _parceiro(c: Control) -> void: # vida no canto e nome em cima dele (ou na borda da tela)
-	var j = jogo; var r = j.rede; var y := 92.0
+	var j = jogo; var r = j.rede; var y := maxf(92.0, tarefa_fim + 6)
 	_tx(c, "Parceiro", Vector2(12, y), 17, Color("#7fc6d8")); c.draw_rect(Rect2(12, y + 20, 92, 10), TINTA); c.draw_rect(Rect2(14, y + 22, 88 * clampf(r.r_hp, 0, 1), 6), VERDE)
 	if r.r_fora: return
 	var cam: Camera3D = j.des.cam; var alvo: Vector3 = r.R + Vector3(0, 2.15, 0); var u := cam.unproject_position(alvo) / Vector2(j.vp.size) * Vector2(L, A); var atras := cam.is_position_behind(alvo)
@@ -504,13 +508,31 @@ func _chamar(c: Control) -> void: # botão pequeno, com área de toque maior que
 	c.draw_rect(Rect2(r.position + Vector2(2, 3), r.size), VERDE); c.draw_rect(r.grow_individual(0, -2, 0, -2), CREME); c.draw_rect(r.grow_individual(-2, 0, -2, 0), CREME)
 	c.draw_string(fonte, Vector2(r.position.x + (r.size.x - _larg("Chamar onda", 16)) / 2, r.position.y + 19), "Chamar onda", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TINTA)
 	if pad != "" or teclado: _icone(c, pad + "_x" if pad != "" else "k_e", r.position - Vector2(4, 2))
-func _tarefa(c: Control, j) -> void: # ligar a energia: tarefa com caixinhas
-	var lista := [["Pegar a bateria" if j.bateria else "Pegar a bateria no " + ("Ferro-velho" if j.bat_p.x > 14 else "Salão"), j.bateria > 0], ["Ligar o gerador no Ferro-velho", false]]
-	c.draw_rect(Rect2(10, 68, maxf(_larg(lista[0][0], 15), _larg(lista[1][0], 15)) + 36, 46), Color(TINTA, 0.8))
-	for i in 2:
+func _tarefa(c: Control, j) -> void: # missão: lista com caixinhas e, embaixo, as peças já guardadas
+	var lista: Array = MISSAO.linhas(j)
+	var larg := 0.0
+	for l in lista: larg = maxf(larg, _larg(l[0], 15))
+	c.draw_rect(Rect2(10, 68, larg + 36, 6 + lista.size() * 20), Color(TINTA, 0.8))
+	for i in lista.size():
 		var y := 73 + i * 20; var feito: bool = lista[i][1]
 		c.draw_rect(Rect2(16, y, 14, 14), VERDE if feito else CREME)
 		if feito: c.draw_polyline(PackedVector2Array([Vector2(18, y + 7), Vector2(22, y + 11), Vector2(28, y + 3)]), TINTA, 3)
 		else: c.draw_rect(Rect2(18, y + 2, 10, 10), TINTA)
 		_tx(c, lista[i][0], Vector2(38, y - 2), 15, Color("#b9a9bd") if feito else CREME)
 		if feito: c.draw_rect(Rect2(38, y + 7, _larg(lista[i][0], 15), 2), CREME)
+	tarefa_fim = 74.0 + lista.size() * 20
+	if not j.doutor or j.portal: return
+	for i in 3: _peca_icone(c, i, Vector2(10 + i * 30, tarefa_fim + 4), j.pecas[i] > 0)
+	tarefa_fim += 32
+func _peca_icone(c: Control, i: int, p: Vector2, tem: bool) -> void: # desenho provisório até ter a arte
+	c.draw_rect(Rect2(p, Vector2(26, 26)), Color(TINTA, 0.8))
+	var cor := Color.WHITE if tem else Color(1, 1, 1, 0.18)
+	if i == 0:
+		c.draw_rect(Rect2(p + Vector2(5, 19), Vector2(16, 4)), Color("#6b7686") * cor)
+		for k in 3: c.draw_rect(Rect2(p + Vector2(7, 5 + k * 5), Vector2(12, 3)), Color("#e08a3c") * cor)
+	elif i == 1:
+		c.draw_colored_polygon(PackedVector2Array([p + Vector2(13, 3), p + Vector2(20, 11), p + Vector2(13, 23), p + Vector2(6, 11)]), Color("#d8324a") * cor)
+	else:
+		c.draw_arc(p + Vector2(11, 12), 8, 0.6, 3.75, 12, Color("#efe2c4") * cor, 4)
+		c.draw_line(p + Vector2(11, 12), p + Vector2(20, 5), Color("#7fc6d8") * cor, 2)
+		c.draw_rect(Rect2(p + Vector2(9, 18), Vector2(4, 6)), Color("#6b7686") * cor)
