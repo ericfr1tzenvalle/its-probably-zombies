@@ -58,9 +58,17 @@ func raio(o: Vector3, d: Vector3, m: float) -> Array: # [distância, normal ou n
 	var t := m; var n = null
 	if d.y < 0 and -o.y / d.y < t: t = -o.y / d.y; n = Vector3.UP
 	var ix := 1.0 / d.x if absf(d.x) > 1e-7 else 1e9; var iz := 1.0 / d.z if absf(d.z) > 1e-7 else 1e9
-	for c in col:
-		var ta := (c[0] - o.x) * ix; var tb := (c[1] - o.x) * ix; var tc := (c[4] - o.z) * iz; var td := (c[5] - o.z) * iz; if maxf(minf(ta, tb), minf(tc, td)) > minf(maxf(ta, tb), minf(maxf(tc, td), t)): continue
-		var h := caixa(o, d, c[0], c[1], c[2], c[3], c[4], c[5], t); if h.size() and h[0] < t: t = h[0]; n = Vector3.ZERO; n[h[1]] = h[2]
+	# anda pelos quadrados de 4 m que o raio cruza e só testa as caixas de cada um
+	var i := floori(o.x / 4); var j := floori(o.z / 4); var si := 1 if d.x > 0 else -1; var sj := 1 if d.z > 0 else -1
+	var px := absf(ix) * 4.0; var pz := absf(iz) * 4.0
+	var fx := ((i + (1 if d.x > 0 else 0)) * 4.0 - o.x) * ix if absf(d.x) > 1e-7 else INF; var fz := ((j + (1 if d.z > 0 else 0)) * 4.0 - o.z) * iz if absf(d.z) > 1e-7 else INF
+	while true:
+		for c in _g.get(i * 1000 + j, []):
+			var ta: float = (c[0] - o.x) * ix; var tb: float = (c[1] - o.x) * ix; var tc: float = (c[4] - o.z) * iz; var td: float = (c[5] - o.z) * iz; if maxf(minf(ta, tb), minf(tc, td)) > minf(maxf(ta, tb), minf(maxf(tc, td), t)): continue
+			var h := caixa(o, d, c[0], c[1], c[2], c[3], c[4], c[5], t); if h.size() and h[0] < t: t = h[0]; n = Vector3.ZERO; n[h[1]] = h[2]
+		if minf(fx, fz) >= t: break
+		if fx < fz: i += si; fx += px
+		else: j += sj; fz += pz
 	return [t, n]
 func cel(x: float, z: float) -> int: return clampi(floori(z / D.E - D.OZ), 0, D.NZ - 1) * D.NX + clampi(floori(x / D.E - D.OX), 0, D.NX - 1)
 func _alt(c: int) -> float: return 9.0 if bloq.has(c) else D.nav_h[c]
