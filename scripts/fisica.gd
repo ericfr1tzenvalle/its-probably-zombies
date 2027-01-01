@@ -3,6 +3,7 @@ class_name Fisica
 var col: Array[PackedFloat32Array] = []
 var _g := {}
 var bloq := {}
+var extra: Array[PackedFloat32Array] = [] # caixas de coisas que mudam de lugar (a máquina de armas)
 var dist: PackedFloat32Array
 var _d2: PackedFloat32Array
 var _fila: PackedInt32Array
@@ -16,6 +17,12 @@ func monta(portas: Array) -> void:
 		for i in range(-3, 4):
 			for w in [-0.45, 0.0, 0.45]:
 				if absf(i * 0.7) <= h: bloq[cel(g[0] + (i * 0.7 if x else w), g[1] + (w if x else i * 0.7))] = 1
+	for c in extra: # os zumbis também dão a volta
+		col.append(c)
+		for z in range(floori(c[4] / D.E - D.OZ), floori(c[5] / D.E - D.OZ) + 1):
+			for x in range(floori(c[0] / D.E - D.OX), floori(c[1] / D.E - D.OX) + 1):
+				var mx := (D.OX + x + 0.5) * D.E; var mz := (D.OZ + z + 0.5) * D.E
+				if mx > c[0] - 0.15 and mx < c[1] + 0.15 and mz > c[4] - 0.15 and mz < c[5] + 0.15: bloq[cel(mx, mz)] = 1
 	for i in col.size():
 		var c := col[i]
 		for a in range(floori((c[0] - 1.4) / 4), floori((c[1] + 1.4) / 4) + 1):

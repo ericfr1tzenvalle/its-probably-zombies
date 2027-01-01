@@ -1,7 +1,6 @@
 extends Node3D
 ## Placas em neon: halo, piscada, luz na parede e holofotes no céu.
 const AUMENTO := 1.35
-var caixa: Sprite3D
 var maquina: Array[Sprite3D] = []
 var _tex_maq := []
 var _saindo := [0.0, 0.0, 0.0, 0.0]
@@ -33,7 +32,6 @@ func monta(des) -> void:
 	_sobre("roda", Vector3(0, 6.0, -26.78), 0, 3.3, 1.7, Color(1.0, 0.3, 0.6))
 	_sobre("dobro", Vector3(38.4, 3.1, 1.84), -H, 3.0, 1.5, Color(0.2, 0.8, 1.0))
 	for m in [[7.13, 0.82, 0.0], [-10.35, 29.62, 0.0], [-51.79, 49.45, H], [-34.5, -26.72, 0.0], [-20.31, 20.7, -H], [66.7, 22.24, PI]]: _sobre("muni", Vector3(m[0], 2.5, m[1]), m[2], 2.7, 0.85, Color(1.0, 0.75, 0.2))
-	caixa = _placa("caixa", Vector3.ZERO, 0, 2.0)
 	_holofotes()
 	_vantagens(des)
 	_texturas(des.mundo.get_shader_parameter("tex"))

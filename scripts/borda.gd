@@ -94,7 +94,7 @@ static func _cano(c: Vector3, r: float, alto: float) -> PackedVector3Array:
 func _alvos() -> Array: # [ponto para medir distância e visão, [peças]]
 	var l := []; var t: Dictionary = D.t; var E: float = D.E; var pl = j.placas; var H := PI / 2
 	var B: Array = t.BOXSPOT[j.caixa.spot]
-	l.append([Vector3(B[0], 1.0, B[1]), [pl.caixa]])
+	l.append([Vector3(B[0], 1.0, B[1]), [_caixa(Vector3(B[0], 1.07, B[1]), Vector3(1.6, 2.0, 0.7), j.maquina.yaw), _disco(Vector3(B[0], 2.8, B[1]), 0.85, j.maquina.yaw)]])
 	for m in t.MUNI:
 		var p := Vector3(m[0], 1.4, m[1]); var pecas := [_caixa(p, Vector3(2.5, 1.5, 0.2), m[2])]
 		var placa: Sprite3D = pl.placa_perto("muni", p)

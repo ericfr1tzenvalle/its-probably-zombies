@@ -3,6 +3,7 @@ extends Node3D
 const TIPOS := ["pistola", "revolver", "smg", "fuzil", "precisao", "escopeta", "tambor", "lanca", "plasma", "besta", "chamas", "granada", "mao_granada", "mao_refri"]
 ## Recarga ainda sem animação boa: o jogo só abaixa a arma (tirar da lista quando o modelo refeito chegar).
 const SEM_RECARGA := []
+const NOVAS := ["pistola", "revolver", "smg"] # no traço cartoon: modelo .scn e pintura à parte
 var _pele: Texture2D # a pintura das mãos é a mesma em todas
 var _m := {} # tipo -> {no, anim, mats da arma, mats da pele}
 var _t := 0.0
@@ -11,9 +12,11 @@ var _tiro := 9.0
 ## Quanto do coice desenhado em cada modelo aparece no jogo (1 = como veio).
 const COICE := {"pistola": 0.55, "revolver": 0.6, "smg": 0.6, "fuzil": 0.6, "precisao": 0.4, "escopeta": 0.55, "tambor": 0.6, "lanca": 0.6, "plasma": 0.6, "besta": 0.6, "chamas": 0.45, "granada": 0.6}
 
+static func modelo(t: String) -> String: return "res://maos3d/%s.%s" % [t, "scn" if t in NOVAS else "glb"]
+
 func prepara() -> void:
 	for t in TIPOS:
-		var no: Node3D = load("res://maos3d/%s.glb" % t).instantiate(); add_child(no); no.visible = false
+		var no: Node3D = load(modelo(t)).instantiate(); add_child(no); no.visible = false
 		var e := {no = no, anim = no.find_child("AnimationPlayer", true, false), arma = [], pele = []}; _m[t] = e
 		if COICE.has(t):
 			var esq: Skeleton3D = no.find_child("Skeleton3D", true, false); var s := Transform3D.IDENTITY; var q: Node3D = esq
@@ -26,7 +29,7 @@ func prepara() -> void:
 			mi.material_override = m; var da_pele: bool = String(mi.name).begins_with("maos") or String(mi.name).begins_with("mangas"); m.set_shader_parameter("pele", da_pele)
 			mi.layers = 3; m.set_shader_parameter("mao", da_pele); b.set_shader_parameter("mao", da_pele) # camada 2: a da arma nítida (frente.gd)
 			if da_pele and _pele == null: _pele = load("res://maos3d/maos_personagem.png") # luva sem dedos, manga escura e antebraço de fora do personagem
-			m.set_shader_parameter("tex", _pele if da_pele else velho.albedo_texture); mi.mesh.surface_set_material(0, null); e["pele" if da_pele else "arma"].append(m)
+			m.set_shader_parameter("tex", _pele if da_pele else load("res://maos3d/%s_skin_base.png" % t) if t in NOVAS else velho.albedo_texture); mi.mesh.surface_set_material(0, null); e["pele" if da_pele else "arma"].append(m)
 
 func usa(nome: String, x: Transform3D, quanto: float, luz: Vector3) -> void: # granada e refrigerante; quanto vai de 0 a 1
 	for t in _m: _m[t].no.visible = t == nome

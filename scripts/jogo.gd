@@ -27,6 +27,7 @@ const ROXO := Color(0.69, 0.31, 1)
 const VERDE := Color(0.56, 0.88, 0.17)
 var amb: Ambiente
 var placas
+var maquina # a máquina de armas
 var aquece := 0
 var esquenta := 0 # quadros do menu desenhados ainda atrás da tela de carregamento
 var evento := -1; var sorteio := {}; var niq := {st = 0, t = 0.0, a = [0.0, 0.0, 0.0], de = [0.0, 0.0, 0.0], k = [0, 0, 0], ok = 0}; var rol := {st = 0, a = 0.0, t = 0.0}; var roda := {st = 0, a = 0.0, t = 0.0}; var dobro := {st = 0, t = 0.0}; var trap := {t = 0.0, cd = 0.0, k = 0.0}; var torre := {t = 0.0, cd = 0.0, k = 0.0, yaw = 0.0, rc = 0.0}; var missil := {n = 0, k = 0.0, cd = 0.0}; var altar := 0; var apostado := 0.0; var aposta_onda := -1 # vida presa no altar até essa onda acabar
@@ -54,7 +55,7 @@ var mover := Vector2.ZERO; var olhar := Vector2.ZERO; var atirando := false; var
 func _ready() -> void:
 	DisplayServer.window_set_title("It's Probably Zombies")
 	N.prepara(); rede = REDE.new(self); randomize(); vp = SubViewport.new(); vp.size = Vector2i(467, 216); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0; vp2 = SubViewport.new(); vp2.disable_3d = true; vp2.size = vp.size; vp2.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp2); vp2.add_child(vp)
-	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); maos = load("res://scripts/maos.gd").new(); des.add_child(maos); maos.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); placas = load("res://scripts/placas.gd").new(); des.add_child(placas); placas.monta(des); des.add_child(load("res://scripts/natal.gd").new()); des.get_child(des.get_child_count() - 1).monta(des); fis = Fisica.new()
+	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color.BLACK; vp.add_child(e); des = Desenho.new(); vp.add_child(des); des.prepara(); maos = load("res://scripts/maos.gd").new(); des.add_child(maos); maos.prepara(); amb = Ambiente.new(); des.add_child(amb); amb.prepara(e.environment, des); placas = load("res://scripts/placas.gd").new(); des.add_child(placas); placas.monta(des); des.add_child(load("res://scripts/natal.gd").new()); des.get_child(des.get_child_count() - 1).monta(des); maquina = load("res://scripts/maquina.gd").new(); des.add_child(maquina); maquina.monta(); fis = Fisica.new()
 	tela3d = TextureRect.new(); tela3d.texture = vp.get_texture(); tela3d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tela3d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tela3d.stretch_mode = TextureRect.STRETCH_SCALE; tela3d.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/pixel.gdshader")
 	mostrador = TextureRect.new(); mostrador.texture = vp2.get_texture(); mostrador.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; mostrador.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; mostrador.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.set_shader_parameter("cores", load("res://hud/cores.png")); tela3d.material = m; hud = load("res://scripts/hud.gd").new(); hud.jogo = self; add_child(hud); vp2.add_child(tela3d); hud.add_child(mostrador); hud.move_child(mostrador, 0); var bd = load("res://scripts/borda.gd").new(); bd.j = self; bd.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(bd); hud.move_child(bd, 1)
@@ -470,9 +471,9 @@ func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 			if d.has("en") and not energia: return {t = "Porta elétrica: sem energia", o = []}
 			return {t = "", o = [[d.n, int(d.c), func(): if paga(int(d.c)): abre(d); rede.manda({t = "pt", i = portas.find(d)})]]}
 	var bx: Array = D.t.BOXSPOT[caixa.spot]
-	if perto(bx, 2.6):
-		if caixa.st == "fechada": return {t = "Caixa da Sorte: uma arma qualquer", o = [["Abrir", 950, func(): if paga(950): caixa.st = "girando"; caixa.t = 0.0; caixa.usos += 1; caixa.a = nova_arma(sorteia_rar(1 + onda * 0.35 + (5.0 if ev(6) else 0.0))); caixa.mostra = caixa.a; Som.toca("porta", 0.6, 1.4)]]}
-		if caixa.st == "pronta": return {t = "%s, %s, dano/s %d (a sua: %d)" % [caixa.a.nome, D.t.RAR[caixa.a.rar], dps(caixa.a), dps(armas[ai])], o = [["Pegar", 0, func(): pega_arma(caixa.a); caixa.st = "fechada"]]}
+	if perto(bx, 3.0):
+		if caixa.st == "fechada": return {lado = 96, t = "Máquina de armas: sai uma qualquer", o = [["Abrir", 950, func(): if paga(950): caixa.st = "girando"; caixa.t = 0.0; caixa.usos += 1; caixa.a = nova_arma(sorteia_rar(1 + onda * 0.35 + (5.0 if ev(6) else 0.0))); caixa.mostra = caixa.a; Som.toca("porta", 0.6, 1.4)]]}
+		if caixa.st == "pronta": return {sobe = 34, lado = 96, t = "%s, %s, dano/s %d (a sua: %d)" % [caixa.a.nome, D.t.RAR[caixa.a.rar], dps(caixa.a), dps(armas[ai])], o = [["Pegar", 0, func(): pega_arma(caixa.a); caixa.st = "fechada"]]}
 		return {}
 	for m in D.t.MUNI: if perto(m, 2.2): return {t = "", o = [["Encher munição", 400, func(): if paga(400): enche(); Som.toca("r_fuzil", 0.8)]]}
 	if perto(D.t.TELE, 2.2): return {t = "Teleporte: sem energia", o = []} if not energia else {t = "Teleporte recarregando", o = []} if tele_cd > 0 else {t = "Leva você para o Pátio", o = [["Teleportar", 0, func(): tele_cd = 40; clar = 2.4; clar_c = Color(0.37, 0.9, 0.96); Som.toca("teleporte", 1); anim("p_onda", P + Vector3.UP, 5, 0.5, CIA, 0.7); P = Vector3(0, 0, 19 * D.E); yaw = 0; protegido = 2.0; racha = 1; choca(P + Vector3(0, 1, -4), 1.6); anim("p_estouro", P + Vector3(0, 1, -3), 4, 0.5, CIA, 0.7)]]}
@@ -604,11 +605,11 @@ func passo_maquinas(dt: float) -> void:
 			a.bala = a.pente; a.res = int(a.pente * RESERVA[a.tipo]); racha = 1; var pq := Vector3(px[0], 1.8, px[1] + 0.9); choca(pq, 1.4); anim("p_estouro", pq, 5, 0.6, cor_arma(a), 0.7); anim("p_onda", pq, 7, 0.6, cor_arma(a), 0.7); fx.append({k = "l", p = pq, r = 12.0, c = cor_arma(a), f = 3.5, t = 0.0, l = 0.8}); Som.toca("choque", 1); nome_t = 3; hud.aviso(a.nome, "Dano ×%s" % str(TURB[a.pap]).replace(".", ","))
 	caixa.t += dt; caixa.tampa = lerpf(caixa.tampa, 0.0 if caixa.st == "fechada" else 1.0, 1 - exp(-dt * 9))
 	if caixa.st == "girando":
-		var n := int(18 * (1 - pow(1 - minf(1, caixa.t / 3.2), 2))); if n != caixa.k: caixa.k = n; caixa.mostra = nova_arma(randi() % 5); Som.toca("r_pistola", 0.2, 1.8)
+		var n := int(18 * (1 - pow(1 - minf(1, caixa.t / 3.2), 2))); if n != caixa.k: caixa.k = n; Som.toca("r_pistola", 0.2, 1.8)
 		if caixa.t > 3.3:
 			var l := range(8).filter(func(i): return i != caixa.spot and (i == 0 or portas.any(func(d): return d.open and D.t.BOXSPOT[i][3] in d.z)))
 			caixa.t = 0.0
-			if caixa.usos > 3 and l.size() and randf() < 0.22: caixa.st = "fechada"; caixa.usos = 0; caixa.spot = l.pick_random(); grana += 950; hud.aviso("Coringa", "A caixa mudou de lugar. Dinheiro devolvido")
+			if caixa.usos > 3 and l.size() and randf() < 0.22: caixa.st = "fechada"; caixa.usos = 0; caixa.spot = l.pick_random(); grana += 950; hud.aviso("Coringa", "A máquina mudou de lugar. Dinheiro devolvido")
 			else: caixa.st = "pronta"; caixa.mostra = caixa.a; Som.toca("liga", 0.5, 1.5); if caixa.a.rar > 2: var cp := Vector3(D.t.BOXSPOT[caixa.spot][0], 1.7, D.t.BOXSPOT[caixa.spot][1]); anim("p_onda", cp, 6, 0.6, D.cor(D.t.RC[caixa.a.rar]), 0.7); choca(cp, 1); Som.toca("moedas", 1)
 	if caixa.st == "pronta" and caixa.t > 10: caixa.st = "fechada"
 # ---------- quadro a quadro
@@ -866,10 +867,10 @@ func desenha(dt: float) -> void:
 	placas.luzes(des, o)
 	placas.vantagens(des, vant, energia, o, dt)
 	for e: Zumbi in Z: desenha_zumbi(e, dt if estado == "jogo" else 0.0)
-	var B: Array = D.t.BOXSPOT[caixa.spot]; var bp := Vector3(B[0], 0, B[1]); var cz := Color(0.216, 0.94, 0.784); var cx: Sprite3D = placas.caixa
-	cx.texture = load("res://arte/%s.png" % ("caixaf" if caixa.st == "fechada" else "caixa")); cx.position = bp + Vector3(0, cx.texture.get_height() * cx.pixel_size / 2.0, 0); cx.rotation.y = atan2(o.x - bp.x, o.z - bp.z); placas.facho_caixa.position = bp + Vector3(0, 13.6, 0)
+	var B: Array = D.t.BOXSPOT[caixa.spot]; var bp := Vector3(B[0], 0, B[1]); var cz := Color(0.216, 0.94, 0.784)
+	maquina.atualiza(self, get_process_delta_time()); placas.facho_caixa.position = bp + Vector3(0, 16.7, 0)
 	for k in 6: var h := fmod(T * 0.7 + k * 0.5, 3.0); des.figura(bp + Vector3(sin(k * 2.1 + T) * 0.9, 0.3 + h, cos(k * 2.1 + T) * 0.9), 0.3, "estrela", cz, 1.0 - h / 3.0)
-	if caixa.st != "fechada": var y := 1.75 if caixa.st == "pronta" else minf(1.75, 0.9 + caixa.t * 0.5); desenha_arma(caixa.mostra, Desenho.trs(bp + Vector3(0.3, y, 0.1), Vector3(0, 1.57, 0), Vector3.ONE * 2), des.coisas); des.figura(bp + Vector3(0, 1.7, -0.1), 3.2, "brilho", D.cor(D.t.RC[caixa.mostra.rar]), 0.55)
+	if caixa.st == "pronta": var ml: Transform3D = maquina.lugar(caixa.t, T, caixa.a.tipo); des.poe(caixa.a.tipo, ml, maquina.COR[caixa.a.rar], 0.35, D.camada.gpal); des.figura(ml.origin + Vector3(0, 0.1, 0), 1.3, "brilho", D.cor(D.t.RC[caixa.mostra.rar]), 0.55)
 	if estado == "menu": return
 	if bateria == 0: var y := 0.55 + sin(T * 3) * 0.07; des.poe("battery_big", Desenho.trs(Vector3(bat_p.x, y - 0.3, bat_p.y), Vector3(0, T * 1.4, 0), Vector3.ONE * 0.8), br, 0.3, T_.gpal); des.figura(Vector3(bat_p.x, y, bat_p.y), 1.7, "brilho", Color(0.56, 0.88, 0.17), 0.7)
 	if turb.st: var q: float = turb.t / 2.6; var c := Vector3(D.t.PAPX[0], 1.5 + sin(q * PI) * 0.5, D.t.PAPX[1] + 1); desenha_arma(turb.a, Desenho.trs(c, Vector3(0, 1.57 + q * q * 25, 0), Vector3.ONE * 1.9), des.coisas); des.figura(c, 2.5 + q * 2, "brilho", Color(0.69, 0.31, 1), 0.4 + q * 0.5)
@@ -883,7 +884,8 @@ func desenha(dt: float) -> void:
 		for i in 3: var y := randf_range(0.3, 3.1); des.raio(Vector3(-2.05 * D.E, y, 0.1 * D.E), Vector3(2.05 * D.E, clampf(y + randf_range(-0.9, 0.9), 0.2, 3.2), 0.1 * D.E), CIA, 0.035, 9, 0.5)
 		des.acende(Vector3(0 * D.E, 1.6, 0.6 * D.E), 8, CIA, randf_range(1.2, 2.4))
 	if turb.st: des.laco(Vector3(D.t.PAPX[0], 1.8, D.t.PAPX[1] + 0.9), 1.6 + turb.t, "p_carga", T, 16, cor_arma(turb.a) if turb.a.pap else ROXO, 1, 0.7); des.acende(Vector3(D.t.PAPX[0], 2, D.t.PAPX[1] + 2), 8, ROXO, 0.6 + turb.t * 0.35)
-	if caixa.st == "girando": des.laco(bp + Vector3(0, 1.6, -0.1), 2.4, "p_carga", T, 14, D.cor(D.t.RC[caixa.mostra.rar]), 0.9, 0.7); des.acende(bp + Vector3(0, 1.8, 0.4), 7, D.cor(D.t.RC[caixa.mostra.rar]), 1.4)
+	if caixa.st == "girando": var bl := bp + Basis(Vector3.UP, maquina.yaw) * Vector3(0, 1.5, 1.7); des.acende(bl, 6, Color(1.0, 0.72, 0.3), 1.0 + sin(T * 24) * 0.4)
+	elif caixa.st == "pronta": des.acende(maquina.position + Vector3(0, 1.1, 0), 6, D.cor(D.t.RC[caixa.mostra.rar]), 1.5)
 	if niq.st or rol.st: des.acende(Vector3(-11.6 * D.E, 2.2, (13 if niq.st else -9) * D.E), 6, D.c("ouro"), 1.2 + sin(T * 20) * 0.4)
 	for p in itens:
 		if p.t > (52 if p.k == "arma" else 24) and sin(T * 16) > 0: continue

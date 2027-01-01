@@ -41,7 +41,7 @@ func _pose(nome: String, t: float, alto: bool, volta := true) -> void:
 
 func _pega_arma(tipo: String) -> Node3D:
 	if not _armas.has(tipo):
-		var caminho := "res://maos3d/%s.glb" % tipo
+		var caminho: String = _maos.modelo(tipo)
 		if not ResourceLoader.exists(caminho): caminho = "res://maos3d/pistola.glb"
 		var a: Node3D = load(caminho).instantiate(); add_child(a)
 		for m: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):

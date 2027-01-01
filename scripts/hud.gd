@@ -363,10 +363,10 @@ func _pinta(c: Control) -> void:
 	if op and op.o.size() and op.o[0][0] == "Chamar a onda": _chamar(c)
 	elif op:
 		var y := A - 102 if op.o.size() else A - 74
-		if op.t != "": _tx(c, op.t, Vector2(L / 2, y - 22), 18, CREME, 1)
+		if op.t != "": _tx(c, op.t, Vector2(L / 2, y - 22 - op.get("sobe", 0)), 18, CREME, 1)
 		var ws := []; var tot := 0.0
 		for b in op.o: var w := fonte.get_string_size(b[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 40 + (fonte.get_string_size("$%d" % b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 24 if b[1] else 0.0); ws.append(w); tot += w + 14
-		var ox := roundf(L / 2 - (tot - 14) / 2)
+		var ox: float = roundf(L / 2 - (tot - 14) / 2) + op.get("lado", 0) # sai da frente da bandeja da máquina de armas
 		for i in op.o.size():
 			var b: Array = op.o[i]; _botao(c, "op%d" % i, Rect2(ox, y, ws[i], 44), b[0], 22, true, b[1]); ox += ws[i] + 14; if b.size() > 3: c.draw_rect(Rect2(ox - ws[i] - 14 + 6, y + 6, 6, 32), b[3])
 			if pad != "" or teclado: _icone(c, pad + ["_x", "_b", "_lb"][i] if pad != "" else ["k_e", "k_2", "k_3"][i], Vector2(ox - ws[i] - 18, y - 2))
