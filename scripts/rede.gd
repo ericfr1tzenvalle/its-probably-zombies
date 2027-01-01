@@ -149,7 +149,7 @@ func _trata(m: Dictionary) -> void:
 			if convidado: _aplica(m)
 		"h": # convidado acertou um zumbi
 			var e = _zumbi(int(m.i))
-			if e and not e.morto: autor = true; j.fere(e, m.d, m.v, m.el, _v(m.p), m.b); autor = false
+			if e and not e.morto: autor = true; j.sem_volta = m.get("sv", false); j.fere(e, m.d, m.v, m.el, _v(m.p), m.b, m.get("br", 1.0)); j.sem_volta = false; autor = false
 		"m": _morte(m)
 		"d": j.apanha(m.d); if m.has("e"): j.empurrao += Vector2(m.e[0], m.e[1])
 		"tz":
@@ -184,6 +184,7 @@ func _aplica(m: Dictionary) -> void:
 			if e.pele != "": var pl: Dictionary = D.t.PELE[e.pele]; for n in ["hp", "spd", "dmg", "cash"]: e.d[n] *= pl.get(n, 1.0)
 			if j.N.ST.has(e.k): j.N.nasce(j, e)
 			e.s = q[12]; e.lado = q[13]; e.p = Vector3(q[3], q[4], q[5])
+			if int(m.ev) == 14 and e.k != "banca": e.d.cash *= 2.5 # Gigantes vale mais
 		e.alvo_p = Vector3(q[3], q[4], q[5]); e.v = Vector2(q[6], q[7])
 		if q[8] > e.atk: e.t = maxf(e.t, 0.0)
 		e.atk = q[8]; e.act = int(q[9]); e.hp = q[10]; e.hpm = q[11]
@@ -197,7 +198,7 @@ func _aplica(m: Dictionary) -> void:
 	var o := int(m.o)
 	if o > j.onda:
 		j.onda = o; j.levou = false; j.hud.aviso("O grandão chegou" if o % 5 == 0 else "Onda %d" % o, "Derrube todos"); Som.toca("porta", 0.4, 0.6); _volta()
-	if m.e > 0 and j.espera <= 0 and j.onda > 0: j.ganha(75 + j.onda * 25, true); Con.recorde("onda", j.onda); j.hp = j.hpm; Som.toca("liga", 0.4, 1.4)
+	if m.e > 0 and j.espera <= 0 and j.onda > 0: j.ganha(75 + j.onda * 25 + (400 if j.ev(3) else 0), true); Con.recorde("onda", j.onda); Con.soma("ileso", 1 if j.onda >= 3 and not j.levou else 0); j.hp = j.hpm; Som.toca("liga", 0.4, 1.4)
 	j.espera = m.e; j.faltam = int(m.f)
 	var ev := int(m.ev)
 	if ev != j.evento and ev >= 0: j.hud.aviso(j.EV[ev][0], j.EV[ev][1], Color("#ffc21f"), 3)
@@ -214,7 +215,7 @@ func segue(dt: float) -> void: # no lugar de passo_zumbis, do lado do convidado
 func _morte(m: Dictionary) -> void:
 	var e = _zumbi(int(m.i))
 	if e == null: return
-	so_efeito = true; autor = not m.meu; j.mata(e, m.v); autor = false; so_efeito = false
+	so_efeito = true; autor = not m.meu; j.sem_volta = m.get("sv", false); j.mata(e, m.v); j.sem_volta = false; autor = false; so_efeito = false
 	j.Z.erase(e)
 
 # ---------- anfitrião: cada zumbi vai atrás de quem está mais perto
