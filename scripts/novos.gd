@@ -94,7 +94,7 @@ static func tiro(j, e, tipo: String, vel_: float, d: float, ang := 0.0, alto := 
 static func onda_de(j, e, raio: float, d: float, cor: Color, empurra := 0.0, pula := true) -> void:
 	j.anim("p_onda", e.p + Vector3(0, 0.1, 0), raio * 2.3, 0.45, cor, 0.7, 0, 0, true); j.choca(e.p, raio / 5.0); j.treme = maxf(j.treme, 0.35)
 	var dx: float = j.P.x - e.p.x; var dz: float = j.P.z - e.p.z; var q := sqrt(dx * dx + dz * dz)
-	if q < raio and (not pula or j.P.y - e.p.y < 0.6): j.apanha(d); j.empurrao += Vector2(dx, dz) / maxf(q, 0.1) * empurra
+	if q < raio and (not pula or j.P.y - e.p.y < 0.6) and j.ve(e): j.apanha(d); j.empurrao += Vector2(dx, dz) / maxf(q, 0.1) * empurra
 static func golpe(j, e) -> void:
 	var d := dano_de(j, e); var dx: float = j.P.x - e.p.x; var dz: float = j.P.z - e.p.z; var dist := sqrt(dx * dx + dz * dz); var alto: bool = absf(j.P.y - e.p.y) < 1.7
 	var perto_: bool = dist < e.d.rg + 0.45 and alto
@@ -104,7 +104,7 @@ static func golpe(j, e) -> void:
 		["catador", 2]: tiro(j, e, "garrafa", 12, d * 0.8); Som.toca("carta", 0.8)
 		["viralata", 2]:
 			e.vy = 6.0
-			if dist < 3.0 and alto: j.apanha(d)
+			if dist < 3.0 and alto and j.ve(e): j.apanha(d)
 		["garcom", 2]: tiro(j, e, "bandeja", 13, d * 0.6); Som.toca("carta", 0.9, 0.7)
 		["dj", 1]: onda_de(j, e, 6.5, d, j.ROXO, 11.0, false); Som.toca("boom", 0.6, 1.6)
 		["dj", 2]:
@@ -121,10 +121,11 @@ static func golpe(j, e) -> void:
 		["guindaste", 2]: # ímã: puxa e depois fica aberto
 			if dist < 15 and j.ve(e):
 				j.empurrao = Vector2(-dx, -dz) / maxf(dist, 0.1) * minf(19.0, (dist - 2.0) * 4.0)
-				j.raio_ima = [e, 0.45]; Som.toca("choque", 1, 0.6)
+				if not j.rede.mirando: j.raio_ima = [e, 0.45]
+				Som.toca("choque", 1, 0.6)
 			e.esp = 2.6
 		_:
-			if perto_: j.apanha(d); if e.k == "borracheiro": j.empurrao += Vector2(dx, dz) / maxf(dist, 0.1) * 6.0
+			if perto_ and j.ve(e): j.apanha(d); if e.k == "borracheiro": j.empurrao += Vector2(dx, dz) / maxf(dist, 0.1) * 6.0
 
 static func passo_tiro(j, p: Dictionary, dt: float, bateu: bool) -> void:
 	p.p += p.v * dt # a gravidade já foi aplicada em passo_tiros
