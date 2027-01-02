@@ -256,8 +256,8 @@ func ganha(n: int, premio := false) -> void: grana += n * (2 if ev(0) and not pr
 func paga(n: int) -> bool:
 	if grana < n: hud.aviso("Sem grana", "", Color("#ff6a4a"), 0.9); return false
 	grana -= n; Som.toca("faisca", 0.3, 1.6); return true
-func item(k: String, p: Vector3) -> void: itens.append({k = k, p = Vector3(p.x, fis.chao(p.x, p.z, 0.1, 3, 0) + 0.5, p.z), t = 0.0})
-func larga(p: Vector3, a: Arma) -> void: itens.append({k = "arma", a = a, p = Vector3(p.x, fis.chao(p.x, p.z, 0.1, 3, 0) + 0.7, p.z), t = 0.0})
+func item(k: String, p: Vector3) -> void: itens.append({k = k, p = Vector3(p.x, fis.chao(p.x, p.z, 0.1, maxf(3, p.y + 0.6), 0) + 0.5, p.z), t = 0.0})
+func larga(p: Vector3, a: Arma) -> void: itens.append({k = "arma", a = a, p = Vector3(p.x, fis.chao(p.x, p.z, 0.1, maxf(3, p.y + 0.6), 0) + 0.7, p.z), t = 0.0})
 var area: MeshInstance3D
 func area_chefe(liga: bool) -> void:
 	if area == null:
@@ -302,7 +302,7 @@ func cacos(p: Vector3, n: int, cs: Array) -> void:
 func gosma(p: Vector3, n: int, v: float) -> void:
 	for i in n: var l: String = ["gGos", "gGos", "gCer", "osso", "gDente", "gGos", "gOlho"][i % 7] if n > 2 else "gGos"; var a := randf() * TAU; var s := randf_range(1.5, 5) * v; fx.append({k = "g", p = p, v = Vector3(cos(a) * s, randf_range(2.5, 7.5) * v, sin(a) * s), s = randf_range(0.45, 0.7) if l == "osso" else randf_range(0.18, 0.42), tx = l, t = 0.0, l = randf_range(1, 1.9), r = randf() * TAU, w = randf_range(-11, 11)})
 	if fx.size() > 200: fx = fx.slice(fx.size() - 200)
-func mancha(p: Vector3, s: float) -> void: manchas.append({p = Vector3(p.x, fis.chao(p.x, p.z, 0.05, 3, 0) + 0.1 + manchas.size() % 9 * 0.004, p.z), s = s, r = randf() * TAU, t = 0.0}); if manchas.size() > 30: manchas.pop_front()
+func mancha(p: Vector3, s: float) -> void: manchas.append({p = Vector3(p.x, fis.chao(p.x, p.z, 0.05, maxf(3, p.y + 0.3), 0) + 0.1 + manchas.size() % 9 * 0.004, p.z), s = s, r = randf() * TAU, t = 0.0}); if manchas.size() > 30: manchas.pop_front()
 func marca(p: Vector3, n: Vector3, s: float, c: Color, l: float) -> void:
 	if absf(n.y) > 0.5: return
 	marcas.append({p = p + n * (0.012 + marcas.size() % 7 * 0.003), a = atan2(n.x, n.z), s = s, c = c, r = randf() * TAU, t = 0.0, l = l}); if marcas.size() > 40: marcas.pop_front()
@@ -340,9 +340,9 @@ func nasce_zumbi(k: String, p = null) -> Zumbi:
 	if ev(14) and k != "banca": e.s *= 1.3; e.hp *= 1.8; e.d.cash *= 2.5
 	if N.ST.has(k): N.nasce(self, e)
 	if k == "banca": e.hp = e.d.hp * 1.5 * pow(1.8, onda / 5.0 - 1); e.chefe = "bruto" if (onda / 5) % 2 else "cobra"; chefe = e; Som.toca("chefe", 1)
-	e.hpm = e.hp; entra(e, entrada() if p == null else ["queda", p.x, p.z, p.x, p.z]); Z.append(e); return e
+	e.hpm = e.hp; entra(e, entrada() if p == null else ["queda", p.x, p.z, p.x, p.z, maxf(2.4, p.y + 0.6)]); Z.append(e); return e
 func ent_passo(e: Zumbi, dt: float) -> void:
-	e.ent_t += dt; var q := minf(1, e.ent_t / e.ent_T); var k: String = e.ent[0]; var a := Vector2(e.ent[1], e.ent[2]); var b := Vector2(e.ent[3], e.ent[4]); var ty := fis.chao(b.x, b.y, 0.2, 2.4, 0)
+	e.ent_t += dt; var q := minf(1, e.ent_t / e.ent_T); var k: String = e.ent[0]; var a := Vector2(e.ent[1], e.ent[2]); var b := Vector2(e.ent[3], e.ent[4]); var ty := fis.chao(b.x, b.y, 0.2, e.ent[5] if e.ent.size() > 5 else 2.4, 0)
 	if k == "cerca" or k == "janela":
 		var i := 0.5 if k == "cerca" else 0.28; var y0 := 3.3 if k == "cerca" else 3.2; e.ar = q > i
 		if q < i: e.p = Vector3(a.x, (-0.6 + q / i * 3.9) if k == "cerca" else y0, a.y)
@@ -364,7 +364,7 @@ func passo_zumbi(e: Zumbi, dt: float) -> void:
 		if e.ent != null: ent_passo(e, dt); return
 		var dx := P.x - e.p.x; var dz := P.z - e.p.z; var dist := sqrt(dx * dx + dz * dz); var gr := e.k == "banca"; e.longe -= dt
 		if e.longe < 0 and D.zona(e.p.x, e.p.z) < 0: entra(e, entrada()); return
-		if e.longe < 0: e.longe = 1.2; if dist > (34.0 if gr else 24.0) and fis.dist[fis.cel(e.p.x, e.p.z)] > 34 and not ve(e): entra(e, entrada()); return
+		if e.longe < 0: e.longe = 1.2; if dist > (34.0 if gr else 24.0) and fis.dist[fis.no_de(e.p.x, e.p.z, e.p.y)] > 34 and not ve(e): entra(e, entrada()); return
 		e.st -= dt; e.cd -= dt; e.acido -= dt
 		if e.fogo > 0: e.fogo -= dt; e.fogo_t += dt; if e.fogo_t > 0.4: e.fogo_t = 0; sem_volta = e.fogo_fora; rede.autor = e.fogo_autor and rede.ativo; fere(e, e.fogo_d, false, "", e.p + Vector3(0, e.d.h * 0.8, 0)); sem_volta = false; rede.autor = false; fx.append({k = "p", p = e.p + Vector3(randf_range(-0.3, 0.3), 1, 0), v = Vector3(0, 2, 0), s = 0.5, c = D.c("laranja"), t = 0.0, l = 0.4, r = 0.0}); if e.morto: return
 		var quer := Vector2.ZERO; var rumo := Vector2(dx, dz) / maxf(dist, 0.01); var spd := e.spd * (0.7 if e.acido > 0 else 1.0) * (1.35 if ev(4) else 1.0); var M := (PANCADA_M if e.perto else 0.7) if gr else 0.6 if e.k == "caca" else 0.5 if e.k == "bola8" else 0.45
@@ -383,7 +383,7 @@ func passo_zumbi(e: Zumbi, dt: float) -> void:
 			if e.k == "carta" or gr: e.ve_t -= dt; if e.ve_t < 0: e.ve_t = 0.3; e.ve = ve(e)
 			var tiro := e.k == "carta" and e.ve and dist < 16
 			if tiro: quer = rumo * spd * (-0.8 if dist < 6 else 0.8 if dist > 11 else 0.0) + Vector2(rumo.y, -rumo.x) * e.lado * spd * 0.55
-			else: var n := Vector2.ZERO if dist < 1.8 and absf(P.y - e.p.y) < 1 else fis.nav_dir(e.p.x, e.p.z); quer = (n if n != Vector2.ZERO else rumo if dist > 1 else Vector2.ZERO) * spd
+			else: var n := Vector2.ZERO if dist < 1.8 and absf(P.y - e.p.y) < 1 else fis.nav_dir(e.p.x, e.p.z, e.p.y); quer = (n if n != Vector2.ZERO else rumo if dist > 1 else Vector2.ZERO) * spd
 			if e.cd <= 0 and (tiro or (dist < e.d.rg * (1.0 if gr else e.s) and absf(P.y - e.p.y) < 2) or (gr and e.ve and dist < 26)): e.perto = dist < e.d.rg; e.atk = (PANCADA_M if e.perto else 0.7) if gr else M; e.cd = randf_range(1.6, 2.6) if gr or e.k == "carta" else randf_range(0.9, 1.4)
 		if e.desvia > 0: e.desvia -= dt; quer = quer.rotated(1.3 * e.lado)
 		e.v = e.v.lerp(quer, 1 - exp(-dt * (1.4 if ev(9) else 7.0))); e.p.x += e.v.x * dt; e.p.z += e.v.y * dt
@@ -452,7 +452,7 @@ func passo_fx(dt: float) -> void:
 	for o in ondas_choque: o[1] += dt
 	ondas_choque = ondas_choque.filter(func(o): return o[1] < 0.5)
 # ---------- máquinas e portas: o que dá para fazer aqui agora
-func perto(a, r := 2.4) -> bool: return Vector2(P.x - a[0], P.z - a[1]).length() < r
+func perto(a, r := 2.4, y := 0.0) -> bool: return absf(P.y - y) < 3.0 and Vector2(P.x - a[0], P.z - a[1]).length() < r
 func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 	if caido > 0: return {}
 	var bw := {}; var bd := 1.9
@@ -467,11 +467,11 @@ func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 		var a := armas[ai]; if a.pap > 2: return {t = "%s está no máximo" % a.nome, o = []}
 		var c := int(D.t.PAPP[a.pap]); return {t = "%s: dano ×%s, pente maior" % [a.nome, str(snappedf(TURB[a.pap + 1] / TURB[a.pap], 0.1)).replace(".", ",").trim_suffix(",0")], o = [["Turbinar", c, func(): if paga(c): turb = {st = true, t = 0.0, a = a}; swap = 2.7; rel = 0; Som.toca("carga", 0.9)]]}
 	for d in portas:
-		if not d.open and perto(d.g, 2.9):
+		if not d.open and perto(d.g, 2.9, d.g[5] if d.g.size() > 5 else 0.0):
 			if d.has("en") and not energia: return {t = "Porta elétrica: sem energia", o = []}
 			return {t = "", o = [[d.n, int(d.c), func(): if paga(int(d.c)): abre(d); rede.manda({t = "pt", i = portas.find(d)})]]}
 	var bx: Array = D.t.BOXSPOT[caixa.spot]
-	if perto(bx, 3.0):
+	if perto(bx, 3.0, bx[4] if bx.size() > 4 else 0.0):
 		if caixa.st == "fechada": return {lado = 96, t = "Máquina de armas: sai uma qualquer", o = [["Abrir", 950, func(): if paga(950): caixa.st = "girando"; caixa.t = 0.0; caixa.usos += 1; caixa.a = nova_arma(sorteia_rar(1 + onda * 0.35 + (5.0 if ev(6) else 0.0))); caixa.mostra = caixa.a; Som.toca("porta", 0.6, 1.4)]]}
 		if caixa.st == "pronta": return {sobe = 34, lado = 96, t = "%s, %s, dano/s %d (a sua: %d)" % [caixa.a.nome, D.t.RAR[caixa.a.rar], dps(caixa.a), dps(armas[ai])], o = [["Pegar", 0, func(): pega_arma(caixa.a); caixa.st = "fechada"]]}
 		return {}
@@ -512,7 +512,7 @@ func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 	if espera > 1.5 and onda > 0 and not roda.st: return {t = "", o = [["Chamar a onda", 0, chama_onda]]}
 	return {}
 func liga() -> void: energia = true; bateria = 2; Con.soma("energia"); Som.toca("liga", 1); mundo(); clar = 2.2; clar_c = Color(0.5, 0.9, 1); treme = 0.5; racha = 1; choca(Vector3(32.6 * D.E, 1.6, 4.55 * D.E), 1.5); anim("p_estouro", Vector3(32.4 * D.E, 1.8, 4.75 * D.E), 5, 0.6, CIA, 0.7); for i in 9: fx.append({k = "z", a = Vector3(33.4 * D.E, randf_range(0.6, 3), 4.55 * D.E), b = Vector3(randf_range(29, 33) * D.E, randf_range(0.2, 5), randf_range(2, 8) * D.E), c = CIA, w = 0.06, t = 0.0, l = randf_range(0.3, 0.9)}); hud.aviso("Energia ligada", "Máquinas e Turbinadora funcionando")
-func abre(d: Dictionary) -> void: d.open = true; Som.toca("porta", 1); var p := Vector3(d.g[0], 1.3, d.g[1]); fumaca(p, 12, D.c("areia"), 2.4); cacos(p, 18, ["madeira", "mad2"]); mundo(); var o := int(d.z[1]) if int(d.z[0]) == zona else int(d.z[0]); hud.aviso(D.t.ZN8[o], "Aberto")
+func abre(d: Dictionary) -> void: d.open = true; Som.toca("porta", 1); var p := Vector3(d.g[0], 1.3 + (d.g[5] if d.g.size() > 5 else 0.0), d.g[1]); fumaca(p, 12, D.c("areia"), 2.4); cacos(p, 18, ["madeira", "mad2"]); mundo(); var o := int(d.z[1]) if int(d.z[0]) == zona else int(d.z[0]); hud.aviso(D.t.ZN8[o], "Aberto")
 func gira_niquel() -> void:
 	var r := randf(); var k := []
 	if r < 0.24: var q: int = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5].pick_random(); k = [q, q, q]
@@ -756,7 +756,7 @@ func passo(dt: float) -> void:
 	var onde: Vector3 = rede.R if rede.ativo and rede.fora else P # morto: o cenário acompanha o parceiro
 	var z := D.zona(onde.x, onde.z)
 	if z >= 0 and z != zona: zona = z; refaz_ambiente(); if not vistas.has(z): vistas[z] = 1; Con.recorde("areas", vistas.size()); hud.aviso(D.t.ZN8[z], ["", "", "", "A fogueira cura", "O altar aceita apostas de sangue", "Tem uma torre de tiro", "Tem um teleporte", "O rádio chama mísseis"][z])
-	fis.nav_passo(P.x, P.z, 900); gemido -= dt
+	fis.nav_passo(P.x, P.z, 900, P.y); gemido -= dt
 	if gemido < 0: gemido = randf_range(0.9, 2.6); if Z.size(): var q: float = Z.pick_random().p.distance_to(P); if q < 18: Som.toca("z%d" % (randi() % 6), clampf(1.1 - q / 18, 0.15, 0.8))
 	passo_novos(dt); passo_maquinas(dt)
 	if rede.convidado: rede.segue(dt)
@@ -861,13 +861,14 @@ func desenha(dt: float) -> void:
 	des.mostra_luzes(T, func(q): return maxi(0, D.zona(q[0], q[2])) in vis); var T_ := D.camada; var br := Color.WHITE
 	for d in portas:
 		if d.open: continue
-		var g: Array = d.g; var ex: bool = g[3] == "x"; des.poe(CAIXA, Desenho.trs(Vector3(g[0], g[4] / 2.0, g[1]), Vector3.ZERO, Vector3(g[2], g[4], 0.35) if ex else Vector3(0.35, g[4], g[2])), D.c("madeira"), 0, T_.tabua, -1, 0.5)
-		for y in [0.5, g[4] - 0.8]: des.poe(CAIXA, Desenho.trs(Vector3(g[0], y, g[1]), Vector3.ZERO, Vector3(g[2] + 0.1, 0.4, 0.5) if ex else Vector3(0.5, 0.4, g[2] + 0.1)), br, 0, T_.zebra)
+		var g: Array = d.g; var yb: float = g[5] if g.size() > 5 else 0.0; var ex: bool = g[3] == "x"; des.poe(CAIXA, Desenho.trs(Vector3(g[0], yb + g[4] / 2.0, g[1]), Vector3.ZERO, Vector3(g[2], g[4], 0.35) if ex else Vector3(0.35, g[4], g[2])), D.c("madeira"), 0, T_.tabua, -1, 0.5)
+		for y in [0.5, g[4] - 0.8]: des.poe(CAIXA, Desenho.trs(Vector3(g[0], yb + y, g[1]), Vector3.ZERO, Vector3(g[2] + 0.1, 0.4, 0.5) if ex else Vector3(0.5, 0.4, g[2] + 0.1)), br, 0, T_.zebra)
+	if 6 in vis: des.mapa.lab.j = self; des.mapa.lab.anima(T)
 	rede.desenha()
 	placas.luzes(des, o)
 	placas.vantagens(des, vant, energia, o, dt)
 	for e: Zumbi in Z: desenha_zumbi(e, dt if estado == "jogo" else 0.0)
-	var B: Array = D.t.BOXSPOT[caixa.spot]; var bp := Vector3(B[0], 0, B[1]); var cz := Color(0.216, 0.94, 0.784)
+	var B: Array = D.t.BOXSPOT[caixa.spot]; var bp := Vector3(B[0], B[4] if B.size() > 4 else 0.0, B[1]); var cz := Color(0.216, 0.94, 0.784)
 	maquina.atualiza(self, get_process_delta_time()); placas.facho_caixa.position = bp + Vector3(0, 16.7, 0)
 	for k in 6: var h := fmod(T * 0.7 + k * 0.5, 3.0); des.figura(bp + Vector3(sin(k * 2.1 + T) * 0.9, 0.3 + h, cos(k * 2.1 + T) * 0.9), 0.3, "estrela", cz, 1.0 - h / 3.0)
 	if caixa.st == "pronta": var ml: Transform3D = maquina.lugar(caixa.t, T, caixa.a.tipo); des.poe(caixa.a.tipo, ml, maquina.COR[caixa.a.rar], 0.35, D.camada.gpal); des.figura(ml.origin + Vector3(0, 0.1, 0), 1.3, "brilho", D.cor(D.t.RC[caixa.mostra.rar]), 0.55)

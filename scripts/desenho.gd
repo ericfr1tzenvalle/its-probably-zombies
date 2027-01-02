@@ -49,6 +49,8 @@ func prepara() -> void:
 	var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/brilho.gdshader"); fm.set_shader_parameter("tex", mundo.get_shader_parameter("tex")); fm.set_shader_parameter("efx", load("res://assets/efeitos.res").camadas()); efeitos = D.t.efeitos; fm.render_priority = 5; var fi := MultiMeshInstance3D.new(); fi.multimesh = figuras; fi.material_override = fm; fi.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400)); add_child(fi)
 	ceu = ShaderMaterial.new(); ceu.shader = load("res://shaders/ceu.gdshader"); var c := MeshInstance3D.new(); c.mesh = QuadMesh.new(); c.material_override = ceu; c.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400)); add_child(c)
 	for i in load("res://assets/sombras.res").todas(): _somb.append(ImageTexture.create_from_image(i))
+	_somb[4] = ImageTexture.create_from_image(load("res://assets/lab/sombra.res")) # a sala redonda
+	_somb[2] = ImageTexture.create_from_image(load("res://assets/lab/sombra_cripta.res")) # teto mais alto
 	var s := Vector3(D.t.SUN[0], D.t.SUN[1], D.t.SUN[2]); mundo.set_shader_parameter("sol", s); ceu.set_shader_parameter("sol", s)
 static func trs(p: Vector3, r := Vector3.ZERO, s := Vector3.ONE) -> Transform3D: var b := Basis.from_euler(r); return Transform3D(b.x * s.x, b.y * s.y, b.z * s.z, p)
 func poe(malha: String, x: Transform3D, c: Color, em := 0.0, l := 0, f := -1, t := 0.0, w := 0.0) -> void: coisas.poe(malha, x, c, em, l, f, t, w)

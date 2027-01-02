@@ -64,26 +64,15 @@ func _chapa(v: PackedVector3Array, u: PackedVector2Array, n: PackedVector3Array,
 	var l := []; l.resize(Mesh.ARRAY_MAX); l[Mesh.ARRAY_VERTEX] = v; l[Mesh.ARRAY_TEX_UV] = u; l[Mesh.ARRAY_NORMAL] = n
 	var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, l); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = m; pai.add_child(mi)
 
-func _vira(j, p: Vector3) -> void: # costas para a parede mais perto
-	var perto := 99.0
-	for i in 8:
-		var a := i * TAU / 8; var d := Vector3(sin(a), 0, cos(a)); var t: float = j.fis.raio(p + Vector3(0, 1.2, 0), d, 30.0)[0]
-		if t < perto - 0.05: perto = t; yaw = a + PI
-	yaw = wrapf(yaw, -PI, PI)
-
 const CORPO := [-1.05, 0.70, -0.85, 0.50] # largura e fundo do corpo, em metros, sem a bandeja
-## O corpo barra jogador, zumbi e tiro. Virada na diagonal, vira um punhado de caixas pequenas.
+## O corpo barra jogador, zumbi e tiro.
 func _solida(j) -> void:
-	var f: Fisica = j.fis; f.extra.clear(); f.monta(j.portas); _vira(j, position); var b := Basis(Vector3.UP, yaw)
-	if absf(sin(yaw * 2)) < 0.1:
-		var p := b * Vector3(CORPO[0], 0, CORPO[2]); var q := b * Vector3(CORPO[1], 0, CORPO[3])
-		f.extra.append(_cx(minf(p.x, q.x), maxf(p.x, q.x), minf(p.z, q.z), maxf(p.z, q.z)))
-	else:
-		for i in 5: for k in 4: var c := b * Vector3(lerpf(CORPO[0], CORPO[1], (i + 0.5) / 5.0), 0, lerpf(CORPO[2], CORPO[3], (k + 0.5) / 4.0)); f.extra.append(_cx(c.x - 0.2, c.x + 0.2, c.z - 0.2, c.z + 0.2))
+	var f: Fisica = j.fis; var b := Basis(Vector3.UP, yaw); var p := b * Vector3(CORPO[0], 0, CORPO[2]); var q := b * Vector3(CORPO[1], 0, CORPO[3])
+	f.extra.assign([_cx(minf(p.x, q.x), maxf(p.x, q.x), minf(p.z, q.z), maxf(p.z, q.z))])
 	f.monta(j.portas)
 	var d: Vector3 = b.inverse() * (j.P - position) # quem estava onde ela apareceu sai pela frente
-	if d.y < ALT and d.x > CORPO[0] - 0.4 and d.x < CORPO[1] + 0.4 and d.z > CORPO[2] - 0.4 and d.z < CORPO[3] + 0.4: var n := position + b * Vector3(-0.15, 0, 1.3); j.P.x = n.x; j.P.z = n.z
-func _cx(x0: float, x1: float, z0: float, z1: float) -> PackedFloat32Array: return PackedFloat32Array([position.x + x0, position.x + x1, 0, ALT, position.z + z0, position.z + z1])
+	if absf(d.y) < ALT and d.x > CORPO[0] - 0.4 and d.x < CORPO[1] + 0.4 and d.z > CORPO[2] - 0.4 and d.z < CORPO[3] + 0.4: var n := position + b * Vector3(-0.15, 0, 1.3); j.P.x = n.x; j.P.z = n.z
+func _cx(x0: float, x1: float, z0: float, z1: float) -> PackedFloat32Array: return PackedFloat32Array([position.x + x0, position.x + x1, position.y, position.y + ALT, position.z + z0, position.z + z1])
 
 ## Onde a arma aparece: voa de dentro, gira, bate na bandeja e fica sempre deitada nela.
 func lugar(t: float, _T: float, tipo := "pistola") -> Transform3D:
@@ -95,9 +84,39 @@ func lugar(t: float, _T: float, tipo := "pistola") -> Transform3D:
 	var m: Basis = (b * Basis(Vector3.RIGHT, _bandeja + 0.21 - 1.57 + (1 - k) * 2.6) * Basis(Vector3.UP, 1.57 + (1 - k) * 5.0 + quica * 3.0)).scaled(Vector3.ONE * _meio[tipo][1] * lerpf(0.45, 1.0, minf(1, k * 1.6)))
 	return Transform3D(m, position + b * (p * ALT) - m * _meio[tipo][0])
 
+## Recorte dela para o contorno de uso: cada parte vira fatias convexas, que o contorno junta na tela.
+var _fatias := [] # [nó, pontos]
+func contorno() -> Array:
+	if _fatias.is_empty():
+		for n in _partes:
+			var eixo: Node3D = _partes[n]; var cortes: Array = [-0.01, 0.04, 0.16, 0.30, 0.42, 0.54, 0.64, 1.1] if n == "corpo" else [-9.0, 9.0]; var tri := PackedVector3Array()
+			for mi: MeshInstance3D in eixo.get_children():
+				if mi.mesh is CylinderMesh: continue
+				for v in mi.mesh.get_faces(): tri.append(mi.transform * v)
+			for c in cortes.size() - 1:
+				var lo: float = cortes[c]; var hi: float = cortes[c + 1]; var ps := PackedVector3Array()
+				for i in range(0, tri.size(), 3):
+					for k in 3:
+						var a := tri[i + k]; var b := tri[i + (k + 1) % 3]
+						if a.y >= lo and a.y <= hi: ps.append(a)
+						for h in [lo, hi]:
+							if (a.y < h) != (b.y < h): ps.append(a.lerp(b, (h - a.y) / (b.y - a.y)))
+				if ps.size() < 4: continue
+				var fica := {} # só os pontos mais para fora, em 64 direções
+				for i in 64:
+					var y := 1.0 - 2.0 * (i + 0.5) / 64.0; var r := sqrt(1.0 - y * y); var d := Vector3(cos(i * 2.39996) * r, y, sin(i * 2.39996) * r); var m := -INF; var q := Vector3.ZERO
+					for v in ps:
+						var t := v.dot(d)
+						if t > m: m = t; q = v
+					fica[q] = true
+				_fatias.append([eixo, PackedVector3Array(fica.keys())])
+	var l := []
+	for f in _fatias: l.append((f[0] as Node3D).global_transform * (f[1] as PackedVector3Array))
+	return l
+
 func atualiza(j, dt: float) -> void:
 	var cx: Dictionary = j.caixa; var B: Array = D.t.BOXSPOT[cx.spot]; var t: float = cx.t; var T: float = j.T
-	if _spot != cx.spot: _spot = cx.spot; position = Vector3(B[0], 0, B[1]); _solida(j)
+	if _spot != cx.spot: _spot = cx.spot; position = Vector3(B[0], B[4] if B.size() > 4 else 0.0, B[1]); yaw = deg_to_rad(B[2]); _solida(j) # BOXSPOT: x, z, giro, zona; as costas encostam na parede
 	visible = position.distance_to(j.des.cam.global_position) < 60 or j.des.cam.global_position.y > 100
 	for n in ["sunC", "shC", "fogC", "fogD", "lz", "lc", "sol"]:
 		var v = j.des.mundo.get_shader_parameter(n)
@@ -121,17 +140,17 @@ func atualiza(j, dt: float) -> void:
 		_rolos[i].set_shader_parameter("pos", _pos[i]); _rolos[i].set_shader_parameter("borra", borra)
 	if _st == "girando":
 		braco = sin(clampf(t / 0.55, 0, 1) * PI) * 1.25; var f := smoothstep(0.3, 3.1, t)
-		torce = sin(T * 31) * (0.012 + 0.03 * f); cer += 0.05 * f * sin(T * 24); olho += 0.3 * f; e.y = 1 + 0.02 * sin(T * 22) * f
-		for i in 3: if t > PARA[i]: var q: float = exp(-(t - PARA[i]) * 10) * 0.05; e.y -= q; e.x += q
+		torce = sin(T * 31) * (0.003 + 0.006 * f); cer += 0.03 * f * sin(T * 24); olho += 0.2 * f; e.y = 1 + 0.005 * sin(T * 22) * f
+		for i in 3: if t > PARA[i]: var q: float = exp(-(t - PARA[i]) * 10) * 0.012; e.y -= q; e.x += q
 	var tampa := FECHADA
 	if _st == "girando": # treme a tampa e enche a barriga antes de cuspir
-		tampa += absf(sin(T * 19)) * 0.10 * smoothstep(0.3, 2.6, t); var ch := smoothstep(3.0, 3.28, t); e.x += 0.10 * ch; e.z += 0.10 * ch; e.y -= 0.07 * ch
+		tampa += absf(sin(T * 19)) * 0.10 * smoothstep(0.3, 2.6, t); var ch := smoothstep(3.0, 3.28, t); e.x += 0.025 * ch; e.z += 0.025 * ch; e.y -= 0.018 * ch
 	elif _st == "pronta": # abre de uma vez, cospe, e a bandeja cede com o peso da arma
 		var ab := clampf(t / 0.13, 0, 1); var d := maxf(0, t - 0.06 - VOA); tampa = lerpf(FECHADA, ABERTA, ab) + 0.35 * sin(t * 24) * exp(-t * 9) * ab + (0.22 * sin(d * 24) * exp(-d * 8) if d > 0 else 0.0)
 	_bandeja = tampa if _st != "fechada" else lerpf(_bandeja, FECHADA, 1 - exp(-dt * 12)); _partes.bandeja.rotation.x = _bandeja
 	if _st == "pronta":
 		if not _caiu and t > 0.06 + VOA: _caiu = true; Som.toca("r_escopeta", 0.6, 0.8)
-		var q := -exp(-t * 7) * cos(t * 19) * 0.16; e.y -= q; e.x += q * 0.6; e.z += q * 0.6; torce = sin(t * 30) * exp(-t * 6) * 0.05; olho += 0.35 * exp(-t * 1.2); cer += 0.1 * exp(-t * 5) * cos(t * 22)
+		var q := -exp(-t * 7) * cos(t * 19) * 0.035; e.y -= q; e.x += q * 0.6; e.z += q * 0.6; torce = sin(t * 30) * exp(-t * 6) * 0.01; olho += 0.2 * exp(-t * 1.2); cer += 0.1 * exp(-t * 5) * cos(t * 22)
 	var br := 1.0 + (0.25 * sin(T * 12) if _st == "pronta" and t < 1.6 else 0.0)
 	for m in _rolos: m.set_shader_parameter("luz", Vector3.ONE * br * (0.9 if _st != "fechada" else 0.62))
 	_corpo.scale = e * ALT; _corpo.rotation = Vector3(0, 0, torce); rotation.y = yaw

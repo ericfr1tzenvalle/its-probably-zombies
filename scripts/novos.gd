@@ -32,7 +32,7 @@ static func pensa(j, e, dt: float, dist: float, rumo: Vector2, spd: float) -> Ve
 	e.cd2 -= dt; e.esp = maxf(0, e.esp - dt); e.festa = maxf(0, e.festa - dt)
 	if e.festa > 0: spd *= 1.4
 	var alto: bool = absf(j.P.y - e.p.y) < 2.0
-	var n: Vector2 = Vector2.ZERO if dist < 1.8 and alto else j.fis.nav_dir(e.p.x, e.p.z)
+	var n: Vector2 = Vector2.ZERO if dist < 1.8 and alto else j.fis.nav_dir(e.p.x, e.p.z, e.p.y)
 	var vai: Vector2 = (n if n != Vector2.ZERO else rumo if dist > 1 else Vector2.ZERO) * spd
 	if e.atk > 0: return andando_no_golpe(j, e, rumo)
 	if e.dash > 0: # investida: carrinho, pneu

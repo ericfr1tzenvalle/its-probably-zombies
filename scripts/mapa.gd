@@ -4,9 +4,11 @@ extends Node3D
 ## O cenário inteiro. Cada área é um grupo; o jogo mostra só a área atual e as vizinhas abertas.
 const LOTES := ["Centro", "Mata", "Cripta", "Usina", "Laboratorio", "Base"]
 var _apagado := {}
+var lab
 func _ready() -> void:
 	var m: ShaderMaterial = load("res://assets/mundo.tres"); m.set_shader_parameter("tex", load("res://assets/texturas.res").camadas()); m.set_shader_parameter("zum", load("res://assets/zumbis.res").camadas())
 	if not Engine.is_editor_hint(): var c = D.CASSINO.new(); c.D = D; c.monta(self)
+	if not Engine.is_editor_hint(): lab = D.LAB.new(); lab.D = D; lab.monta(self)
 	if not Engine.is_editor_hint(): var g = D.GERADOR.new(); g.D = D; g.monta(self)
 	if not Engine.is_editor_hint(): var v = D.CARRO.new(); v.D = D; v.monta(self)
 func energia(ligada: bool) -> void:

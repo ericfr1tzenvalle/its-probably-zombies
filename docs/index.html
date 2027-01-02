@@ -119,8 +119,8 @@ window.ipz = (() => {
 <script>
 // O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
 try { navigator.storage?.persist?.(); } catch (e) {} // pede ao navegador para não limpar o progresso
-const VERSAO = 'c4a989154b';
-const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 41063176 };
+const VERSAO = '27b7546352';
+const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 43053720 };
 // A barra é dividida pelo que acontece de verdade: baixar (até 50%), ligar o motor, e o jogo preparando cada parte (65% a 100%).
 // O zumbi anda até onde o carregamento está de verdade, com velocidade máxima: nunca pula. A tela só sai quando ele chega.
 let alvo = 0, pos = 0, acabou = false, ligando = false, ant = 0, troca = 0, vez = 0;

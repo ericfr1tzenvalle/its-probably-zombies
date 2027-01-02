@@ -83,7 +83,7 @@ func passo(dt: float) -> void:
 	if not ativo: return
 	R = R.lerp(r_alvo, 1 - exp(-dt * 14)) if R.distance_to(r_alvo) < 6 else r_alvo
 	r_passo += Vector2(R.x - r_alvo.x, R.z - r_alvo.z).length() * dt * 14; r_tiro = maxf(0, r_tiro - dt)
-	if anfitriao: fis2.nav_passo(r_alvo.x, r_alvo.z, 900); _novidades()
+	if anfitriao: fis2.nav_passo(r_alvo.x, r_alvo.z, 900, r_alvo.y); _novidades()
 	_t -= dt
 	if _t <= 0: _t = 0.07; _manda_estado()
 

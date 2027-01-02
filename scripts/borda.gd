@@ -94,7 +94,8 @@ static func _cano(c: Vector3, r: float, alto: float) -> PackedVector3Array:
 func _alvos() -> Array: # [ponto para medir distância e visão, [peças]]
 	var l := []; var t: Dictionary = D.t; var E: float = D.E; var pl = j.placas; var H := PI / 2
 	var B: Array = t.BOXSPOT[j.caixa.spot]
-	l.append([Vector3(B[0], 1.0, B[1]), [_caixa(Vector3(B[0], 1.07, B[1]), Vector3(1.6, 2.0, 0.7), j.maquina.yaw), _disco(Vector3(B[0], 2.8, B[1]), 0.85, j.maquina.yaw)]])
+	var mq := Vector3(B[0], 1.6 + (B[4] if B.size() > 4 else 0.0), B[1]) + Basis(Vector3.UP, j.maquina.yaw) * Vector3(0, 0, 0.6)
+	if Vector2(j.P.x - mq.x, j.P.z - mq.z).length() < 23.0: l.append([mq, j.maquina.contorno()])
 	for m in t.MUNI:
 		var p := Vector3(m[0], 1.4, m[1]); var pecas := [_caixa(p, Vector3(2.5, 1.5, 0.2), m[2])]
 		var placa: Sprite3D = pl.placa_perto("muni", p)
@@ -119,6 +120,6 @@ func _alvos() -> Array: # [ponto para medir distância e visão, [peças]]
 	if j.bateria == 0: q = Vector3(j.bat_p.x, 0.55, j.bat_p.y); l.append([q, [_caixa(q, Vector3.ONE * 0.7)]])
 	for d in j.portas:
 		if not d.open:
-			var g: Array = d.g; q = Vector3(g[0], g[4] / 2.0, g[1])
+			var g: Array = d.g; q = Vector3(g[0], g[4] / 2.0 + (g[5] if g.size() > 5 else 0.0), g[1])
 			l.append([q, [_caixa(q, Vector3(g[2], g[4], 0.35) if g[3] == "x" else Vector3(0.35, g[4], g[2]))]])
 	return l

@@ -8,21 +8,21 @@ var dist: PackedFloat32Array
 var _d2: PackedFloat32Array
 var _fila: PackedInt32Array
 var _a := 0
-func _init() -> void: dist.resize(D.NX * D.NZ); dist.fill(1e9)
+func _init() -> void: dist.resize(D.NX * D.NZ * 2); dist.fill(1e9)
 func monta(portas: Array) -> void:
 	col = D.col.duplicate(); bloq.clear(); _g.clear()
 	for d in portas:
 		if d.open: continue
-		var g: Array = d.g; var h: float = g[2] / 2.0; var x: bool = g[3] == "x"; col.append(PackedFloat32Array([g[0] - (h if x else 0.18), g[0] + (h if x else 0.18), 0, g[4], g[1] - (0.18 if x else h), g[1] + (0.18 if x else h)]))
+		var g: Array = d.g; var y0: float = g[5] if g.size() > 5 else 0.0; var cima := D.NX * D.NZ if y0 > 2 else 0; var h: float = g[2] / 2.0; var x: bool = g[3] == "x"; col.append(PackedFloat32Array([g[0] - (h if x else 0.18), g[0] + (h if x else 0.18), y0, y0 + g[4], g[1] - (0.18 if x else h), g[1] + (0.18 if x else h)]))
 		for i in range(-3, 4):
 			for w in [-0.45, 0.0, 0.45]:
-				if absf(i * 0.7) <= h: bloq[cel(g[0] + (i * 0.7 if x else w), g[1] + (w if x else i * 0.7))] = 1
+				if absf(i * 0.7) <= h: bloq[cel(g[0] + (i * 0.7 if x else w), g[1] + (w if x else i * 0.7)) + cima] = 1
 	for c in extra: # os zumbis também dão a volta
 		col.append(c)
 		for z in range(floori(c[4] / D.E - D.OZ), floori(c[5] / D.E - D.OZ) + 1):
 			for x in range(floori(c[0] / D.E - D.OX), floori(c[1] / D.E - D.OX) + 1):
 				var mx := (D.OX + x + 0.5) * D.E; var mz := (D.OZ + z + 0.5) * D.E
-				if mx > c[0] - 0.15 and mx < c[1] + 0.15 and mz > c[4] - 0.15 and mz < c[5] + 0.15: bloq[cel(mx, mz)] = 1
+				if mx > c[0] - 0.15 and mx < c[1] + 0.15 and mz > c[4] - 0.15 and mz < c[5] + 0.15: bloq[cel(mx, mz) + (D.NX * D.NZ if c[2] > 2 else 0)] = 1
 	for i in col.size():
 		var c := col[i]
 		for a in range(floori((c[0] - 1.4) / 4), floori((c[1] + 1.4) / 4) + 1):
@@ -35,7 +35,7 @@ func chao(x: float, z: float, r: float, y: float, passo: float) -> float:
 	var h := 0.0
 	for c in perto(x, z):
 		if c[3] <= y + passo and c[3] > h and x > c[0] - r and x < c[1] + r and z > c[4] - r and z < c[5] + r: h = c[3]
-	return h
+	return maxf(h, Lab.chao(x, z, y, passo)) if Lab.perto(x, z) else h
 func empurra(p: Vector3, r: float, passo: float, alt: float) -> Vector3:
 	for c in perto(p.x, p.z) + perto(p.x, p.z):
 		if c[3] <= p.y + passo or c[2] >= p.y + alt: continue
@@ -48,7 +48,7 @@ func empurra(p: Vector3, r: float, passo: float, alt: float) -> Vector3:
 			elif k == 1: p.x = c[1] + r
 			elif k == 2: p.z = c[4] - r
 			else: p.z = c[5] + r
-	return p
+	return Lab.empurra(p, r, passo, alt) if Lab.perto(p.x, p.z) else p
 static func caixa(o: Vector3, d: Vector3, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, maxi: float) -> Array:
 	var a := 0.0; var b := maxi; var ax := -1; var sg := 0.0
 	for i in 3:
@@ -76,31 +76,44 @@ func raio(o: Vector3, d: Vector3, m: float) -> Array: # [distância, normal ou n
 		if minf(fx, fz) >= t: break
 		if fx < fz: i += si; fx += px
 		else: j += sj; fz += pz
-	return [t, n]
+	var lab := Lab.raio(o, d, t); return lab if lab.size() else [t, n]
 func cel(x: float, z: float) -> int: return clampi(floori(z / D.E - D.OZ), 0, D.NZ - 1) * D.NX + clampi(floori(x / D.E - D.OX), 0, D.NX - 1)
 func _alt(c: int) -> float: return 9.0 if bloq.has(c) else D.nav_h[c]
-func nav_passo(x: float, z: float, n: int) -> void: # espalha a distância até o jogador, um pouco por quadro
+# a grade tem dois andares: os primeiros NX * NZ são o chão e os seguintes o andar de cima
+func no_de(x: float, z: float, y: float) -> int:
+	var c := cel(x, z); return c + D.NX * D.NZ if D.nav2[c] > 0 and y > D.nav2[c] - 1.0 else c
+func nav_passo(x: float, z: float, n: int, y := 0.0) -> void: # espalha a distância até o jogador, um pouco por quadro
+	var nx := D.NX; var nz := D.NZ; var N := nx * nz
 	if _fila.is_empty():
-		_d2 = PackedFloat32Array(); _d2.resize(D.NX * D.NZ); _d2.fill(1e9); var s := cel(x, z)
-		if _alt(s) > 2:
-			for o in [1, -1, D.NX, -D.NX]:
+		_d2 = PackedFloat32Array(); _d2.resize(N * 2); _d2.fill(1e9); var s := no_de(x, z, y)
+		if s < N and _alt(s) > 2:
+			for o in [1, -1, nx, -nx]:
 				if _alt(s + o) < 2:
 					s += o
 					break
 		_d2[s] = 0; _fila = PackedInt32Array([s]); _a = 0
-	var nx := D.NX; var nz := D.NZ; var h := D.nav_h; var tb := not bloq.is_empty()
+	var h := D.nav_h; var h2 := D.nav2; var tb := not bloq.is_empty()
 	while n > 0 and _a < _fila.size():
-		n -= 1; var c := _fila[_a]; _a += 1; var i := c % nx; var j := c / nx; var hc := h[c]; var dc := _d2[c]
+		n -= 1; var q := _fila[_a]; _a += 1; var c := q % N; var i := c % nx; var j := c / nx; var hc := h2[c] if q >= N else h[c]; var dc := _d2[q]
 		for k in 4:
 			if (k == 0 and i + 1 >= nx) or (k == 1 and i < 1) or (k == 2 and j + 1 >= nz) or (k == 3 and j < 1): continue
 			var m := c + (1 if k == 0 else -1 if k == 1 else nx if k == 2 else -nx)
-			var hn := h[m]; if hn > 3 or hc - hn > 1.3 or (tb and bloq.has(m)): continue
-			var d := dc + 1 + (3.0 if hc - hn > 0.5 else 0.0); if d < _d2[m]: _d2[m] = d; _fila.append(m)
+			var hn := h[m]
+			if not (hn > 3 or hc - hn > 1.3 or (tb and bloq.has(m))):
+				var d := dc + 1 + (3.0 if hc - hn > 0.5 else 0.0); if d < _d2[m]: _d2[m] = d; _fila.append(m)
+			hn = h2[m]
+			if hn > 0 and hc - hn <= 1.3 and (q >= N or h2[c] == 0) and not (tb and bloq.has(m + N)): # não se cai através da laje
+				var d := dc + 1 + (2.0 if hn - hc > 1.3 else 0.0); if d < _d2[m + N]: _d2[m + N] = d; _fila.append(m + N)
 	if _a >= _fila.size(): dist = _d2; _fila = PackedInt32Array()
-func nav_dir(x: float, z: float) -> Vector2:
-	var c := cel(x, z); var i := c % D.NX; var j := c / D.NX; var m := dist[c]; var b := Vector2.ZERO
+func _d_em(m: int, y: float) -> float: # menor distância na coluna que dá para alcançar desta altura
+	var d := dist[m] if D.nav_h[m] <= y + 1.35 else 1e9; var N := D.NX * D.NZ
+	if D.nav2[m] > 0 and D.nav2[m] <= y + 1.35: return dist[m + N] if D.nav2[m] > y - 1.5 else d
+	return d
+func nav_dir(x: float, z: float, y := 0.0) -> Vector2:
+	var c := cel(x, z); var i := c % D.NX; var j := c / D.NX; var m := dist[no_de(x, z, y)]; var b := Vector2.ZERO
 	for q in 9:
 		var dx := q % 3 - 1; var dz := q / 3 - 1; var a := i + dx; var e := j + dz; if (dx == 0 and dz == 0) or a < 0 or e < 0 or a >= D.NX or e >= D.NZ: continue
-		if dx != 0 and dz != 0 and (dist[j * D.NX + a] > 1e8 or dist[e * D.NX + i] > 1e8): continue
-		var d := dist[e * D.NX + a] + (0.41 if dx != 0 and dz != 0 else 0.0); if d < m: m = d; b = Vector2((D.OX + a + 0.5) * D.E - x, (D.OZ + e + 0.5) * D.E - z)
+		if dx != 0 and dz != 0 and (_d_em(j * D.NX + a, y) > 1e8 or _d_em(e * D.NX + i, y) > 1e8): continue
+		var d := _d_em(e * D.NX + a, y) + (0.41 if dx != 0 and dz != 0 else 0.0); if d < m: m = d; b = Vector2((D.OX + a + 0.5) * D.E - x, (D.OZ + e + 0.5) * D.E - z)
+	if b == Vector2.ZERO and y > 2.0 and D.nav2[c] == 0 and D.nav_h[c] < y - 2.0: return Vector2((D.OX + i + 0.5) * D.E - x, (D.OZ + j + 0.5) * D.E - z).normalized() # na beirada: pula para fora
 	return b.normalized()
