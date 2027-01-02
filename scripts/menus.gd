@@ -78,6 +78,7 @@ func pinta(hud, ctl: Control) -> void:
 		"opcoes": _opcoes(j)
 		"conquistas": _conquistas(x)
 	if h.dica: _dica()
+	elif h.aba == "pausa" and j.rede.ativo: _mic(Rect2(352, 338, 456, 36), j.rede)
 	_solta()
 
 func junto(hud, ctl: Control) -> void: # sala para jogar em dupla
@@ -110,9 +111,17 @@ func _sala(rede) -> void:
 				_t("Esperando ele entrar" + ".".repeat(1 + int(h.jogo.T * 2) % 3), 422, 312, 20, CZ, 1)
 			else: _t("Entrando na sala " + rede.codigo + ".".repeat(1 + int(h.jogo.T * 2) % 3), 422, 200, 28, CR, 1)
 		"ligado":
-			if rede.anfitriao: _t("Parceiro na sala", 422, 130, 36, V, 1); _bot("comecar", Rect2(292, 214, 260, 66), "Começar", 40, V, VE, K)
-			else: _t("Você está na sala", 422, 160, 36, V, 1); _t("Esperando o anfitrião começar", 422, 222, 22, CZ, 1)
+			if rede.anfitriao: _t("Parceiro na sala", 422, 104, 36, V, 1); _bot("comecar", Rect2(292, 166, 260, 66), "Começar", 40, V, VE, K)
+			else: _t("Você está na sala", 422, 120, 36, V, 1); _t("Esperando o anfitrião começar", 422, 182, 22, CZ, 1)
+			_mic(Rect2(272, 268, 300, 44), rede)
+			if rede.voz_mic != "nuvem": _t(("Libere nos ajustes do navegador" if rede.voz_mic == "negado" else "Perto se ouve alto, longe se ouve baixo") if rede.voz_par == 0 else "Parceiro falando" if rede.voz_par == 2 else "Microfone do parceiro ligado", 422, 332, 18, V if rede.voz_par == 2 else CZ, 1)
 		"erro": _t("Não deu certo", 422, 120, 34, VM, 1); _t(rede.erro, 422, 180, 20, CR, 1); _bot("junto", Rect2(322, 250, 200, 52), "Tentar de novo", 26)
+
+func _mic(r: Rect2, rede) -> void: # botão do microfone, ou o aviso de que esta ligação não tem voz
+	if rede.voz_mic == "nuvem": _t("Sem voz nesta conexão", r.get_center().x, r.position.y + 10, 18, CZ, 1); return
+	var s: String = {"off": "Ligar microfone", "pedindo": "Permita o microfone", "on": "Microfone ligado", "negado": "Microfone negado"}.get(rede.voz_mic, "Microfone não abriu")
+	_placa(r, IN, V if rede.voz_mic == "on" else ESC); _area("mic", r); var x := r.get_center().x - _larg(s, 22) / 2
+	_t(s, x + 14, r.position.y + (r.size.y - 22) / 2, 22); h._mic(c, o + Vector2(x - 14, r.get_center().y - 8), rede.voz_mic)
 
 func _pausa(j) -> void:
 	_placa(Rect2(36, 78, 300, 296), IN, ESC); _t("Esta partida", 50, 90, 19, OU)

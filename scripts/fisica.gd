@@ -8,6 +8,9 @@ var dist: PackedFloat32Array
 var _d2: PackedFloat32Array
 var _fila: PackedInt32Array
 var _a := 0
+var _h: PackedFloat32Array # chão e andar de cima já com as portas fechadas
+var _h2: PackedFloat32Array
+var _s := -1; var _de := -1 # de onde saiu esta conta e a última pronta: parado no mesmo quadrado não refaz
 func _init() -> void: dist.resize(D.NX * D.NZ * 2); dist.fill(1e9)
 func monta(portas: Array) -> void:
 	col = D.col.duplicate(); bloq.clear(); _g.clear()
@@ -23,6 +26,8 @@ func monta(portas: Array) -> void:
 			for x in range(floori(c[0] / D.E - D.OX), floori(c[1] / D.E - D.OX) + 1):
 				var mx := (D.OX + x + 0.5) * D.E; var mz := (D.OZ + z + 0.5) * D.E
 				if mx > c[0] - 0.15 and mx < c[1] + 0.15 and mz > c[4] - 0.15 and mz < c[5] + 0.15: bloq[cel(mx, mz) + (D.NX * D.NZ if c[2] > 2 else 0)] = 1
+	_s = -1; _de = -1; _h = D.nav_h.duplicate(); _h2 = D.nav2.duplicate(); for c in bloq: if c < _h.size(): _h[c] = 9.0
+	for c in bloq: if c >= _h.size(): _h2[c - _h.size()] = 0.0
 	for i in col.size():
 		var c := col[i]
 		for a in range(floori((c[0] - 1.4) / 4), floori((c[1] + 1.4) / 4) + 1):
@@ -85,26 +90,28 @@ func no_de(x: float, z: float, y: float) -> int:
 func nav_passo(x: float, z: float, n: int, y := 0.0) -> void: # espalha a distância até o jogador, um pouco por quadro
 	var nx := D.NX; var nz := D.NZ; var N := nx * nz
 	if _fila.is_empty():
-		_d2 = PackedFloat32Array(); _d2.resize(N * 2); _d2.fill(1e9); var s := no_de(x, z, y)
+		var s := no_de(x, z, y)
 		if s < N and _alt(s) > 2:
 			for o in [1, -1, nx, -nx]:
 				if _alt(s + o) < 2:
 					s += o
 					break
-		_d2[s] = 0; _fila = PackedInt32Array([s]); _a = 0
-	var h := D.nav_h; var h2 := D.nav2; var tb := not bloq.is_empty()
-	while n > 0 and _a < _fila.size():
-		n -= 1; var q := _fila[_a]; _a += 1; var c := q % N; var i := c % nx; var j := c / nx; var hc := h2[c] if q >= N else h[c]; var dc := _d2[q]
-		for k in 4:
-			if (k == 0 and i + 1 >= nx) or (k == 1 and i < 1) or (k == 2 and j + 1 >= nz) or (k == 3 and j < 1): continue
-			var m := c + (1 if k == 0 else -1 if k == 1 else nx if k == 2 else -nx)
-			var hn := h[m]
-			if not (hn > 3 or hc - hn > 1.3 or (tb and bloq.has(m))):
-				var d := dc + 1 + (3.0 if hc - hn > 0.5 else 0.0); if d < _d2[m]: _d2[m] = d; _fila.append(m)
-			hn = h2[m]
-			if hn > 0 and hc - hn <= 1.3 and (q >= N or h2[c] == 0) and not (tb and bloq.has(m + N)): # não se cai através da laje
-				var d := dc + 1 + (2.0 if hn - hc > 1.3 else 0.0); if d < _d2[m + N]: _d2[m + N] = d; _fila.append(m + N)
-	if _a >= _fila.size(): dist = _d2; _fila = PackedInt32Array()
+		if s == _de: return
+		_s = s; _d2 = PackedFloat32Array(); _d2.resize(N * 2); _d2.fill(1e9); _d2[s] = 0; _fila = PackedInt32Array([s]); _a = 0
+	var h := D.nav_h; var h2 := D.nav2; var b := _h; var b2 := _h2; var d2 := _d2; var fila := _fila; _d2 = PackedFloat32Array(); _fila = PackedInt32Array(); var a := _a; var lados := PackedInt32Array([1, -1, nx, -nx]) # em variáveis locais é mais rápido
+	while n > 0 and a < fila.size():
+		n -= 1; var q := fila[a]; a += 1; var c := q % N; var i := c % nx; var hc := h2[c] if q >= N else h[c]; var dc := d2[q]; var sobe := q >= N or h2[c] == 0
+		for l in lados:
+			var m := c + l; if m < 0 or m >= N or (i == 0 and l == -1) or (i == nx - 1 and l == 1): continue
+			var hn := b[m]
+			if hn <= 3 and hc - hn <= 1.3:
+				var d := dc + (4.0 if hc - hn > 0.5 else 1.0); if d < d2[m]: d2[m] = d; fila.append(m)
+			hn = b2[m]
+			if hn > 0 and sobe and hc - hn <= 1.3: # não se cai através da laje
+				m += N; var d := dc + (3.0 if hn - hc > 1.3 else 1.0); if d < d2[m]: d2[m] = d; fila.append(m)
+	_a = a
+	if a >= fila.size(): dist = d2; _de = _s
+	else: _d2 = d2; _fila = fila
 func _d_em(m: int, y: float) -> float: # menor distância na coluna que dá para alcançar desta altura
 	var d := dist[m] if D.nav_h[m] <= y + 1.35 else 1e9; var N := D.NX * D.NZ
 	if D.nav2[m] < 0 and y > 2.0: return 1e9 # parede alta, porta só embaixo

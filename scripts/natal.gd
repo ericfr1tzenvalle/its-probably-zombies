@@ -30,6 +30,7 @@ func monta(d) -> void:
 		for i in anel[1]:
 			var a: float = TAU * i / anel[1] + anel[0]; var r: float = anel[0] + 0.1 * sin(i * 2.7)
 			_poe(cubos[(i * 2 + int(anel[1])) % cubos.size()], centro + Vector3(sin(a) * r, 0.48, cos(a) * r), anel[2] + anel[3] * absf(sin(i * 1.9)), a + i * 0.7)
+	_junta(centro)
 	# montinhos encostados nas paredes perto da largada
 	for m in [[-3.1, 26.4], [3.1, 26.4], [-4.4, 1.0], [4.5, 1.0]]:
 		for k in 4:
@@ -61,6 +62,13 @@ func monta(d) -> void:
 	var nf := MeshInstance3D.new(); nf.mesh = fio; add_child(nf)
 	d.mundo.set_shader_parameter("natal", 1.0); _mat.set_shader_parameter("natal", 1.0)
 	_lampadas()
+
+func _junta(centro: Vector3) -> void: # os presentes iguais da fonte viram um desenho só
+	var g := {}
+	for c in get_children(): if c is MeshInstance3D and c.material_override == _mat and c.position.y > 0.3 and Vector2(c.position.x, c.position.z - centro.z).length() < 2.2 and c.mesh != _malha("christmas_tree_decorated"): g.get_or_add(c.mesh, []).append(c)
+	for m in g:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = m; mm.instance_count = g[m].size(); for i in g[m].size(): mm.set_instance_transform(i, g[m][i].transform); g[m][i].free()
+		var no := MultiMeshInstance3D.new(); no.multimesh = mm; no.material_override = _mat; no.visibility_range_end = 45.0; add_child(no)
 
 func _malha(nome: String) -> Mesh:
 	if not _malhas.has(nome):
@@ -100,7 +108,7 @@ func _process(_dt: float) -> void:
 	if aq != _aquecendo:
 		_aquecendo = aq
 		for c in get_children():
-			if c is MeshInstance3D and c.material_override == _mat: c.visibility_range_end = 0.0 if aq else 45.0
+			if c is GeometryInstance3D and c.material_override == _mat: c.visibility_range_end = 0.0 if aq else 45.0
 	for k in ["sunC", "shC", "fogC", "fogD", "lz", "lc", "sol"]:
 		var v = des.mundo.get_shader_parameter(k)
 		if v != null: _mat.set_shader_parameter(k, v); if k.begins_with("fog"): _mat.next_pass.set_shader_parameter(k, v)

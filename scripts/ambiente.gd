@@ -8,6 +8,7 @@ var poeira: GPUParticles3D
 var brasas: GPUParticles3D
 var folhas: GPUParticles3D
 var vagalumes: GPUParticles3D
+var pais := {} # área -> nó que esconde tudo dela quando não está à vista
 var grupos := {} # área -> nós que só aparecem nela
 var com_energia: Array[Node3D] = []
 var nivel := 2 # 2 tudo, 1 sem partículas pesadas, 0 o mínimo
@@ -34,7 +35,8 @@ func _part(n: int, vida: float, cx: Vector3, v: Vector3, solto: float, c: Color,
 func _no(z: int, malha: Mesh, sh: String, p: Vector3, par := {}, energia := false) -> MeshInstance3D:
 	var i := MeshInstance3D.new(); i.mesh = malha; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh); m.render_priority = 3
 	for k in par: m.set_shader_parameter(k, par[k])
-	i.material_override = m; i.position = p; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(i); if not grupos.has(z): grupos[z] = []
+	i.material_override = m; i.position = p; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; if not grupos.has(z): grupos[z] = []; pais[z] = Node3D.new(); add_child(pais[z])
+	pais[z].add_child(i)
 	grupos[z].append(i); if energia: com_energia.append(i)
 	return i
 func _monta() -> void:
@@ -50,6 +52,7 @@ func _monta() -> void:
 	for q in [[-33, 38, 4, Vector3(0.6, 1.0, 0.4), 0.2, 3.0], [-33, 47.6, 4, Vector3(0.7, 0.35, 1.0), 0.34, 7.6], [0, -8, 0, Vector3(1.0, 0.8, 0.45), 0.2, 4.4], [0, -16, 0, Vector3(1.0, 0.8, 0.45), 0.2, 4.4]]: var c := CylinderMesh.new(); c.top_radius = 0.6; c.bottom_radius = 2.4; c.height = q[5]; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 20; _no(q[2], c, "feixe", Vector3(q[0] * D.E, q[5] / 2, q[1] * D.E), {cor = q[3], forca = q[4]}, q[2] == 0)
 	var pl := PlaneMesh.new(); pl.size = Vector2(4.75, 4.75); _no(5, pl, "lava", Vector3(-32 * D.E, 1.55, -10.8 * D.E), {}, true)
 	var po := PlaneMesh.new(); po.size = Vector2(2.2, 2.2); _no(6, po, "portal", Vector3(D.t.TELE[0], 0.35, D.t.TELE[1]), {}, true); var al := PlaneMesh.new(); al.size = Vector2(3.4, 3.4); _no(4, al, "portal", Vector3(D.t.ALTAR[0], 0.47, D.t.ALTAR[1] + 0.4), {cor = Vector3(0.75, 0.15, 0.3), forca = 0.5})
+func olha(m: int) -> void: for z in pais: pais[z].visible = m & (0b111 if z == 0 else 1 << z) != 0
 func muda(z: int, vis: Array, energia: bool) -> void:
 	zona = z
 	for g in grupos: for n in grupos[g]: n.visible = (g in vis or (g == 0 and (1 in vis or 2 in vis))) and (energia or not n in com_energia) and (nivel > 0 or not "nevoa" in n.material_override.shader.resource_path)

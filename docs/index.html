@@ -64,11 +64,11 @@ window.ipz = (() => {
   }
   function falha(m) { estado = 'erro:' + m; }
   function manda(s) { try { if (fio && fio.open) fio.send(s); } catch (e) {} }
-  function fecha() { manda('~tchau'); vez++; clearTimeout(prazo); clearTimeout(direto); const n = reserva; reserva = null; viaNuvem = false; if (n) setTimeout(() => n.close(), 150); estado = ''; fila = []; par = ''; const p = peer; peer = fio = null; if (p) setTimeout(() => p.destroy(), 150); }
+  function fecha() { manda('~tchau'); desliga(); cala(); botao = null; dist = lado = 0; if (ctx) ctx.suspend().catch(() => {}); vez++; clearTimeout(prazo); clearTimeout(direto); const n = reserva; reserva = null; viaNuvem = false; if (n) setTimeout(() => n.close(), 150); estado = ''; fila = []; par = ''; const p = peer; peer = fio = null; if (p) setTimeout(() => p.destroy(), 150); }
   // A ligação tropeçou (rede trocou, tela apagou): tenta de novo por 30 s antes de desistir.
   function perdeu() {
     if (estado !== 'ligado') return;
-    estado = 'religando'; limite = Date.now() + 30000; tentou = 0;
+    estado = 'religando'; limite = Date.now() + 30000; tentou = 0; const c = ida; ida = null; solta(c); cala(); // o microfone fica: a voz volta com a ligação
     const velho = fio; fio = null; if (velho) velho.close();
   }
   // uma sala na nuvem com a mesma cara de uma ligação do PeerJS
@@ -105,7 +105,7 @@ window.ipz = (() => {
   function usa(c, v) {
     fio = c;
     const vale = () => v === vez && c === fio;
-    c.on('open', () => { if (vale()) { clearTimeout(prazo); clearTimeout(direto); estado = 'ligado'; visto = Date.now(); } });
+    c.on('open', () => { if (vale()) { clearTimeout(prazo); clearTimeout(direto); estado = 'ligado'; visto = Date.now(); chama(); } });
     c.on('data', d => {
       if (!vale()) return;
       visto = Date.now();
@@ -115,7 +115,77 @@ window.ipz = (() => {
     c.on('error', () => { if (vale() && !c.open) perdeu(); });
   }
   function liga(v) { const velho = fio; fio = null; if (velho) velho.close(); tentou = Date.now(); usa(peer.connect(SALA + sala, { reliable: true, metadata: EU }), v); }
+  // ---------- voz por proximidade, só na ligação direta. Quem liga o microfone faz uma chamada só de ida e o outro ouve.
+  // Desligar solta o microfone de verdade: nada é captado, mandado, gravado nem guardado.
+  let mic = null, micEst = 'off', pedido = 0, ida = null, chamou = 0, vinda = null, som = null, ctx = null, botao = null, dist = 0, lado = 0, falou = 0;
+  const perto = d => { const q = Math.min(1, Math.max(0, (25 - d) / 21)); return q * q; }; // cheio até 4 m, zero em 25 m
+  const sessao = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }; // só o Safari tem
+  const solta = c => { try { if (c) c.close(); } catch (e) {} };
+  function acorda() { // o iPhone só libera som dentro de um toque
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) {}
+  }
+  function cala() { // para de ouvir o parceiro
+    const c = vinda, s = som; vinda = som = null; solta(c);
+    if (s) try { s.a.pause(); s.a.srcObject = null; s.nos.forEach(n => n.disconnect()); } catch (e) {}
+  }
+  function escuta(s) {
+    acorda();
+    const a = new Audio(); a.muted = true; a.playsInline = true; a.srcObject = s; a.play().catch(() => {}); // sem isto o WebAudio recebe silêncio
+    const f = ctx.createMediaStreamSource(s), m = ctx.createAnalyser(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    m.fftSize = 512; g.gain.value = perto(dist); if (p.pan) p.pan.value = lado;
+    f.connect(m).connect(g).connect(p).connect(ctx.destination); som = { a, m, g, p, nos: [f, m, g, p], b: new Uint8Array(512) };
+  }
+  function atende(c, v) {
+    if (v !== vez || viaNuvem || !fio || c.peer !== fio.peer) return solta(c); // só o parceiro da sala
+    cala(); vinda = c;
+    c.on('stream', s => { if (vinda === c && !som) try { escuta(s); } catch (e) {} });
+    c.on('close', () => { if (vinda === c) cala(); }); c.on('error', () => { if (vinda === c) cala(); });
+    try { c.answer(); } catch (e) { cala(); }
+  }
+  function chama() {
+    if (!mic || viaNuvem || estado !== 'ligado' || !fio || !fio.open || !peer || peer.disconnected || peer.destroyed) return;
+    const velha = ida; ida = null; solta(velha); chamou = Date.now();
+    try { const c = peer.call(fio.peer, mic); if (!c) return; ida = c; c.on('close', () => { if (ida === c) ida = null; }); c.on('error', () => { if (ida === c) ida = null; }); } catch (e) {}
+  }
+  function desliga(e = 'off') {
+    pedido++; const c = ida, m = mic; ida = mic = null; micEst = e; solta(c);
+    if (m) { m.getTracks().forEach(t => { t.onended = null; t.stop(); }); sessao('playback'); sessao('auto'); } // devolve o volume normal do jogo no iPhone
+  }
+  function pede() {
+    const n = ++pedido; micEst = 'pedindo';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return desliga('sem');
+    sessao('play-and-record');
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }).then(s => {
+      if (n !== pedido) return s.getTracks().forEach(t => t.stop()); // saiu da sala enquanto a pergunta estava aberta
+      mic = s; micEst = 'on'; olha(); chama();
+      s.getTracks().forEach(t => { t.onended = () => { if (mic !== s) return; desliga(); if (document.hidden) document.addEventListener('visibilitychange', () => { if (estado === 'ligado' && !viaNuvem && !mic && micEst === 'off') pede(); }, { once: true }); else pede(); }; });
+    }).catch(e => { if (n === pedido) { sessao('auto'); desliga(/NotAllowed|Security/.test(e && e.name) ? 'negado' : 'sem'); } });
+  }
+  function troca() {
+    if (mic || micEst === 'pedindo') return desliga();
+    if (estado === 'ligado' && !viaNuvem) { acorda(); pede(); }
+  }
+  const olha = () => { if (mic) mic.getTracks().forEach(t => { t.enabled = !document.hidden; }); }; // jogo fora da tela não manda voz
+  document.addEventListener('visibilitychange', olha);
+  function cuidaVoz() {
+    if ((mic || micEst === 'pedindo') && (viaNuvem || (estado !== 'ligado' && estado !== 'religando'))) desliga();
+    if (som && (viaNuvem || estado !== 'ligado')) cala();
+    const morta = c => { const q = c && c.peerConnection; return !!q && /failed|closed/.test(q.connectionState); };
+    if (morta(vinda)) cala();
+    if (mic && Date.now() - chamou > 3000 && (!ida || morta(ida) || (!ida.open && Date.now() - chamou > 9000))) chama();
+  }
+  // O Godot lê os toques no quadro seguinte, fora do "gesto" que o navegador exige. Por isso o botão é ouvido aqui.
+  const dentro = t => !!botao && !document.pointerLockElement && t.clientX / innerWidth >= botao[0] && t.clientX / innerWidth <= botao[2] && t.clientY / innerHeight >= botao[1] && t.clientY / innerHeight <= botao[3];
+  const dedos = new Set(); let toque = 0;
+  const gesto = () => { if (!viaNuvem && (estado === 'ligado' || estado === 'religando')) acorda(); };
+  addEventListener('touchstart', e => { for (const t of e.changedTouches) if (dentro(t)) dedos.add(t.identifier); }, true);
+  addEventListener('touchcancel', e => { for (const t of e.changedTouches) dedos.delete(t.identifier); }, true);
+  addEventListener('touchend', e => { toque = Date.now(); gesto(); for (const t of e.changedTouches) if (dedos.delete(t.identifier) && dentro(t)) troca(); }, true);
+  addEventListener('click', e => { gesto(); if (Date.now() - toque > 700 && e.detail && dentro(e)) troca(); }, true);
+  addEventListener('keydown', e => { gesto(); if (e.code === 'KeyV' && !e.repeat && botao) troca(); }, true);
+  addEventListener('pagehide', () => { desliga(); cala(); });
   setInterval(() => {
+    cuidaVoz();
     if (estado === 'ligado') { manda('~'); if (Date.now() - visto > 10000) perdeu(); }
     else if (estado === 'abrindo' && dono && reserva && reserva.morta()) reserva = nuvem(vez);
     else if (estado === 'religando') {
@@ -141,6 +211,7 @@ window.ipz = (() => {
         else if (e.type === 'unavailable-id') falha('Código em uso, crie outra sala');
       });
       peer.on('disconnected', () => { if (v === vez && peer && !peer.destroyed) setTimeout(() => { if (v === vez && peer && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 1000); });
+      peer.on('call', c => atende(c, v));
       if (dono) peer.on('connection', c => {
         if (v !== vez || (viaNuvem && fio && fio.open) || (fio && c.metadata !== par)) { c.close(); return; }
         par = c.metadata; viaNuvem = false; const velho = fio; fio = null; if (velho) velho.close(); usa(c, v);
@@ -152,6 +223,14 @@ window.ipz = (() => {
   return {
     sala: c => abre(c, true), entra: c => abre(c, false), fecha, manda,
     estado: () => estado,
+    mic: troca, // controle; dedo, mouse e tecla V são ouvidos aqui na página
+    botao: (x0, y0, x1, y1) => { botao = x1 > x0 ? [x0, y0, x1, y1] : null; }, // onde o botão está na tela, de 0 a 1
+    ouve: (d, l) => { dist = d; lado = Math.max(-1, Math.min(1, l)); if (som) { som.g.gain.setTargetAtTime(perto(d), ctx.currentTime, .08); if (som.p.pan) som.p.pan.setTargetAtTime(lado, ctx.currentTime, .08); } },
+    // "microfone,parceiro": off, pedindo, on, negado, sem ou nuvem; parceiro 0 mudo, 1 ligado, 2 falando
+    voz: () => {
+      if (som) { som.m.getByteTimeDomainData(som.b); let q = 0; for (const x of som.b) q += (x - 128) ** 2; if (Math.sqrt(q / som.b.length) > 2) falou = Date.now(); }
+      return (viaNuvem ? 'nuvem' : micEst) + ',' + (!som ? 0 : Date.now() - falou < 350 ? 2 : 1);
+    },
     // Se acumulou (aparelho engasgou), só o retrato mais novo da partida interessa.
     recebe: () => {
       if (!fila.length) return '';
@@ -164,7 +243,7 @@ window.ipz = (() => {
 <script>
 // O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
 try { navigator.storage?.persist?.(); } catch (e) {} // pede ao navegador para não limpar o progresso
-const VERSAO = '1301f454fd';
+const VERSAO = 'fd45dfca7f';
 const MOTOR = '7ab0148ec0';
 const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 40000000 };
 // A barra é dividida pelo que acontece de verdade: baixar (até 50%), ligar o motor, e o jogo preparando cada parte (65% a 100%).

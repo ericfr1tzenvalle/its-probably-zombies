@@ -72,7 +72,7 @@ func limpa() -> void: sorteio_em = 0.0; uso = {}; dash_cd = 0.0; empurrao = Vect
 func comeca() -> void:
 	if rede.fase != "ligado": rede.sai()
 	limpa(); estado = "jogo"; morte_t = -1.0; doutor = false; pecas = [0, 0, 0]; portal = false; energia = false; bateria = 0; zona = 0; vistas = {0: 1}; portas = D.t.DOORS.duplicate(true); P = Vector3(0, 0, 21 * D.E); vel = Vector2.ZERO; vy = 0; yaw = 0; pitch = 0.04; hp = 100; hpm = 100; grana = 500; vant = [0, 0, 0, 0]; caido = 0; quedas = 0; voltas_usadas = 0; volta_extra = 0; onda = 0; faltam = 0; espera = 8; abates = 0; na_testa = 0; chefes_p = 0; gran = 0; dor = 0; clar = 0; swap = 0; rel = 0; tele_cd = 0; protegido = 4.0; levou = false; na_partida = {}
-	armas = [nova_arma(0, "pistola", "")]; ai = 0; var b: Array = [[32.4, 17], [17.3, -10.6], [-12.2, -21.4], [12.2, -22.2], [31.8, -9.4], [-4.6, -3.2]].pick_random(); bat_p = Vector2(b[0], b[1]) * D.E; mundo(); hud.aviso("Prepare-se", "Ache a bateria para ligar as máquinas")
+	armas = [nova_arma(0, "pistola", "")]; ai = 0; var b: Array = [[32.4, 17], [17.3, -10.6], [-12.2, -21.4], [12.2, -22.2], [31.8, -9.4], [-4.6, -3.2]].pick_random(); bat_p = Vector2(b[0], b[1]) * D.E; mundo(); hud.avisos.zera(); hud.aviso("Prepare-se", "Ache a bateria para ligar as máquinas")
 func mundo() -> void: rede.portas_mudaram(); fis.monta(portas); des.mapa.energia(energia); des.luzes = D.t.luz_on if energia else D.t.luz_off; refaz_ambiente()
 func refaz_ambiente() -> void: des.zona(zona, vizinhas(zona)); amb.muda(zona, vizinhas(zona), energia); Som.ambiente(zona)
 func ev(i: int) -> bool: return evento == i
@@ -130,7 +130,7 @@ func granada() -> void:
 	if gran > 0 or caido > 0 or not uso.is_empty(): return
 	gran = 11; uso = {n = "mao_granada", t = 0.0, v = 1.43, solta = 0.6}; Som.toca("r_pistola", 0.4, 1.7)
 func solta_granada() -> void:
-	var f := -des.cam.global_basis.z; tiros.append({k = "granada_mao", p = des.cam.global_position + f * 0.6, v = f * 15 + Vector3(0, 4, 0), g = 16.0, t = 0.0, pavio = 1.1, r = 4.4, d = 150 * pow(1.13, onda), foe = false}); Som.toca("r_pistola", 0.5, 1.4)
+	var f := -des.cam.global_basis.z; tiros.append({k = "granada_mao", p = des.cam.global_position + f * 0.6, v = f * 15 + Vector3(0, 4, 0), g = 16.0, t = 0.0, pavio = 1.1, r = 4.4, d = 150 * pow(1.13, onda), foe = false}); rede.projetil(tiros[-1]); Som.toca("r_pistola", 0.5, 1.4)
 func raio_zumbi(o: Vector3, d: Vector3, m: float, larg := 0.0, pula := []) -> Array: # [zumbi, distância, testa]
 	var b := []
 	for e: Zumbi in Z:
@@ -154,7 +154,7 @@ func atira() -> void:
 	if not (a.tipo in ["revolver", "lanca"]): var ej := vm * Vector3(0.05, 0.06, -0.08); fx.append({k = "d", p = ej, v = cam.basis.x * randf_range(1.6, 2.6) + Vector3(vel.x, randf_range(1.8, 2.8), vel.y), s = 0.055 if a.tipo == "escopeta" else 0.035, c = D.c("verm") if a.tipo == "escopeta" else D.c("ouro"), t = 0.0, l = 0.8, r = randf() * TAU})
 	if a.lenda and a.tipo == "revolver" and randf() < 1.0 / 6: mu *= 6; hud.aviso("×6", "", Color("#ffae45"), 0.5)
 	if b.has("proj"):
-		for i in (3 if a.lenda else 1): var d := F + cam.basis.x * ((i - 1) * 0.13 if a.lenda else 0.0); tiros.append({k = "granada", p = boca, v = d * 24 + Vector3(0, 2.5, 0), g = 13.0, t = 0.0, d = a.dano * mu * (0.6 if a.lenda else 1.0), el = a.el, r = 3.2, foe = false})
+		for i in (3 if a.lenda else 1): var d := F + cam.basis.x * ((i - 1) * 0.13 if a.lenda else 0.0); tiros.append({k = "granada", p = boca, v = d * 24 + Vector3(0, 2.5, 0), g = 13.0, t = 0.0, d = a.dano * mu * (0.6 if a.lenda else 1.0), el = a.el, r = 3.2, foe = false}); rede.projetil(tiros[-1])
 		return
 	for i in int(b.pel) * (2 if a.lenda and a.tipo == "pistola" else 1):
 		var sp: float = b.sp * (0.6 if vant[3] else 1.0); var an := randf() * TAU; var r := sqrt(randf()) * sp; var d := (F + (cam.basis.x * cos(an) + cam.basis.y * sin(an)) * r).normalized(); var w := fis.raio(o, d, 90); var fim: float = w[0]; var feitos := []
@@ -165,15 +165,16 @@ func atira() -> void:
 			if i < 3:
 				gosma(p, 2, 0.45); var wb := fis.raio(p, d, 4.5)
 				if wb[1] != null and wb[0] < 4 and randf() < 0.8: marca(p + d * wb[0], wb[1], randf_range(0.7, 1.3), Color.WHITE, 14)
-			if a.pap == 3 and i == 0 and a.n % 4 == 0: explode(p, 2.6, a.dano * mu * 1.5, 0, a.el)
+			if a.pap == 3 and i == 0 and a.n % 4 == 0: explode(p, 2.6, a.dano * mu * 1.5, 0, a.el); rede.estouro(p, 2.6, a.el)
 			if h[2]: anim("p_estouro", p, 1.5, 0.22, Color(0.75, 1, 0.3), 0.6)
 			else: anim("p_brilho", p, 0.55, 0.14, c, 0.7, 0, randf() * TAU)
 			acerto = 0.12
 			if a.lenda and a.tipo == "smg":
 				for q: Zumbi in Z:
 					if not q.morto and q != h[0] and q.p.distance_to(p) < 7 and sem_parede(p, q.p + Vector3.UP): var qp := q.p + Vector3.UP; fx.append({k = "b", a = p, b = qp, c = D.c("ouro"), w = 0.03, t = 0.0, l = 0.07}); fere(q, a.dano * mu * 0.7, false, a.el, qp); break
-			if a.lenda and a.tipo == "fuzil" and a.n % 5 == 0: explode(p, 2.4, a.dano * mu * 2, 0, a.el)
+			if a.lenda and a.tipo == "fuzil" and a.n % 5 == 0: explode(p, 2.4, a.dano * mu * 2, 0, a.el); rede.estouro(p, 2.4, a.el)
 		var pf := o + d * fim
+		if rede.ativo and i < 5: rede.bala(pf, not feitos.is_empty())
 		if i < 6:
 			var tl := boca.distance_to(pf)
 			if a.el == "" and a.pap == 0: fx.append({k = "t0", a = boca, b = pf, c = c, n = a.pap, w = (0.05 if b.rec > 1.5 else 0.034) * (1.0 + a.pap * 0.35) * (0.6 if b.pel > 1 else 1.0), v = clampf(tl / 190.0, 0.035, 0.16), t = 0.0, l = clampf(tl / 190.0, 0.035, 0.16) + (0.1 + a.pap * 0.09)}) # arma normal: risco reto
@@ -198,7 +199,8 @@ func fere(e: Zumbi, d: float, testa: bool, el: String, p: Vector3, bala := false
 		d = N.recebe(self, e, d, testa, bala, p)
 		if d <= 0: return
 	e.hp -= d; e.fl = 1; if e.k != "banca" and e.k != "caca" and e.k != "guindaste": e.st = maxf(e.st, 0.07)
-	if e.num != null and e.num.t < 0.05 and bala:
+	if rede.autor: pass # o número é só de quem atirou
+	elif e.num != null and e.num.t < 0.05 and bala:
 		e.num.v += roundi(d)
 		if testa: e.num.g = true; e.num.c = Color("#8fe02c")
 	else: e.num = {p = p + Vector3(randf_range(-0.15, 0.15), 0.2, 0), v = roundi(d), g = testa, c = Color("#8fe02c") if testa else Color(D.t.ELS[el].s) if el != "" else Color.WHITE, t = 0.0, x = randf_range(-1.2, 1.2)}; numeros.append(e.num)
@@ -229,10 +231,11 @@ func mata(e: Zumbi, testa: bool) -> void:
 	if e.k == "viralata": e.sem_cabeca = false
 	if testa:
 		if meu: na_testa += 1; Con.soma("testa")
-		acerto_k = 0.3; congela = maxf(congela, 0.045); treme = maxf(treme, 0.3); Som.toca("o%d" % (randi() % 3), 0.95); Input.vibrate_handheld(25); anim("p_onda", hy, 2.6, 0.3, VERDE, 0.7); racha = maxf(racha, 0.5); fx.append({k = "r", p = hy, s = 2.4, t = 0.0, l = 0.22, c = D.c("ouro")}); gosma(hy, 13, 1)
+		if meu: acerto_k = 0.3; congela = maxf(congela, 0.045); treme = maxf(treme, 0.3); racha = maxf(racha, 0.5); Som.toca("o%d" % (randi() % 3), 0.95); Input.vibrate_handheld(25)
+		anim("p_onda", hy, 2.6, 0.3, VERDE, 0.7); fx.append({k = "r", p = hy, s = 2.4, t = 0.0, l = 0.22, c = D.c("ouro")}); gosma(hy, 13, 1)
 		if e.pele == "carteiro": fx.append({k = "h", p = hy + Vector3(0, 0.35, 0), v = Vector3(randf_range(-1.5, 1.5), randf_range(8, 10), randf_range(-1.5, 1.5)), s = 0.8, q = 146, f = e.lado, t = 0.0, l = 1.7, r = randf_range(-7, 7)})
 		if e.pele != "": fx.append({k = "h", p = hy, v = Vector3(randf_range(-2.5, 2.5), randf_range(6, 8.5), randf_range(-2.5, 2.5)), s = e.d.h * e.s * 0.56, q = base(e.pele) + 13, f = e.lado, t = 0.0, l = 1.15, r = randf_range(-9, 9)})
-	else: acerto_k = 0.18
+	elif meu: acerto_k = 0.18
 	if e.k != "bola8": e.sem_cabeca = testa and (e.pele != "" or e.novo != ""); e.q = 0; e.ent = null; e.atk = 0; e.em = Vector2(e.p.x - P.x, e.p.z - P.z).normalized() * (0.2 if e.k == "banca" else 1.2 if e.k == "caca" or e.k == "guindaste" else 3 + D.t.WT[rede.r_arma if rede.autor else armas[ai].tipo].rec * 1.4); fx.append({k = "c", e = e, t = 0.0, l = 1.5}); gosma(meio, 44 if e.k == "banca" else 16 if e.k == "caca" else 6, 1.5 if e.k == "banca" else 0.8); mancha(e.p, 5.0 if e.k == "banca" else randf_range(1.3, 2))
 	else: cacos(meio, 14, ["roxo", "ouro", "rosa", "verde"]); explode(meio, 3.4, 90 * pow(1.10, onda - 1), 26 if ev(7) else 14); for i in 26: fx.append({k = "d", p = meio, v = Vector3(randf_range(-4, 4), randf_range(4, 10), randf_range(-4, 4)), s = 0.09, c = Color.from_hsv(randf(), 0.75, 1), t = 0.0, l = 1.6, r = randf() * TAU})
 	if ev(4): hp = minf(hpm, hp + 12)
@@ -252,7 +255,7 @@ func mata(e: Zumbi, testa: bool) -> void:
 	elif r < (0.05 if ev(6) else 0.012): larga(e.p, nova_arma(sorteia_rar(onda * 0.3 + sorte)))
 	elif r < 0.09: item("municao", e.p)
 	elif r < 0.12: item("vida", e.p)
-func ganha(n: int, premio := false) -> void: grana += n * (2 if ev(0) and not premio else 1); Con.recorde("grana", grana)
+func ganha(n: int, premio := false) -> void: var v := n * (2 if ev(0) and not premio else 1); grana += v; hud.avisos.dinheiro(v); Con.recorde("grana", grana)
 func paga(n: int) -> bool:
 	if grana < n: hud.aviso("Sem grana", "", Color("#ff6a4a"), 0.9); return false
 	grana -= n; Som.toca("faisca", 0.3, 1.6); return true
@@ -288,7 +291,7 @@ const MORTE_DURA := 2.4
 func tombo() -> float: var q := clampf(morte_t / 0.8, 0.0, 1.0); return q * q
 func fim() -> void:
 	if estado == "fim": return
-	if not rede.ativo and estado == "jogo":
+	if (not rede.ativo or rede.acabou) and estado == "jogo":
 		if morte_t < 0.0: morte_t = 0.0; caido = 1.0; atirando = false; dor = 1.0; racha = 1.0; treme = 0.6; uso = {}; Som.toca("g1", 1.0, 0.45); Input.vibrate_handheld(220)
 		if morte_t < MORTE_DURA: return
 		morte_t = -1.0
@@ -308,6 +311,7 @@ func marca(p: Vector3, n: Vector3, s: float, c: Color, l: float) -> void:
 	marcas.append({p = p + n * (0.012 + marcas.size() % 7 * 0.003), a = atan2(n.x, n.z), s = s, c = c, r = randf() * TAU, t = 0.0, l = l}); if marcas.size() > 40: marcas.pop_front()
 func sem_parede(a: Vector3, b: Vector3) -> bool: var d := b - a; var l := d.length(); return l < 0.1 or fis.raio(a, d / l, l)[0] >= l - 0.1
 func exposto(p: Vector3, pes: Vector3, alt: float) -> bool: var o := p + Vector3(0, 0.6, 0); return sem_parede(o, pes + Vector3(0, alt * 0.5, 0)) or sem_parede(o, pes + Vector3(0, alt * 0.9, 0)) # a explosão alcança o tronco ou a cabeça
+var so_ver := false # estouro do parceiro: aparece aqui, o dano é de quem atirou
 func explode(p: Vector3, r: float, d: float, em_mim := 0.0, el := "") -> void:
 	Som.toca("boom", 1); var c: Color = {choque = CIA, acido = Color(0.6, 1, 0.2)}.get(el, Color(1, 0.6, 0.25)); clar = maxf(clar, 0.5); clar_c = c; fx.append({k = "l", p = p + Vector3(0, 0.6, 0), r = r * 4, c = c, f = 3.4, t = 0.0, l = 0.45}); choca(p, r / 3.0); var q := Vector2(p.x - P.x, p.z - P.z).length(); var perto_ := clampf(1 - q / 14, 0, 1); treme = maxf(treme, perto_ * 0.8); racha = maxf(racha, perto_ * 0.9)
 	if el == "choque": anim("p_estouro", p, r * 2.4, 0.4, c, 0.7); for i in 5: fx.append({k = "z", a = p, b = p + Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)) * r, c = c, w = 0.05, t = 0.0, l = 0.25})
@@ -316,6 +320,7 @@ func explode(p: Vector3, r: float, d: float, em_mim := 0.0, el := "") -> void:
 		for i in 3: anim("oleo", p + Vector3(randf_range(-1, 1), randf_range(0, 0.7), randf_range(-1, 1)) * r * 0.5, r * randf_range(0.7, 1.1), randf_range(0.6, 0.95), Color(0.7, 1.1, 0.4) if el == "acido" else Color.WHITE, 0, 1.0, randf() * TAU); fx[-1].t = -0.1 * i
 	for i in 3: anim("fumaca_g", p + Vector3(randf_range(-1, 1) * r * 0.4, randf_range(0.2, 0.8), randf_range(-1, 1) * r * 0.4), r * randf_range(0.9, 1.4), randf_range(1.0, 1.5), Color(0.5, 0.46, 0.46), 0, 1.3, randf() * TAU); fx[-1].t = randf_range(-0.42, -0.26)
 	anim("p_onda", p + Vector3(0, 0.08, 0), r * 2.8, 0.42, c, 0.6, 0, 0, true); cacos(p, 9, ["laranja", "preto", "ouro"]); manchas.append({p = Vector3(p.x, fis.chao(p.x, p.z, 0.05, p.y + 0.2, 0.3) + 0.09, p.z), s = r * 0.9, r = randf() * TAU, t = 2.0, c = Color(0.09, 0.07, 0.07)})
+	if so_ver: return
 	var ab := abates
 	for e: Zumbi in Z.duplicate(): var x: float = e.p.distance_to(p - Vector3(0, e.d.h * 0.4, 0)) - e.d.r; if x < r and not e.morto and exposto(p, e.p, e.d.h * e.s): fere(e, d * (1 - maxf(0, x) / r * 0.6), false, el, e.p + Vector3(0, e.d.h * 0.7, 0))
 	Con.recorde("combo", abates - ab)
@@ -421,11 +426,12 @@ func passo_tiros(dt: float) -> void:
 			p.p += p.v * dt; if Vector2(p.p.x - P.x, p.p.z - P.z).length() < 0.5 and p.p.y > P.y and p.p.y < P.y + 1.8: p.t = 99; apanha(p.d)
 			elif bateu or p.t > 5: p.t = 99
 			continue
-		if p.k == "granada": if raio_zumbi(p.p, d, sp * dt + 0.2, 0.1).size() or bateu or p.t > 4: p.t = 99; explode(p.p, p.r, p.d, 18, p.el); continue
+		if p.k == "granada": if raio_zumbi(p.p, d, sp * dt + 0.2, 0.1).size() or bateu or p.t > 4: p.t = 99; if not p.has("dele"): explode(p.p, p.r, p.d, 18, p.el); rede.estouro(p.p, p.r, p.el)
+		if p.k == "granada": continue
 		if p.k == "granada_mao":
 			if bateu: p.v = p.v.bounce(h[1]) * 0.55
-			p.pavio -= dt; if p.pavio <= 0: p.t = 99; explode(p.p + Vector3(0, 0.2, 0), p.r, p.d); continue
-		p.p += p.v * dt; p.p.y = maxf(0.12, p.p.y)
+			p.pavio -= dt; if p.pavio <= 0: p.t = 99; if not p.has("dele"): explode(p.p + Vector3(0, 0.2, 0), p.r, p.d); rede.estouro(p.p + Vector3(0, 0.2, 0), p.r, "")
+		if p.t < 50: p.p += p.v * dt; p.p.y = maxf(0.12, p.p.y)
 	tiros = tiros.filter(func(p): return p.t < 50)
 	for p in itens:
 		p.t += dt; var q := Vector2(p.p.x - P.x, p.p.z - P.z).length()
@@ -444,7 +450,7 @@ func passo_fx(dt: float) -> void:
 			"p": f.p += f.v * dt; f.v.x *= 0.96; f.v.z *= 0.96
 			"g": f.v.y -= 17 * dt; f.p += f.v * dt; f.r += f.w * dt; if f.p.y < f.s * 0.4 and f.v.y < 0: if f.tx == "gGos": f.t = f.l; if randf() < 0.3: mancha(f.p, f.s * randf_range(1.6, 2.6))
 			"d", "h": f.v.y -= 17 * dt; f.p += f.v * dt; if f.p.y < f.s / 2: f.p.y = f.s / 2; f.v *= Vector3(0.6, -0.35, 0.6)
-	for f in fx.duplicate(): if f.k == "m" and f.t >= f.l and not f.has("ja"): f.ja = 1; Som.toca("missil", 0.4, 1.5); sem_volta = true; explode(f.b + Vector3(0, 0.5, 0), 3.4, 130 * pow(1.10, onda - 1), 0, "fogo"); sem_volta = false
+	for f in fx.duplicate(): if f.k == "m" and f.t >= f.l and not f.has("ja"): f.ja = 1; Som.toca("missil", 0.4, 1.5); sem_volta = true; so_ver = f.has("dele"); explode(f.b + Vector3(0, 0.5, 0), 3.4, 130 * pow(1.10, onda - 1), 0, "fogo"); sem_volta = false; so_ver = false
 	fx = fx.filter(func(f): return f.t < f.l)
 	for l in [manchas, marcas, numeros]: for m in l: m.t += dt
 	manchas = manchas.filter(func(m): return m.t < 16); marcas = marcas.filter(func(m): return m.t < m.l); numeros = numeros.filter(func(n): return n.t < 0.75)
@@ -465,50 +471,51 @@ func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 		if not energia: return {t = "Turbinadora: sem energia", o = []}
 		if turb.st: return {}
 		var a := armas[ai]; if a.pap > 2: return {t = "%s está no máximo" % a.nome, o = []}
-		var c := int(D.t.PAPP[a.pap]); return {t = "%s: dano ×%s, pente maior" % [a.nome, str(snappedf(TURB[a.pap + 1] / TURB[a.pap], 0.1)).replace(".", ",").trim_suffix(",0")], o = [["Turbinar", c, func(): if paga(c): turb = {st = true, t = 0.0, a = a}; swap = 2.7; rel = 0; Som.toca("carga", 0.9)]]}
+		var c := int(D.t.PAPP[a.pap]); return {t = "%s: dano ×%s, pente maior" % [a.nome, str(snappedf(TURB[a.pap + 1] / TURB[a.pap], 0.1)).replace(".", ",").trim_suffix(",0")], o = [["Turbinar", c, func(): if paga(c): turb = {st = true, t = 0.0, a = a}; swap = 2.7; rel = 0; Som.toca("carga", 0.9); rede.maq("turb", "Turbinando " + a.nome, {a = rede.arma_lista(a)})]]}
 	for d in portas:
 		if not d.open and perto(d.g, 2.9, d.g[5] if d.g.size() > 5 else 0.0):
 			if d.has("en") and not energia: return {t = "Porta elétrica: sem energia", o = []}
 			return {t = "", o = [[d.n, int(d.c), func(): if paga(int(d.c)): abre(d); rede.manda({t = "pt", i = portas.find(d)})]]}
 	var bx: Array = D.t.BOXSPOT[caixa.spot]
 	if perto(bx, 3.0, bx[4] if bx.size() > 4 else 0.0):
-		if caixa.st == "fechada": return {lado = 96, t = "Máquina de armas: sai uma qualquer", o = [["Abrir", 950, func(): if paga(950): caixa.st = "girando"; caixa.t = 0.0; caixa.usos += 1; caixa.a = nova_arma(sorteia_rar(1 + onda * 0.35 + (5.0 if ev(6) else 0.0))); caixa.mostra = caixa.a; Som.toca("porta", 0.6, 1.4)]]}
-		if caixa.st == "pronta": return {sobe = 34, lado = 96, t = "%s, %s, dano/s %d (a sua: %d)" % [caixa.a.nome, D.t.RAR[caixa.a.rar], dps(caixa.a), dps(armas[ai])], o = [["Pegar", 0, func(): pega_arma(caixa.a); caixa.st = "fechada"]]}
+		if caixa.st == "fechada": return {lado = 96, t = "Máquina de armas: sai uma qualquer", o = [["Abrir", 950, func(): if paga(950): caixa.st = "girando"; caixa.t = 0.0; caixa.usos += 1; caixa.a = nova_arma(sorteia_rar(1 + onda * 0.35 + (5.0 if ev(6) else 0.0))); caixa.mostra = caixa.a; caixa.dele = false; Som.toca("porta", 0.6, 1.4); rede.maq("caixa", "Abriu a máquina de armas", {a = rede.arma_lista(caixa.a)})]]}
+		if caixa.get("dele"): return {lado = 96, t = "%s do parceiro" % caixa.a.nome if caixa.st == "pronta" else "O parceiro está girando", o = []}
+		if caixa.st == "pronta": return {sobe = 34, lado = 96, t = "%s, %s, dano/s %d (a sua: %d)" % [caixa.a.nome, D.t.RAR[caixa.a.rar], dps(caixa.a), dps(armas[ai])], o = [["Pegar", 0, func(): pega_arma(caixa.a); caixa.st = "fechada"; rede.maq("pegou", "Pegou: " + caixa.a.nome)]]}
 		return {}
-	for m in D.t.MUNI: if perto(m, 2.2): return {t = "", o = [["Encher munição", 400, func(): if paga(400): enche(); Som.toca("r_fuzil", 0.8)]]}
-	if perto(D.t.TELE, 2.2): return {t = "Teleporte: sem energia", o = []} if not energia else {t = "Teleporte recarregando", o = []} if tele_cd > 0 else {t = "Leva você para o Pátio", o = [["Teleportar", 0, func(): tele_cd = 40; clar = 2.4; clar_c = Color(0.37, 0.9, 0.96); Som.toca("teleporte", 1); anim("p_onda", P + Vector3.UP, 5, 0.5, CIA, 0.7); P = Vector3(0, 0, 19 * D.E); yaw = 0; protegido = 2.0; racha = 1; choca(P + Vector3(0, 1, -4), 1.6); anim("p_estouro", P + Vector3(0, 1, -3), 4, 0.5, CIA, 0.7)]]}
+	for m in D.t.MUNI: if perto(m, 2.2): return {t = "", o = [["Encher munição", 400, func(): if paga(400): enche(); rede.maq("usa", "Encheu a munição"); Som.toca("r_fuzil", 0.8)]]}
+	if perto(D.t.TELE, 2.2): return {t = "Teleporte: sem energia", o = []} if not energia else {t = "Teleporte recarregando", o = []} if tele_cd > 0 else {t = "Leva você para o Pátio", o = [["Teleportar", 0, func(): tele_cd = 40; rede.maq("tele", "Teleportou", {p = [P.x, P.y, P.z]}); clar = 2.4; clar_c = Color(0.37, 0.9, 0.96); Som.toca("teleporte", 1); anim("p_onda", P + Vector3.UP, 5, 0.5, CIA, 0.7); P = Vector3(0, 0, 19 * D.E); yaw = 0; protegido = 2.0; racha = 1; choca(P + Vector3(0, 1, -4), 1.6); anim("p_estouro", P + Vector3(0, 1, -3), 4, 0.5, CIA, 0.7)]]}
 	if perto([-13.1 * D.E, 13 * D.E]):
 		if niq.st: return {}
 		return {t = "Três iguais pagam. Caveiras cobram.", o = [["Girar", 200, func(): if paga(200): gira_niquel()]]}
 	if perto([-12.9 * D.E, -9 * D.E], 2.8):
 		if rol.st: return {}
-		var ap := clampi(roundi(grana * 0.25 / 50) * 50, 100, 2500); var pe := func(q: int): if paga(ap): rol = {st = 1, t = 0.0, b = ap, q = q, n = randi() % 15, a = rol.a, de = fmod(rol.a, TAU), ate = 0.0}; rol.ate = TAU * 5 + rol.n * TAU / 15 + randf_range(-0.12, 0.12)
+		var ap := clampi(roundi(grana * 0.25 / 50) * 50, 100, 2500); var pe := func(q: int): if paga(ap): rol = {st = 1, t = 0.0, b = ap, q = q, n = randi() % 15, a = rol.a, de = fmod(rol.a, TAU), ate = 0.0}; rol.ate = TAU * 5 + rol.n * TAU / 15 + randf_range(-0.12, 0.12); rede.maq("rol", "Apostou $%d na roleta" % ap, {b = ap, cor = q, n = rol.n, de = rol.de, ate = rol.ate})
 		return {t = "Vermelho e preto pagam 2×, verde paga 14×", o = [["Vermelho", ap, pe.bind(1), Color("#ff6a4a")], ["Preto", ap, pe.bind(2), Color("#cbbfd6")], ["Verde", ap, pe.bind(0), Color("#5fe08f")]]}
 	if perto([0 * D.E, -22.4 * D.E], 2.8):
 		if roda.st or espera <= 0: return {}
 		return {t = "Sorteia o evento da próxima onda" if evento < 0 else "Próxima onda: %s" % EV[evento][0], o = [["Girar de novo", 500, func(): if paga(500): gira_evento()]]}
 	if perto([33 * D.E, 1.6 * D.E], 2.8):
 		if dobro.st: return {}
-		var ad := armas[ai]; var pd := 1500 + ad.lvl * 1500; return {t = "%s%s: 65%% de subir o dano em 60%%, 35%% de cair um nível" % [ad.nome, " +%d" % ad.lvl if ad.lvl else ""], o = [["Dobro ou nada", pd, func(): if paga(pd): dobro = {st = 1, t = 0.0, a = ad, ok = randf() < 0.65}; Som.toca("dado_rola", 1)]]}
+		var ad := armas[ai]; var pd := 1500 + ad.lvl * 1500; return {t = "%s%s: 65%% de subir o dano em 60%%, 35%% de cair um nível" % [ad.nome, " +%d" % ad.lvl if ad.lvl else ""], o = [["Dobro ou nada", pd, func(): if paga(pd): dobro = {st = 1, t = 0.0, a = ad, ok = randf() < 0.65}; rede.maq("dobro", "Foi no dobro ou nada", {ok = dobro.ok}); Som.toca("dado_rola", 1)]]}
 	if portas[0].open and perto([3.35 * D.E, 1.9 * D.E], 1.9):
 		if not energia: return {t = "Armadilha elétrica: sem energia", o = []}
 		if trap.t > 0 or trap.cd > 0: return {t = "Ligada" if trap.t > 0 else "Recarregando", o = []}
-		return {t = "Frita quem passar pela porta por 18 segundos", o = [["Ligar armadilha", 800, func(): if paga(800): trap = {t = 18.0, cd = 0.0, k = 0.0}; Som.toca("choque", 1); racha = 0.5]]}
+		return {t = "Frita quem passar pela porta por 18 segundos", o = [["Ligar armadilha", 800, func(): if paga(800): trap = {t = 18.0, cd = 0.0, k = 0.0}; rede.maq("trap", "Ligou a armadilha"); Som.toca("choque", 1); racha = 0.5]]}
 	if perto(D.t.TORRE, 2.5):
 		if not energia: return {t = "Torre de tiro: sem energia", o = []}
 		if torre.t > 0 or torre.cd > 0: return {t = "Atirando" if torre.t > 0 else "Esfriando", o = []}
-		return {t = "Atira sozinha por 40 segundos", o = [["Ligar a torre", 1500, func(): if paga(1500): torre.t = 40.0; torre.k = 0.0; Som.toca("carga", 0.9)]]}
+		return {t = "Atira sozinha por 40 segundos", o = [["Ligar a torre", 1500, func(): if paga(1500): torre.t = 40.0; torre.k = 0.0; torre.dele = false; rede.maq("torre", "Ligou a torre"); Som.toca("carga", 0.9)]]}
 	if perto(D.t.RADIO, 2.6):
 		if not energia: return {t = "Rádio: sem energia", o = []}
 		if missil.cd > 0: return {t = "Mísseis recarregando", o = []}
-		return {t = "Bombardeia todos os zumbis vivos", o = [["Chamar mísseis", 2000, func(): if paga(2000): missil = {n = 14, k = 1.2, cd = 90.0}; Som.toca("missil", 1); hud.aviso("Mísseis a caminho", "", Color("#ff6a4a"), 1.6)]]}
+		return {t = "Bombardeia todos os zumbis vivos", o = [["Chamar mísseis", 2000, func(): if paga(2000): missil = {n = 14, k = 1.2, cd = 90.0}; rede.maq("radio", "Chamou os mísseis"); Som.toca("missil", 1); hud.aviso("Mísseis a caminho", "", Color("#ff6a4a"), 1.6)]]}
 	if perto([D.t.ALTAR[0], D.t.ALTAR[1] - 0.6], 3):
 		if apostado > 0: return {t = "Altar: uma aposta por onda", o = []}
 		var ca := 40 + altar * 5; if hp <= ca + 5: return {t = "Altar: você precisa de mais de %d de vida" % (ca + 5), o = []}
 		return {t = "Paga com sangue. Pode vir dinheiro, arma rara, vantagem ou zumbi", o = [["Apostar %d de vida" % ca, 0, func(): aposta(ca)]]}
 	for i in 4:
-		if not vant[i] and perto(D.t.PPOS[i], 2): var k: Array = D.t.PKN[i]; return {t = "%s: sem energia" % k[0], o = []} if i and not energia else {t = k[1], o = [[k[0], int(k[2]), func(): if paga(int(k[2])): vant[i] = 1; uso = {n = "mao_refri", t = 0.0, v = 0.625, solta = 2.0}; hud.aviso(k[0], k[1]); Som.toca("liga", 0.6, 1.3); if i == 0: hpm += 70; hp = hpm]]}
-	if VIDA_EXTRA and not volta_extra and perto(D.vida, 2): return {t = "Vida extra: sem energia", o = []} if not energia else {t = "Uma volta a mais quando cair", o = [["Vida extra", VOLTA_PRECO, func(): if paga(VOLTA_PRECO): volta_extra = 1; uso = {n = "mao_refri", t = 0.0, v = 0.625, solta = 2.0}; hud.aviso("Vida extra", "Uma volta a mais"); Som.toca("liga", 0.6, 1.3)]]}
+		if not vant[i] and perto(D.t.PPOS[i], 2): var k: Array = D.t.PKN[i]; return {t = "%s: sem energia" % k[0], o = []} if i and not energia else {t = k[1], o = [[k[0], int(k[2]), func(): if paga(int(k[2])): vant[i] = 1; rede.maq("usa", "Comprou " + k[0]); uso = {n = "mao_refri", t = 0.0, v = 0.625, solta = 2.0}; hud.aviso(k[0], k[1]); Som.toca("liga", 0.6, 1.3); if i == 0: hpm += 70; hp = hpm]]}
+	if VIDA_EXTRA and not volta_extra and perto(D.vida, 2): return {t = "Vida extra: sem energia", o = []} if not energia else {t = "Uma volta a mais quando cair", o = [["Vida extra", VOLTA_PRECO, func(): if paga(VOLTA_PRECO): volta_extra = 1; rede.maq("usa", "Comprou uma vida extra"); uso = {n = "mao_refri", t = 0.0, v = 0.625, solta = 2.0}; hud.aviso("Vida extra", "Uma volta a mais"); Som.toca("liga", 0.6, 1.3)]]}
 	if espera > 1.5 and onda > 0 and not roda.st: return {t = "", o = [["Chamar a onda", 0, chama_onda]]}
 	return {}
 func liga() -> void: energia = true; bateria = 2; Con.soma("energia"); Som.toca("liga", 1); mundo(); clar = 2.2; clar_c = Color(0.5, 0.9, 1); treme = 0.5; racha = 1; choca(Vector3(32.6 * D.E, 1.6, 4.55 * D.E), 1.5); anim("p_estouro", Vector3(32.4 * D.E, 1.8, 4.75 * D.E), 5, 0.6, CIA, 0.7); for i in 9: fx.append({k = "z", a = Vector3(33.4 * D.E, randf_range(0.6, 3), 4.55 * D.E), b = Vector3(randf_range(29, 33) * D.E, randf_range(0.2, 5), randf_range(2, 8) * D.E), c = CIA, w = 0.06, t = 0.0, l = randf_range(0.3, 0.9)}); hud.aviso("Energia ligada", "Máquinas e Turbinadora funcionando")
@@ -518,9 +525,10 @@ func gira_niquel() -> void:
 	if r < 0.24: var q: int = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5].pick_random(); k = [q, q, q]
 	elif r < 0.52: var q := randi() % 6; var o := (q + 1 + randi() % 5) % 6; k = [[q, q, o], [q, o, q], [o, q, q]].pick_random()
 	else: var l := [0, 1, 2, 3, 4, 5]; l.shuffle(); k = l.slice(0, 3)
-	niq = {st = 1, t = 0.0, a = niq.a, de = niq.a.duplicate(), k = k, ok = 0}
+	niq = {st = 1, t = 0.0, a = niq.a, de = niq.a.duplicate(), k = k, ok = 0}; rede.maq("niq", "Girando o caça-níquel", {k = k})
 func premia_niquel() -> void:
 	var k: Array = niq.k; var p := Vector3(-12.3, 1.6, 13)
+	if niq.get("dele"): rede.viu_niquel(k, p); return
 	if k[0] == k[1] and k[1] == k[2]:
 		if k[0] != 4: Som.toca("moedas", 1); Som.toca("liga", 0.5, 1.6); anim("p_estouro", p, 3, 0.5, D.c("ouro"), 0.6); for i in 30: fx.append({k = "d", p = p, v = Vector3(randf_range(1, 5), randf_range(3, 8), randf_range(-3, 3)), s = 0.14, c = D.c("ouro"), t = 0.0, l = 1.5, r = randf() * TAU})
 		match k[0]:
@@ -534,9 +542,10 @@ func premia_niquel() -> void:
 	else: hud.aviso("Nada", "", Color("#fff3d6"), 1)
 func premia_roleta() -> void:
 	var n: int = rol.n; var q := 0 if n == 0 else 1 if n % 2 else 2; var nm: String = ["Verde", "Vermelho", "Preto"][q]
-	if q == rol.q: Con.soma("verde", 0 if q else 1); var v: int = rol.b * (2 if q else 14); ganha(v, true); Som.toca("moedas", 1); hud.aviso("%s %d" % [nm, n], "+$%d" % v, Color("#ffc21f")); anim("p_estouro", Vector3(-12.9, 2.9, -9), 4, 0.5, D.c("ouro"), 0.6)
+	if rol.get("dele"): hud.avisos.fez("Ganhou $%d na roleta" % (rol.b * (2 if q else 14)) if q == rol.q else "Perdeu $%d na roleta" % rol.b, hud.avisos.OURO if q == rol.q else hud.avisos.VERM)
+	elif q == rol.q: Con.soma("verde", 0 if q else 1); var v: int = rol.b * (2 if q else 14); ganha(v, true); Som.toca("moedas", 1); hud.aviso("%s %d" % [nm, n], "+$%d" % v, Color("#ffc21f")); anim("p_estouro", Vector3(-12.9, 2.9, -9), 4, 0.5, D.c("ouro"), 0.6)
 	else: hud.aviso("%s %d" % [nm, n], "Perdeu $%d" % rol.b, Color("#ff6a4a"), 1.8)
-func sorteia_evento(n := -1) -> void: var q := n if n >= 0 else ONDAS.ADAPTAR if onda >= 2 and randf() < 0.15 else randi() % ONDAS.ADAPTAR; sorteio = {t = 0.0, r = q, k = 0.0, i = 0}; roda = {st = 1, t = 0.0, a = roda.a, de = fmod(roda.a, TAU), ate = TAU * 4 + (q % 8) * TAU / 8 + randf_range(-0.25, 0.25)}
+func sorteia_evento(n := -1) -> void: var q := n if n >= 0 else ONDAS.ADAPTAR if onda >= 2 and randf() < 0.15 else randi() % ONDAS.ADAPTAR; sorteio = {t = 0.0, r = q, k = 0.0, i = 0}; roda = {st = 1, t = 0.0, a = roda.a, de = fmod(roda.a, TAU), ate = TAU * 4 + (q % 8) * TAU / 8 + randf_range(-0.25, 0.25)}; rede.maq("roda", "", {de = roda.de, ate = roda.ate})
 func chama_onda() -> void:
 	if rede.convidado: rede.manda({t = "vem"})
 	else: espera = 0.01
@@ -544,7 +553,7 @@ func gira_evento() -> void:
 	if rede.convidado: rede.manda({t = "ev"})
 	else: sorteia_evento()
 func aposta(c: int) -> void:
-	hp -= c; apostado = c; aposta_onda = onda if espera <= 0 else onda + 1; ferido = 0; dor = 0.7; racha = 1; altar += 1; Con.soma("altar"); var p := Vector3(D.t.ALTAR[0], 1.7, D.t.ALTAR[1] - 0.2); Som.toca("g1", 1, 0.5); anim("sangue", p, 4.5, 1.1, Color(2.2, 1.2, 1.4), 0.2); anim("p_anomalia", p + Vector3(0, 0.4, 0), 3.4, 0.7, Color(0.9, 0.25, 0.45), 0.6); choca(p, 1.2); fx.append({k = "l", p = p, r = 11.0, c = Color(1, 0.2, 0.4), f = 1.6, t = 0.0, l = 1.0}); var r := randf(); var falta := range(4).filter(func(i): return not vant[i])
+	rede.maq("altar", "Apostou sangue no altar"); hp -= c; apostado = c; aposta_onda = onda if espera <= 0 else onda + 1; ferido = 0; dor = 0.7; racha = 1; altar += 1; Con.soma("altar"); var p := Vector3(D.t.ALTAR[0], 1.7, D.t.ALTAR[1] - 0.2); Som.toca("g1", 1, 0.5); anim("sangue", p, 4.5, 1.1, Color(2.2, 1.2, 1.4), 0.2); anim("p_anomalia", p + Vector3(0, 0.4, 0), 3.4, 0.7, Color(0.9, 0.25, 0.45), 0.6); choca(p, 1.2); fx.append({k = "l", p = p, r = 11.0, c = Color(1, 0.2, 0.4), f = 1.6, t = 0.0, l = 1.0}); var r := randf(); var falta := range(4).filter(func(i): return not vant[i])
 	if r < 0.35: var v := 1000 + onda * 120; ganha(v, true); Som.toca("moedas", 1); hud.aviso("O altar paga", "+$%d" % v, Color("#ffc21f"))
 	elif r < 0.53: var a := nova_arma(4 if randf() < 0.35 else 3); larga(Vector3(p.x + randf_range(-1, 1), 0, p.z - 1.4), a); hud.aviso("O altar entrega", a.nome, Color("#d58cff")); itens[-1].visto = true
 	elif r < 0.63 and falta.size(): var i: int = falta.pick_random(); vant[i] = 1; hud.aviso(D.t.PKN[i][0], D.t.PKN[i][1]); hpm += 70 if i == 0 else 0
@@ -569,14 +578,15 @@ func passo_apostas(dt: float) -> void:
 	if dobro.st:
 		dobro.t += dt
 		if dobro.t > 2:
-			dobro.st = 0; var a: Arma = dobro.a; var p := Vector3(32.6 * D.E, 2.4, 1.6 * D.E); Som.toca("dado_cai", 1)
-			if dobro.ok: a.lvl += 1; hud.aviso("%s +%d" % [a.nome, a.lvl], "Dano subiu 60%", Color("#ffc21f")); Som.toca("moedas", 1); anim("p_estouro", p, 4, 0.5, D.c("ouro"), 0.6)
+			dobro.st = 0; var a = dobro.a; var p := Vector3(32.6 * D.E, 2.4, 1.6 * D.E); Som.toca("dado_cai", 1)
+			if dobro.get("dele"): hud.avisos.fez("Dobrou a arma" if dobro.ok else "Perdeu no dobro", hud.avisos.OURO if dobro.ok else hud.avisos.VERM); anim("p_estouro" if dobro.ok else "fumaca_g", p, 3, 0.6, D.c("ouro") if dobro.ok else Color.WHITE)
+			elif dobro.ok: a.lvl += 1; hud.aviso("%s +%d" % [a.nome, a.lvl], "Dano subiu 60%", Color("#ffc21f")); Som.toca("moedas", 1); anim("p_estouro", p, 4, 0.5, D.c("ouro"), 0.6)
 			else: a.lvl = maxi(0, a.lvl - 1); hud.aviso("Nada", "Caiu para +%d" % a.lvl if a.lvl else "Mais sorte na próxima", Color("#ff6a4a")); anim("fumaca_g", p, 2, 0.9)
 	if trap.t > 0:
 		trap.t -= dt; trap.k -= dt
 		if trap.k <= 0:
 			trap.k = 0.22; if Vector2(P.x, P.z).length() < 12 and randf() < 0.4: Som.toca("faisca", 0.5)
-			for e: Zumbi in Z.duplicate(): if absf(e.p.x) < 2.6 * D.E and absf(e.p.z - 0.1 * D.E) < 1.3 * D.E and e.ent == null and not e.morto: sem_volta = true; fere(e, e.hpm * (0.012 if e.k == "banca" else 0.4), false, "choque", e.p + Vector3(0, e.d.h * 0.7, 0)); sem_volta = false; Con.soma("frito", 1 if e.morto else 0); Som.toca("choque", 0.8); anim("p_raio", e.p + Vector3.UP, 1.8, 0.25, CIA, 0.4)
+			if not trap.get("dele"): for e: Zumbi in Z.duplicate(): if absf(e.p.x) < 2.6 * D.E and absf(e.p.z - 0.1 * D.E) < 1.3 * D.E and e.ent == null and not e.morto: sem_volta = true; fere(e, e.hpm * (0.012 if e.k == "banca" else 0.4), false, "choque", e.p + Vector3(0, e.d.h * 0.7, 0)); sem_volta = false; Con.soma("frito", 1 if e.morto else 0); Som.toca("choque", 0.8); anim("p_raio", e.p + Vector3.UP, 1.8, 0.25, CIA, 0.4)
 		if trap.t <= 0: trap.cd = 25.0
 	else: trap.cd = maxf(0, trap.cd - dt)
 	if torre.t > 0:
@@ -586,7 +596,7 @@ func passo_apostas(dt: float) -> void:
 			var d := e.p + Vector3(0, e.d.h * 0.6, 0) - o; var l := d.length(); d /= l; if fis.raio(o + Vector3(d.x, 0, d.z) * 1.1, d, l)[0] >= l - 1.6: bd = e.p.distance_to(o); b = e
 		if b:
 			var q := wrapf(atan2(b.p.x - o.x, b.p.z - o.z) - torre.yaw, -PI, PI); torre.yaw += q * minf(1, dt * 12)
-			if torre.k <= 0 and absf(q) < 0.3: torre.k = 0.13; torre.rc = 1.0; var bo: Vector3 = o + Vector3(sin(torre.yaw), 0, cos(torre.yaw)) * 1.1; var al: Vector3 = b.p + Vector3(0, b.d.h * 0.6, 0); fx.append({k = "b", a = bo, b = al, c = D.c("ouro"), w = 0.04, t = 0.0, l = 0.06}); anim("cano", bo, 0.9, 0.06, Color.WHITE, 0.5, 0, randf() * TAU); fx.append({k = "l", p = bo, r = 6.0, c = Color(1, 0.7, 0.3), f = 2.0, t = 0.0, l = 0.07}); Som.toca("smg", 0.35); sem_volta = true; fere(b, b.hpm * (0.006 if b.k == "banca" else 0.13), false, "", al); sem_volta = false
+			if torre.k <= 0 and absf(q) < 0.3: torre.k = 0.13; torre.rc = 1.0; var bo: Vector3 = o + Vector3(sin(torre.yaw), 0, cos(torre.yaw)) * 1.1; var al: Vector3 = b.p + Vector3(0, b.d.h * 0.6, 0); fx.append({k = "b", a = bo, b = al, c = D.c("ouro"), w = 0.04, t = 0.0, l = 0.06}); anim("cano", bo, 0.9, 0.06, Color.WHITE, 0.5, 0, randf() * TAU); fx.append({k = "l", p = bo, r = 6.0, c = Color(1, 0.7, 0.3), f = 2.0, t = 0.0, l = 0.07}); Som.toca("smg", 0.35); sem_volta = true; if not torre.get("dele"): fere(b, b.hpm * (0.006 if b.k == "banca" else 0.13), false, "", al); sem_volta = false
 		else: torre.yaw += dt * 0.6
 		if torre.t <= 0: torre.cd = 45.0
 	else: torre.cd = maxf(0, torre.cd - dt)
@@ -594,23 +604,27 @@ func passo_apostas(dt: float) -> void:
 	if missil.n > 0:
 		missil.k -= dt
 		if missil.k < 0:
-			missil.k = 0.24; missil.n -= 1; var l := Z.filter(func(e): return e.ent == null and not e.morto); var p: Vector3 = l.pick_random().p if l.size() else P + Vector3(randf_range(-14, 14), 0, randf_range(-14, 14)); if p.distance_to(P) > 3: fx.append({k = "m", a = p + Vector3(5, 24, -4), b = p, t = 0.0, l = 0.32})
+			missil.k = 0.24; missil.n -= 1; var l := Z.filter(func(e): return e.ent == null and not e.morto); var p: Vector3 = l.pick_random().p if l.size() else P + Vector3(randf_range(-14, 14), 0, randf_range(-14, 14)); if p.distance_to(P) > 3: fx.append({k = "m", a = p + Vector3(5, 24, -4), b = p, t = 0.0, l = 0.32}); rede.missil(p)
 func passo_maquinas(dt: float) -> void:
 	passo_apostas(dt)
 	Con.recorde("vantagens", vant.count(1)); tele_cd = maxf(0, tele_cd - dt); if perto(D.t.FOGO, 3.2) and caido <= 0: hp = minf(hpm, hp + dt * 14)
 	if turb.st:
 		turb.t += dt; var px: Array = D.t.PAPX; if randf() < dt * 9: Som.toca("faisca", 0.5); for s in [-1.75, 1.75]: fx.append({k = "z", a = Vector3(px[0] + s, 3.2, px[1]), b = Vector3(px[0] + randf_range(-0.6, 0.6), 1.7, px[1] + 0.9), c = CIA if s < 0 else ROXO, w = 0.05, t = 0.0, l = 0.2})
 		if turb.t > 2.6:
-			turb.st = false; var a: Arma = turb.a; a.pap += 1; Con.soma("turbinadas"); Con.recorde("nivel", a.pap); a.nome = D.t.PAPN[a.tipo] + ["", "", " II", " III"][a.pap]; a.pente = roundi(a.pente * 1.35); if a.pap == 2 and a.el == "": a.el = ["choque", "fogo", "acido"].pick_random()
-			a.bala = a.pente; a.res = int(a.pente * RESERVA[a.tipo]); racha = 1; var pq := Vector3(px[0], 1.8, px[1] + 0.9); choca(pq, 1.4); anim("p_estouro", pq, 5, 0.6, cor_arma(a), 0.7); anim("p_onda", pq, 7, 0.6, cor_arma(a), 0.7); fx.append({k = "l", p = pq, r = 12.0, c = cor_arma(a), f = 3.5, t = 0.0, l = 0.8}); Som.toca("choque", 1); nome_t = 3; hud.aviso(a.nome, "Dano ×%s" % str(TURB[a.pap]).replace(".", ","))
+			turb.st = false; var a: Arma = turb.a; a.pap += 1; var dele: bool = turb.get("dele", false); if not dele: Con.soma("turbinadas"); Con.recorde("nivel", a.pap)
+			a.nome = D.t.PAPN[a.tipo] + ["", "", " II", " III"][a.pap]; a.pente = roundi(a.pente * 1.35); if a.pap == 2 and a.el == "": a.el = ["choque", "fogo", "acido"].pick_random()
+			a.bala = a.pente; a.res = int(a.pente * RESERVA[a.tipo]); racha = 1; var pq := Vector3(px[0], 1.8, px[1] + 0.9); choca(pq, 1.4); anim("p_estouro", pq, 5, 0.6, cor_arma(a), 0.7); anim("p_onda", pq, 7, 0.6, cor_arma(a), 0.7); fx.append({k = "l", p = pq, r = 12.0, c = cor_arma(a), f = 3.5, t = 0.0, l = 0.8}); Som.toca("choque", 1); if not dele: nome_t = 3; hud.aviso(a.nome, "Dano ×%s" % str(TURB[a.pap]).replace(".", ","))
 	caixa.t += dt; caixa.tampa = lerpf(caixa.tampa, 0.0 if caixa.st == "fechada" else 1.0, 1 - exp(-dt * 9))
 	if caixa.st == "girando":
 		var n := int(18 * (1 - pow(1 - minf(1, caixa.t / 3.2), 2))); if n != caixa.k: caixa.k = n; Som.toca("r_pistola", 0.2, 1.8)
-		if caixa.t > 3.3:
+		var dele: bool = caixa.get("dele", false)
+		if dele and not caixa.get("saiu", false) and caixa.t > 7: caixa.st = "fechada"
+		elif caixa.t > 3.3 and (not dele or caixa.get("saiu", false)):
 			var l := range(8).filter(func(i): return i != caixa.spot and (i == 0 or portas.any(func(d): return d.open and D.t.BOXSPOT[i][3] in d.z)))
 			caixa.t = 0.0
-			if caixa.usos > 3 and l.size() and randf() < 0.22: caixa.st = "fechada"; caixa.usos = 0; caixa.spot = l.pick_random(); grana += 950; hud.aviso("Coringa", "A máquina mudou de lugar. Dinheiro devolvido")
-			else: caixa.st = "pronta"; caixa.mostra = caixa.a; Som.toca("liga", 0.5, 1.5); if caixa.a.rar > 2: var cp := Vector3(D.t.BOXSPOT[caixa.spot][0], 1.7, D.t.BOXSPOT[caixa.spot][1]); anim("p_onda", cp, 6, 0.6, D.cor(D.t.RC[caixa.a.rar]), 0.7); choca(cp, 1); Som.toca("moedas", 1)
+			if not dele and caixa.usos > 3 and l.size() and randf() < 0.22: caixa.st = "fechada"; caixa.usos = 0; caixa.spot = l.pick_random(); grana += 950; rede.maq("mudou", "A máquina mudou de lugar", {i = caixa.spot}); hud.aviso("Coringa", "A máquina mudou de lugar. Dinheiro devolvido")
+			else: caixa.st = "pronta"; caixa.mostra = caixa.a; if not dele: rede.maq("saiu", "")
+			if caixa.st == "pronta": Som.toca("liga", 0.5, 1.5); if caixa.a.rar > 2: var cp := Vector3(D.t.BOXSPOT[caixa.spot][0], 1.7, D.t.BOXSPOT[caixa.spot][1]); anim("p_onda", cp, 6, 0.6, D.cor(D.t.RC[caixa.a.rar]), 0.7); choca(cp, 1); Som.toca("moedas", 1)
 	if caixa.st == "pronta" and caixa.t > 10: caixa.st = "fechada"
 # ---------- quadro a quadro
 func _js(c: String) -> void:
@@ -662,7 +676,7 @@ func comeca_onda() -> void:
 	if esp == "matilha": faltam = roundi(faltam * 1.2)
 	elif esp == "pesados": faltam = roundi(faltam * 0.6)
 	plano.monta(onda, faltam, evento)
-	hud.aviso("O grandão chegou" if ch else ONDAS.ESPECIAL[esp][0] if esp != "" else "Onda %d" % onda, "%s: %s" % [EV[evento][0], EV[evento][1].to_lower()] if evento >= 0 else ONDAS.ESPECIAL[esp][1] if esp != "" else "Derrube todos"); Som.toca("porta", 0.4, 0.6)
+	hud.aviso("O grandão chegou" if ch else ONDAS.ESPECIAL[esp][0] if esp != "" else "Onda %d" % onda, "Derrube todos"); Som.toca("porta", 0.4, 0.6) # o evento fica explicado no canto
 	if plano.licao != "": hud.aviso("Eles se adaptaram", ONDAS.LICAO[plano.licao][0], Color("#ff6a4a"), 4)
 	if ch: faltam = roundi(faltam * 0.6); var b := entrada(8); nasce_zumbi("banca", Vector3(b[3], 0, b[4]))
 func nasce_do_plano() -> void:
@@ -709,7 +723,7 @@ func passo(dt: float) -> void:
 	if pular and chao and caido <= 0: vy = 6 if ev(1) else 7; chao = false
 	pular = false; var v := vel.length(); if chao: bob += v * dt * 1.7
 	if caido > 0:
-		if rede.ativo:
+		if rede.ativo and not rede.acabou:
 			if rede.caido_passo(dt): fim(); return
 			if not rede.fora and caido > 0: caido = maxf(0.001, caido - dt) # levantado agora mesmo: não volta a cair
 		elif morte_t >= 0.0:
@@ -756,7 +770,8 @@ func passo(dt: float) -> void:
 	var onde: Vector3 = rede.R if rede.ativo and rede.fora else P # morto: o cenário acompanha o parceiro
 	var z := D.zona(onde.x, onde.z)
 	if z >= 0 and z != zona: zona = z; refaz_ambiente(); if not vistas.has(z): vistas[z] = 1; Con.recorde("areas", vistas.size()); hud.aviso(D.t.ZN8[z], ["", "", "", "A fogueira cura", "O altar aceita apostas de sangue", "Tem uma torre de tiro", "Tem um teleporte", "O rádio chama mísseis"][z])
-	fis.nav_passo(P.x, P.z, 900, P.y); gemido -= dt
+	if not rede.convidado and (Z.size() or espera < 2): fis.nav_passo(P.x, P.z, 900, P.y) # quem pensa pelos zumbis é o anfitrião; sem zumbi não precisa
+	gemido -= dt
 	if gemido < 0: gemido = randf_range(0.9, 2.6); if Z.size(): var q: float = Z.pick_random().p.distance_to(P); if q < 18: Som.toca("z%d" % (randi() % 6), clampf(1.1 - q / 18, 0.15, 0.8))
 	passo_novos(dt); passo_maquinas(dt)
 	if rede.convidado: rede.segue(dt)
@@ -854,7 +869,7 @@ func duas(t: String) -> bool: return D.t.DUAS.has(t) and not maos.tem(t)
 func clarao_cano(a: Arma, cam: Transform3D, L: float, segunda: bool) -> void:
 	if fogo_t > 0: var p := (vm2 if segunda else vm) * Vector3(0, D.t.MUZ[a.tipo][1], L); var s: float = (0.28 + D.t.WT[a.tipo].rec * 0.09) * randf_range(0.85, 1.2); var F := -cam.basis.z; var io := a.el == "choque" or a.tipo == "plasma" or a.pap == 2; des.figura(p + F * 0.12, s * 1.5, "brilho", cor_arma(a), 0.6); des.quadro(p + F * 0.1, s * (1.0 if D.t.WT[a.tipo].rec > 1 else 0.8), "cano_ion" if io else "cano_g" if D.t.WT[a.tipo].rec > 1.5 else "cano", a.n % 3, Color(0.7, 1.2, 0.4) if a.el == "acido" else Color(1.1, 0.6, 1.2) if a.pap == 1 else Color.WHITE, 1, a.n * 1.9, 0.35)
 func desenha(dt: float) -> void:
-	maos.esconde()
+	maos.esconde(); des.olha(zona, portas); var atras := des.cam.global_basis.z
 	var o := des.cam.global_position; var vis := vizinhas(zona); if zona < 3: vis += [0, 1, 2]
 	if zona < 2: vis.append(3)
 	if zona == 3: vis += [0, 1, 2]
@@ -867,7 +882,7 @@ func desenha(dt: float) -> void:
 	rede.desenha()
 	placas.luzes(des, o)
 	placas.vantagens(des, vant, energia, o, dt)
-	for e: Zumbi in Z: desenha_zumbi(e, dt if estado == "jogo" else 0.0)
+	for e: Zumbi in Z: if e.fogo > 0 or ((e.p - o).dot(atras) < 4 and des.a_vista(e.p)): desenha_zumbi(e, dt if estado == "jogo" else 0.0) # em chamas ilumina mesmo fora da tela
 	var B: Array = D.t.BOXSPOT[caixa.spot]; var bp := Vector3(B[0], B[4] if B.size() > 4 else 0.0, B[1]); var cz := Color(0.216, 0.94, 0.784)
 	maquina.atualiza(self, get_process_delta_time()); placas.facho_caixa.position = bp + Vector3(0, 16.7, 0)
 	for k in 6: var h := fmod(T * 0.7 + k * 0.5, 3.0); des.figura(bp + Vector3(sin(k * 2.1 + T) * 0.9, 0.3 + h, cos(k * 2.1 + T) * 0.9), 0.3, "estrela", cz, 1.0 - h / 3.0)

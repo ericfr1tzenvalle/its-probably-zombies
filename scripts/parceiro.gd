@@ -68,7 +68,7 @@ func _clareia(tx: Texture2D) -> float:
 	return clampf(0.5 / maxf(soma / 576.0, 0.05), 1.0, 2.4)
 
 ## p: pés; giro: para onde olha; cor: tom da arma (turbinada ou lendária).
-func mostra(p: Vector3, giro: float, caido: bool, atirou: bool, tipo: String, cor: Color, dt: float, levantando := false) -> void:
+func mostra(p: Vector3, giro: float, caido: bool, atirou: bool, tipo: String, cor: Color, dt: float, levantando := false, usando := false) -> void:
 	if not visible: _antes = p; _queda = 0.0
 	visible = true; _t += dt
 	var d := (p - _antes) * Vector3(1, 0, 1); _antes = p
@@ -85,10 +85,11 @@ func mostra(p: Vector3, giro: float, caido: bool, atirou: bool, tipo: String, co
 		_queda = 0.0
 		var pernas := "Jog_Fwd_Loop" if _vel > 2.8 else "Walk_Loop" if _vel > 0.4 else "Idle_Loop"
 		_pose(pernas, _passo if _vel > 0.4 else _t, false)
-		if _tiro < ap.get_animation("Pistol_Shoot").length: _pose("Pistol_Shoot", _tiro, true, false)
+		if usando and _vel < 1.0: _pose("Fixing_Kneeling", _t, true) # mãos na máquina
+		elif _tiro < ap.get_animation("Pistol_Shoot").length: _pose("Pistol_Shoot", _tiro, true, false)
 		else: _pose("Pistol_Idle_Loop", _t, true)
 	var a := _pega_arma(tipo)
-	for k in _armas: _armas[k].visible = k == tipo and not caido and not levantando
+	for k in _armas: _armas[k].visible = k == tipo and not caido and not levantando and not (usando and _vel < 1.0)
 	if tipo != _arma or cor != _cor:
 		_arma = tipo; _cor = cor
 		for m: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):

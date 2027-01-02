@@ -7,7 +7,7 @@ vec3 natal_cor(float s, float t) {
 }
 vec3 natal_fio(vec3 p, vec3 q, float alcance, float s, float t) { float a = max(0.0, 1.0 - length(q - p) / alcance); return natal_cor(s, t) * a * a; }
 vec3 natal_luz(vec3 p, float t) {
-	if (natal <= 0.0) return vec3(0.0);
+	if (natal <= 0.0 || abs(p.x) > 18.5 || p.z < -2.8 || p.z > 29.9) return vec3(0.0);
 	vec3 o = vec3(0.0);
 	o += natal_fio(p, vec3(clamp(p.x, -15.0, 15.0), 3.8, 0.75), 3.4, p.x / 1.4, t);
 	o += natal_fio(p, vec3(clamp(p.x, -14.0, 13.4), 2.8, 26.55), 3.2, p.x / 1.4, t);

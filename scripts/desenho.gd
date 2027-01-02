@@ -3,6 +3,8 @@ extends Node3D
 ## Tudo o que se mexe é redesenhado a cada quadro em lotes (MultiMesh): poe() para objetos, figura() para brilhos.
 class Item:
 	var mm: MultiMesh
+	var no: MultiMeshInstance3D
+	var cheio := true
 	var b := PackedFloat32Array()
 	var cap := 0
 class Lote:
@@ -15,12 +17,13 @@ class Lote:
 		if malhas.has(malha): e = malhas[malha]
 		else:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = load("res://assets/malhas/%s.res" % malha)
-			var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = mat; i.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400)); pai.add_child(i); e = Item.new(); e.mm = mm; malhas[malha] = e
+			var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = mat; i.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400)); pai.add_child(i); e = Item.new(); e.mm = mm; e.no = i; malhas[malha] = e
 		var b := x.basis; var o := x.origin
 		e.b.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, c.r, c.g, c.b, em, l, f, t, w])
 	func envia() -> void:
 		for k in malhas:
-			var e: Item = malhas[k]; var n := e.b.size() / 20
+			var e: Item = malhas[k]; var n := e.b.size() / 20; if n == 0 and not e.cheio: continue
+			if e.cheio != (n > 0): e.cheio = n > 0; e.no.visible = e.cheio # vazio nem entra na conta da placa
 			if n > e.cap: e.cap = maxi(4, nearest_po2(n)); e.mm.instance_count = e.cap
 			if n > 0: e.b.resize(e.cap * 20); e.mm.buffer = e.b
 			if e.cap > 0: e.mm.visible_instance_count = n
@@ -71,9 +74,35 @@ func raio(a: Vector3, b: Vector3, c: Color, larg := 0.05, n := 7, solto := 0.35)
 func zona(z: int, abertas: Array) -> void:
 	var s := {}; for i in abertas: s[int(D.t.LOTE[i])] = 1
 	if z <= 3: s[0] = 1; if z != 2: s[1] = 1
-	mapa.mostra(s.keys()); var k := 0 if z < 3 else z - 2; mundo.set_shader_parameter("sombra", _somb[k]); var m: Array = D.t.sombras[k][1].duplicate()
+	mapa.lotes = s.keys(); ve = -1; var k := 0 if z < 3 else z - 2; mundo.set_shader_parameter("sombra", _somb[k]); var m: Array = D.t.sombras[k][1].duplicate()
 	for i in [0, 1, 2, 3, 8, 9, 10, 11]: m[i] /= D.E
 	mundo.set_shader_parameter("svp", Projection(Vector4(m[0], m[1], m[2], m[3]), Vector4(m[4], m[5], m[6], m[7]), Vector4(m[8], m[9], m[10], m[11]), Vector4(m[12], m[13], m[14], m[15])))
+# ---------- o que dá para ver: de outra zona só aparece o que passa pela abertura da porta
+const FORA := 0b10101101 # Pátio, Ferro-velho, Mata, Usina e Base têm céu aberto: uma se vê por cima do muro da outra
+var ve := -1 # bit de cada zona à vista; -1 refaz
+func a_vista(p: Vector3) -> bool: var z := D.zona(p.x, p.z); return z < 0 or ve >> z & 1
+func olha(z: int, portas: Array) -> void:
+	var c := cam.global_position; var m := 255
+	if c.y < 30 and D.zona(c.x, c.z) == z: # câmera fora da zona mostrada (parceiro, aquecimento): não esconde nada
+		var t := tan(deg_to_rad(cam.fov) * 0.5) * 1.05; var v := cam.get_viewport().get_visible_rect().size; var q := Vector2(t * v.x / v.y, t); m = _passa(z, Rect2(-q, q * 2), 0, portas, cam.global_transform.affine_inverse())
+	if m == ve: return
+	ve = m; mapa.olha(m); for n in get_children(): if n != mapa and n.has_method("olha"): n.olha(m)
+func _passa(z: int, r: Rect2, foi: int, portas: Array, inv: Transform3D) -> int: # r: pedaço da tela por onde se vê esta zona
+	var aqui := FORA if FORA >> z & 1 else 1 << z; foi |= aqui; var m := aqui
+	for d in portas:
+		var a := int(d.z[0]); var b := int(d.z[1]); if not aqui >> a & 1: var q := a; a = b; b = q
+		if not d.open or not aqui >> a & 1 or foi >> b & 1: continue
+		var v := _vao(inv, d.g, r); if v.has_area(): m |= _passa(b, v, foi, portas, inv)
+	return m
+func _vao(inv: Transform3D, g: Array, r: Rect2) -> Rect2: # a abertura na tela, com folga, cortada pela anterior
+	var h: float = g[2] * 0.5 + 1.0; var y: float = (g[5] if g.size() > 5 else 0.0) + g[4] * 0.5 + 0.25; var X := inv.basis.x; var Z := inv.basis.z; var Y: Vector3 = inv.basis.y * (g[4] * 0.5 + 0.55)
+	if g[3] == "x": X *= h
+	else: Z *= h
+	var c := inv * Vector3(g[0], y, g[1]); if c.z > absf(X.z) + absf(Y.z) + absf(Z.z) - 0.1: return Rect2() # atrás da câmera
+	if c.z > -0.1 - absf(X.z) - absf(Y.z) - absf(Z.z): return r # a câmera está quase nela
+	var a := Vector2.INF; var b := -a
+	for p: Vector3 in [c - X - Y - Z, c + X - Y - Z, c - X + Y - Z, c + X + Y - Z, c - X - Y + Z, c + X - Y + Z, c - X + Y + Z, c + X + Y + Z]: var q := Vector2(p.x, p.y) / -p.z; a = a.min(q); b = b.max(q)
+	return Rect2(a, b - a).intersection(r)
 func clima(z: int, k: float) -> void:
 	var a: Dictionary = D.t.PAL.noite if z == -2 else D.t.PAL[D.t.PZ[maxi(z, 0)]]; for i in a: pal[i] = lerpf(pal.get(i, a[i]), a[i], k) if a[i] is float else (pal.get(i, D.cor(a[i])) as Color).lerp(D.cor(a[i]), k)
 func _v3(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)

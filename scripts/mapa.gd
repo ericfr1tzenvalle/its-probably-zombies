@@ -17,4 +17,8 @@ func energia(ligada: bool) -> void:
 			if not i.has_meta("ligado"): continue
 			if not _apagado.has(i): _apagado[i] = i.multimesh.buffer
 			i.multimesh.buffer = i.get_meta("ligado") if ligada else _apagado[i]
-func mostra(lotes: Array) -> void: for k in 6: get_node(LOTES[k]).visible = k in lotes
+const ZONAS := [0b111, 1 << 3, 1 << 4, 1 << 5, 1 << 6, 1 << 7] # zonas de cada grupo
+var lotes := []
+func olha(m: int) -> void: # m: zonas à vista
+	for k in 6: get_node(LOTES[k]).visible = k in lotes and m & ZONAS[k] != 0
+	$Centro/Cassino.visible = m & 2 != 0; $Comum/Saidas.visible = m & 0b1110000 != 0

@@ -3,6 +3,7 @@ extends Control
 const OURO := Color(1.0, 0.84, 0.28)
 const TINTA := Color(0.08, 0.03, 0.12)
 var j
+var _fixos := [] # o que nunca muda de lugar
 var _recortes := {} # textura -> polígonos opacos (em pixels)
 
 func _process(_dt: float) -> void: queue_redraw()
@@ -11,11 +12,12 @@ func _draw() -> void:
 	if j == null or j.estado != "jogo" or j.aquece >= 0: return
 	var cam: Camera3D = j.des.cam; var olho := cam.global_position
 	var esc: Vector2 = j.mostrador.size / Vector2(j.vp.size); var zero: Vector2 = j.mostrador.position
-	var pulso := 0.5 + 0.5 * sin(j.T * 4.0)
+	var esc_l: float = Vector2(j.vp.size).length() / j.vp.size.y; var pulso := 0.5 + 0.5 * sin(j.T * 4.0)
 	for a in _alvos():
 		var ponto: Vector3 = a[0]; var d := Vector2(olho.x - ponto.x, olho.z - ponto.z).length()
-		if d > 22.0: continue
-		var v := ponto - olho; var m := v.length()
+		if d > 22.0 or not j.des.a_vista(ponto): continue
+		var v := ponto - olho; var m := v.length(); var fundo: float = -v.dot(cam.global_basis.z); var meia: float = tan(deg_to_rad(cam.fov) * 0.5) * esc_l
+		if fundo < -4.0 or Vector2(v.dot(cam.global_basis.x), v.dot(cam.global_basis.y)).length() > maxf(fundo, 0.0) * meia + 4.0 * sqrt(1.0 + meia * meia): continue # fora da tela
 		if j.fis.raio(olho, v / m, m)[0] < m - 1.8: continue # atrás de parede
 		var formas := []
 		for parte in a[1]:
@@ -47,8 +49,9 @@ func _une(formas: Array) -> Array:
 func _solido(cam: Camera3D, pts: PackedVector3Array) -> PackedVector2Array: # sombra na tela de uma peça convexa
 	var perto := cam.global_position - cam.global_basis.z * 0.1; var n := -cam.global_basis.z
 	var lado := []; for p in pts: lado.append((p - perto).dot(n))
-	var out := PackedVector2Array()
-	for i in pts.size():
+	var out := PackedVector2Array(); var menor: float = lado.min()
+	if menor > 0: for p in pts: out.append(cam.unproject_position(p)) # inteira na frente: não precisa cortar
+	elif lado.max() > 0: for i in pts.size():
 		if lado[i] > 0: out.append(cam.unproject_position(pts[i]))
 		for k in range(i + 1, pts.size()):
 			if (lado[i] > 0) != (lado[k] > 0): out.append(cam.unproject_position(pts[i].lerp(pts[k], lado[i] / (lado[i] - lado[k]))))
@@ -92,10 +95,25 @@ static func _cano(c: Vector3, r: float, alto: float) -> PackedVector3Array:
 	return p
 
 func _alvos() -> Array: # [ponto para medir distância e visão, [peças]]
-	var l := []; var t: Dictionary = D.t; var E: float = D.E; var pl = j.placas; var H := PI / 2
+	var t: Dictionary = D.t; var E: float = D.E; var pl = j.placas; if _fixos.is_empty(): _monta_fixos()
+	var l := _fixos.duplicate(); var q: Vector3
 	var B: Array = t.BOXSPOT[j.caixa.spot]
 	var mq := Vector3(B[0], 1.6 + (B[4] if B.size() > 4 else 0.0), B[1]) + Basis(Vector3.UP, j.maquina.yaw) * Vector3(0, 0, 0.6)
 	if Vector2(j.P.x - mq.x, j.P.z - mq.z).length() < 23.0: l.append([mq, j.maquina.contorno()])
+	l.append([Vector3(32.6 * E, 1.4, 1.6 * E), [_caixa(Vector3(38.2, 0.9, 1.8), Vector3(1.3, 1.8, 2.3)), _caixa(pl.dado.position, Vector3.ONE * 0.65)]])
+	for i in 4:
+		if not j.vant[i]: var s: Sprite3D = pl.maquina[i]; l.append([s.position + s.basis.z * 0.3, [s]])
+	if j.VIDA_EXTRA and not j.volta_extra: l.append([pl.maq_vida.position + pl.maq_vida.basis.z * 0.3, [pl.maq_vida]])
+	if not j.energia:
+		q = Vector3(32.4 * E, 0, 4.75 * E); l.append([q + Vector3(0, 1.2, 0), [_caixa(q + Vector3(0.9, 1.1, -0.5), Vector3(0.8, 2.3, 1.4)), _caixa(q + Vector3(0.1, 0.5, 1.3), Vector3(1.5, 0.9, 1.5))]])
+	if j.bateria == 0: q = Vector3(j.bat_p.x, 0.55, j.bat_p.y); l.append([q, [_caixa(q, Vector3.ONE * 0.7)]])
+	for d in j.portas:
+		if not d.open:
+			var g: Array = d.g; q = Vector3(g[0], g[4] / 2.0 + (g[5] if g.size() > 5 else 0.0), g[1])
+			l.append([q, [_caixa(q, Vector3(g[2], g[4], 0.35) if g[3] == "x" else Vector3(0.35, g[4], g[2]))]])
+	return l
+func _monta_fixos() -> void:
+	var l := _fixos; var t: Dictionary = D.t; var E: float = D.E; var pl = j.placas; var H := PI / 2
 	for m in t.MUNI:
 		var p := Vector3(m[0], 1.4, m[1]); var pecas := [_caixa(p, Vector3(2.5, 1.5, 0.2), m[2])]
 		var placa: Sprite3D = pl.placa_perto("muni", p)
@@ -105,21 +123,9 @@ func _alvos() -> Array: # [ponto para medir distância e visão, [peças]]
 	l.append([niq + Vector3(0.7, 1.2, 0), [_caixa(niq + Vector3(0, 1.0, 0), Vector3(1.0, 2.0, 1.4)), _caixa(niq + Vector3(0, 2.3, 0), Vector3(0.9, 0.6, 1.5))]])
 	l.append([Vector3(-13.0 * E, 1.6, -9 * E), [_caixa(Vector3(-15.4, 0.5, -10.4), Vector3(1.0, 1.0, 3.5)), _disco(Vector3(-13.75 * E + 0.26, 2.9, -9 * E), 1.75, H)]])
 	l.append([Vector3(0, 2.0, -23.0 * E), [_disco(Vector3(0, 3.4, -23.36 * E + 0.2), 2.08, 0)]])
-	l.append([Vector3(32.6 * E, 1.4, 1.6 * E), [_caixa(Vector3(38.2, 0.9, 1.8), Vector3(1.3, 1.8, 2.3)), _caixa(pl.dado.position, Vector3.ONE * 0.65)]])
-	for i in 4:
-		if not j.vant[i]: var s: Sprite3D = pl.maquina[i]; l.append([s.position + s.basis.z * 0.3, [s]])
-	if j.VIDA_EXTRA and not j.volta_extra: l.append([pl.maq_vida.position + pl.maq_vida.basis.z * 0.3, [pl.maq_vida]])
 	var q := Vector3(t.PAPX[0], 0, t.PAPX[1])
 	l.append([q + Vector3(0, 1.5, 1.4), [_caixa(q + Vector3(0, 1.2, -0.5), Vector3(2.5, 2.4, 2.0)), _caixa(q + Vector3(0, 3.2, -0.3), Vector3(3.0, 0.7, 0.6))]])
 	q = Vector3(t.TELE[0], 0, t.TELE[1]); l.append([q + Vector3(0, 1.5, 0), [_cano(q, 1.5, 3.0)]])
 	q = Vector3(t.TORRE[0], 0, t.TORRE[1]); l.append([q + Vector3(0, 1.2, 0), [_cano(q, 0.9, 2.1)]])
 	q = Vector3(t.RADIO[0], 0, t.RADIO[1]); l.append([q + Vector3(0, 1.4, 0.2), [_caixa(q + Vector3(0, 1.2, 0.7), Vector3(1.5, 2.4, 0.8))]])
 	q = Vector3(t.ALTAR[0], 0, t.ALTAR[1]); l.append([q + Vector3(0, 1.4, 0.4), [_caixa(q + Vector3(0, 0.8, 1.5), Vector3(3.0, 0.8, 2.0)), _caixa(q + Vector3(0, 1.6, 1.4), Vector3.ONE * 0.7)]])
-	if not j.energia:
-		q = Vector3(32.4 * E, 0, 4.75 * E); l.append([q + Vector3(0, 1.2, 0), [_caixa(q + Vector3(0.9, 1.1, -0.5), Vector3(0.8, 2.3, 1.4)), _caixa(q + Vector3(0.1, 0.5, 1.3), Vector3(1.5, 0.9, 1.5))]])
-	if j.bateria == 0: q = Vector3(j.bat_p.x, 0.55, j.bat_p.y); l.append([q, [_caixa(q, Vector3.ONE * 0.7)]])
-	for d in j.portas:
-		if not d.open:
-			var g: Array = d.g; q = Vector3(g[0], g[4] / 2.0 + (g[5] if g.size() > 5 else 0.0), g[1])
-			l.append([q, [_caixa(q, Vector3(g[2], g[4], 0.35) if g[3] == "x" else Vector3(0.35, g[4], g[2]))]])
-	return l

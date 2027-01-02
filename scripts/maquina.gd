@@ -117,7 +117,7 @@ func contorno() -> Array:
 func atualiza(j, dt: float) -> void:
 	var cx: Dictionary = j.caixa; var B: Array = D.t.BOXSPOT[cx.spot]; var t: float = cx.t; var T: float = j.T
 	if _spot != cx.spot: _spot = cx.spot; position = Vector3(B[0], B[4] if B.size() > 4 else 0.0, B[1]); yaw = deg_to_rad(B[2]); _solida(j) # BOXSPOT: x, z, giro, zona; as costas encostam na parede
-	visible = position.distance_to(j.des.cam.global_position) < 60 or j.des.cam.global_position.y > 100
+	visible = position.distance_to(j.des.cam.global_position) < 60 and j.des.a_vista(position) or j.des.cam.global_position.y > 100
 	for n in ["sunC", "shC", "fogC", "fogD", "lz", "lc", "sol"]:
 		var v = j.des.mundo.get_shader_parameter(n)
 		if v != null: _mat.set_shader_parameter(n, v); _mat2.set_shader_parameter(n, v); if n.begins_with("fog"): for c in _cinzas: c.set_shader_parameter(n, v)

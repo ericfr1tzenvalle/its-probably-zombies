@@ -46,6 +46,8 @@ func monta(des) -> void:
 	for i in 6:
 		var f := _placa("dado%d" % (i + 1), Vector3.ZERO, 0, 0.62); remove_child(f); dado.add_child(f); f.position = faces[i][0] * 0.3; f.rotation = faces[i][1]; f.double_sided = false
 	facho_caixa = _cone(0.3, 1.5, 26.0, Color(0.3, 1.0, 0.85)); add_child(facho_caixa)
+	for n in get_children(): if n != facho_caixa and not n in _fachos: n.set_meta("zona", D.zona(n.position.x, n.position.z))
+func olha(m: int) -> void: for n in get_children(): var z: int = n.get_meta("zona", -1); n.visible = z < 0 or m >> z & 1
 
 func _texturas(ta: Texture2DArray) -> void:
 	_troca(ta, "rolos", load("res://arte/rolos.png").get_image()); _troca(ta, "pip3", load("res://arte/dado3.png").get_image()); _troca(ta, "pip5", load("res://arte/dado5.png").get_image())

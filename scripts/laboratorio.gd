@@ -38,7 +38,6 @@ static func _monta_solidos() -> void:
 		var p := pol(9.7, -PI / 2 + k * 0.62); _solidos.append([p.x, p.y, 1.2, 0.0, 2.2])
 		p = pol(8.1, -PI / 2 + k * 0.40); _solidos.append([p.x, p.y, 0.62, 0.0, 2.6])
 	for x in [-3.9, -2.9, -0.5, 0.5, 2.9, 3.9]: _solidos.append([x, -9.9 + absf(x) * 0.18, 0.85, 0.0, 1.8]) # computadores
-	_solidos.append([-4.4, -9.3, 1.05, H, H + 1.6]); _solidos.append([4.6, -9.2, 0.8, H, H + 1.3])
 	for e in CIMA: var p := pol(10.4, deg_to_rad(e[0])); _solidos.append([p.x, p.y, e[3], H, H + 1.5])
 const CIMA := [[56.0, "l_container_wide", 1.3, 0.6], [64.0, "l_container_tall", 1.5, 0.5], [124.0, "battery_big", 1.5, 0.5], [115.0, "l_container_wide", 1.1, 0.5]]
 
@@ -242,7 +241,7 @@ func _pal(n: String) -> int: return 7 if n.begins_with("l_") or n.begins_with("u
 func movel(n: String, p: Vector3, tam: float, c: Color) -> MultiMesh: # peça que mexe
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = load("res://assets/malhas/%s.res" % n); mm.instance_count = 1
 	mm.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * tam), p)); mm.set_instance_color(0, Color(c.r, c.g, c.b, 0)); mm.set_instance_custom_data(0, Color(_pal(n), -1, 0, 0)); _no(mm); return mm
-func _no(mm: MultiMesh) -> void: var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = load("res://assets/mundo.tres"); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-14, -1, -26), Vector3(28, 14, 40)); sala.add_child(i)
+func _no(mm: MultiMesh) -> void: var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = load("res://assets/mundo.tres"); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(mm.get_instance_transform(0).origin, Vector3.ZERO).grow(3.5) if mm.mesh.resource_path else AABB(); sala.add_child(i)
 static func olha(p: Vector3) -> float: return atan2(-p.x, -p.z)
 
 func monta(mapa: Node3D) -> void:
@@ -354,7 +353,6 @@ func _objetos() -> void:
 		var b := p3(8.1, -PI / 2 + k * 0.40, 0); coisa("u_box_large", b, 1.2, olha(b)); moveis.append([movel("u_robot_arm_b", b + Vector3(0, 0.58, 0), 2.1, Color.WHITE), b + Vector3(0, 0.58, 0), 2.1, 0.0])
 	_toro(R - 0.35, 0.16, H + 4.05, Color("#b4463a")); _toro(R - 0.35, 0.11, H + 4.5, Color("#7fb069")); _toro(R - 0.3, 0.13, 2.95 + 0.22, COBRE)
 	for a in [66.0, 112.0]: barra(p3(R - 0.35, deg_to_rad(a), H), p3(R - 0.35, deg_to_rad(a), H + 4.05), 0.22)
-	var c := Vector3(-4.4, H, -9.3); coisa("l_computer_system", c, 2.0, olha(c)); coisa("l_table_display_planet", Vector3(4.6, H, -9.2), 1.6, 0.4)
 	for e in CIMA: var p := p3(10.4, deg_to_rad(e[0]), H); coisa(e[1], p, e[2], olha(p))
 	moveis.append([movel("u_cog_a", Vector3(0, TETO - 0.9, 0), 4.6, Color(1.5, 1.05, 0.8)), Vector3(0, TETO - 0.9, 0), 4.6, 0.5]); moveis.append([movel("u_cog_a", Vector3(3.55, TETO - 0.8, 0), 2.6, Color(1.3, 1.2, 1.5)), Vector3(3.55, TETO - 0.8, 0), 2.6, -0.88])
 	for x in [-0.63, 0.63]: barra(Vector3(x, H + 4.2, 0), Vector3(x, TETO, 0), 0.12)

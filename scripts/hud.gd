@@ -43,6 +43,7 @@ var travado := false
 var eixo_t := 0.0
 var menus = preload("res://scripts/menus.gd").new()
 var passe = preload("res://scripts/passe.gd").new()
+var avisos = preload("res://scripts/avisos.gd").new()
 var aba := "" # "", "pausa", "opcoes" ou "conquistas"
 var rolagem := 0
 var arrasto := 0.0
@@ -53,13 +54,14 @@ const MISSAO := preload("res://scripts/missao.gd")
 
 var tarefa_fim := 68.0
 func _ready() -> void:
+	avisos.h = self
 	Con.ganhou.connect(func(c): conq.append(c); if conq.size() == 1: conq_t = 4.0; Som.toca("moedas", 0.8); Som.toca("liga", 0.4, 1.8))
 	mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_NEAREST
 	for n in ["barra", "vida_cheia", "vida_baixa", "vida_fundo", "coracao", "coracao_ouro", "coracao_gasto", "moeda", "vantagem0", "vantagem1", "vantagem2", "vantagem3", "b_atirar", "b_pular", "b_trocar", "b_granada", "b_dash", "b_pausa", "caveira", "bala", "bala_vazia", "direcional", "direcional_dedo"]: img[n] = load("res://hud/%s.png" % n)
 	for n in 4: for e in ["on", "off"]: img["icone%d_%s" % [n, e]] = load("res://arte/icone%d_%s.png" % [n, e])
 	for q in ["x_a", "x_b", "x_x", "x_y", "x_lb", "x_rb", "x_start", "p_a", "p_b", "p_x", "p_y", "p_lb", "p_rb", "p_start", "k_e", "k_2", "k_3"]: img[q] = load("res://hud/ctrl/%s.png" % q)
 	Input.joy_connection_changed.connect(_ligou)
-	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _marca(d); _fps(d)); app = not OS.has_feature("web"); cortina = load("res://scripts/cortina.gd").new(); add_child(cortina); pc = not DisplayServer.is_touchscreen_available() or OS.has_feature("windows"); if not app: pc = pc or bool(JavaScriptBridge.eval("matchMedia('(pointer: fine)').matches", true))
+	var d := Control.new(); d.name = "Desenho"; d.mouse_filter = MOUSE_FILTER_IGNORE; d.texture_filter = TEXTURE_FILTER_NEAREST; add_child(d); d.draw.connect(func(): _pinta(d); _area_mic(); _marca(d); _fps(d)); app = not OS.has_feature("web"); avisos.monta(); cortina = load("res://scripts/cortina.gd").new(); add_child(cortina); pc = not DisplayServer.is_touchscreen_available() or OS.has_feature("windows"); if not app: pc = pc or bool(JavaScriptBridge.eval("matchMedia('(pointer: fine)').matches", true))
 	teclado = pc
 	if OS.has_feature("web"): var doc = JavaScriptBridge.get_interface("document"); tela_cheia_ok = doc != null and bool(doc.fullscreenEnabled); ja_cheia = bool(JavaScriptBridge.eval("navigator.standalone === true", true)); dica = not ja_cheia and not FileAccess.file_exists("user://dica.cfg") and bool(JavaScriptBridge.eval("/iPhone|iPod/.test(navigator.userAgent)", true)); if dica: FileAccess.open("user://dica.cfg", FileAccess.WRITE).store_string("visto") # só na primeira vez, mesmo que feche sem tocar em Entendi
 	if not app and bool(JavaScriptBridge.eval("!!window.semPlaca", true)): sem_placa = true; jogo.amb.nivel = 0; jogo.amb.resol = 0
@@ -68,6 +70,7 @@ func _process(dt: float) -> void: # barra de vida animada (apanhando e enchendo)
 	var j = jogo
 	if j == null or j.estado == "menu" or j.estado == "fim": vida = 1.0; rastro = 1.0; antes = 1.0; sangue = 0.0; enchendo = 0.0; cheio = 9.0; golpe = 9.0; return
 	if j.estado == "pausa": return
+	avisos.passo(dt)
 	var f: float = clampf(j.hp / j.hpm, 0, 1)
 	golpe += dt; cheio += dt; espera_rastro -= dt
 	if f < antes - 0.002: # apanhou
@@ -125,6 +128,7 @@ func _no_menu_ja(n: String) -> void:
 		"junto": aba = "junto"; j.rede.sai(); j.rede.abre_menu(); return
 		"criar": j.rede.cria(); return
 		"entrar": j.rede.fase = "digita"; return
+		"mic": return # a página ouve o toque nele (ver docs/index.html)
 		"apaga": j.rede.digita(-1); return
 		"conecta": j.rede.conecta(); return
 		"comecar": aba = ""; j.rede.comeca_dupla(); return
@@ -182,6 +186,7 @@ func arruma() -> void:
 	if travado and not preso and teclado and pad == "" and jogo.estado == "jogo" and not jogo.foto: pausa() # o navegador soltou o mouse (Esc)
 	travado = preso
 	av[3] = maxf(0, av[3] - get_process_delta_time()); if conq.size(): conq_t -= get_process_delta_time(); if conq_t <= 0: conq.pop_front(); conq_t = 4.0
+	avisos.rolo.visible = jogo.estado == "jogo" and jogo.morte_t < 0.0
 	get_node("Desenho").queue_redraw()
 func aviso(a: String, b := "", c := VERDE, t := 2.4) -> void: av = [a, b, c, t]
 var mouse_ant := 0.0
@@ -253,6 +258,7 @@ func _desce(i: int, p: Vector2) -> void:
 		if jogo.estado == "fim" and aba == "" and not passe.pronto: passe.pula(); return
 		for n in bot: if bot[n].has_point(p): _no_menu(n); return
 		return
+	if _bt("mic", p): return
 	for o in 3: if _bt("op%d" % o, p): _faz(o); return
 	if teclado: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if _bt("pausa", p): pausa(); return
@@ -311,7 +317,7 @@ func _pinta(c: Control) -> void:
 		c.draw_texture_rect(borda_dano, Rect2(0, 0, 130, A), false, Color(1, 1, 1, verm)); c.draw_texture_rect(borda_dano, Rect2(L - 130, 0, -130, A), false, Color(1, 1, 1, verm))
 	var a = j.armas[j.ai]
 	# cantos
-	_px(c, "moeda", Vector2(12, 10)); _tx(c, "$" + _milhar(j.grana), Vector2(36, 11), 21, Color("#ffc21f")); var x := 12.0
+	avisos.pinta(c); var x := 12.0
 	for i in 4: if j.vant[i]: c.draw_texture_rect(img["icone%d_on" % i], Rect2(x, 36, 28, 28), false); x += 31
 	tarefa_fim = 68.0
 	if j.onda > 0 and (not j.energia or j.missao_ativa): _tarefa(c, j)
@@ -322,6 +328,7 @@ func _pinta(c: Control) -> void:
 		_tx(c, (j.EV[j.sorteio.i][0] if j.sorteio else ("%s em %d" % [j.EV[j.evento][0], ceili(j.espera)] if j.evento >= 0 else "%s em %d" % [j.ONDAS.proxima(j.onda + 1), ceili(j.espera)] if j.ONDAS.proxima(j.onda + 1) != "" else "Começa em %d" % ceili(j.espera))) if j.espera > 0 else "Faltam %d" % (j.faltam + j.Z.size()), Vector2(L / 2, 42 if j.onda else 10), 17, CREME, 1)
 	if j.chefe: _px(c, "caveira", Vector2(L / 2 - 134, 62)); c.draw_rect(Rect2(L / 2 - 112, 64, 236, 18), TINTA); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 10), Color("#e0442e")); c.draw_rect(Rect2(L / 2 - 108, 68, 228 * clampf(j.chefe.hp / j.chefe.hpm, 0, 1), 2), Color("#ff8a6a"))
 	bot.pausa = Rect2(L - 46, 2, 44, 44); _px(c, "b_pausa", Vector2(L - 35, 13))
+	if j.rede.ativo and j.rede.voz_mic != "nuvem": bot.mic = Rect2(L - 46, 46, 44, 40); _mic(c, Vector2(L - 31, 54), j.rede.voz_mic); if teclado and pad == "": _tx(c, "V", Vector2(L - 42, 54), 15, Color(CREME, 0.7))
 	# barra de vida e munição
 	var bx := roundf(L / 2 - 150)
 	var treme := Vector2.ZERO # pancada: o painel da vida sacode
@@ -380,23 +387,30 @@ func _pinta(c: Control) -> void:
 	if conq.size(): # aviso de conquista: desce, espera e sobe
 		var q: Array = conq[0]; var des := clampf(minf((4.0 - conq_t) / 0.18, conq_t / 0.18), 0, 1); var w := maxf(fonte.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 96) + 56; var r := Rect2(L - 58 - w, -46 + roundf(des * 27) * 2, w, 42); c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size).grow(-2), Color("#ffc21f")); c.draw_rect(r.grow_individual(0, -2, 0, -2), TINTA); c.draw_rect(r.grow_individual(-2, 0, -2, 0), TINTA)
 		var im: Texture2D = img[q[5]]; var t2 := minf(28.0 / im.get_width(), 28.0 / im.get_height()); t2 = 2.0 if t2 >= 2 else 1.0 if t2 >= 1 else t2; var ts := im.get_size() * t2; c.draw_texture_rect(im, Rect2(r.position + Vector2(24, 21) - ts / 2, ts), false); _tx(c, "Conquista", r.position + Vector2(46, 4), 15, Color("#ffc21f")); _tx(c, q[1], r.position + Vector2(46, 18), 20)
-	if j.rede.ativo: _parceiro(c)
-	if j.caido > 0 and j.rede.ativo and j.rede.fora: _tx(c, "Assistindo o parceiro. Você volta na próxima onda", Vector2(L / 2, A / 2 - 35), 26, CREME, 1)
+	if j.rede.ativo: avisos.parceiro(c)
+	if j.caido > 0 and j.rede.ativo and j.rede.fora and j.morte_t < 0.0: _tx(c, "Assistindo o parceiro. Você volta na próxima onda", Vector2(L / 2, A / 2 - 35), 26, CREME, 1)
 	elif j.morte_t >= 0.0:
 		var m: float = j.morte_t; var fecha := smoothstep(0.3, 2.1, m); c.draw_rect(Rect2(0, 0, L, A), Color(0.22 * (1.0 - fecha), 0.0, 0.015, 0.25 + 0.6 * fecha))
 		var borda := A * 0.35 * smoothstep(0.9, 2.3, m); c.draw_rect(Rect2(0, 0, L, borda), Color.BLACK); c.draw_rect(Rect2(0, A - borda, L, borda), Color.BLACK)
-		if m > 0.7: var al := smoothstep(0.7, 1.2, m); _tx(c, "Você morreu", Vector2(L / 2, A / 2 - 30), 52, Color(1.0, 0.27, 0.2, al), 1)
-	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar" if j.voltas() > 0 else "Sem voltas: espere o parceiro" if j.rede.ativo else "Sem voltas", Vector2(L / 2, A / 2 - 45), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, A / 2 - 17), 48, VERDE, 1)
+		if m > 0.7: var al := smoothstep(0.7, 1.2, m); _tx(c, "Os dois caíram" if j.rede.acabou else "Você morreu", Vector2(L / 2, A / 2 - 30), 52, Color(1.0, 0.27, 0.2, al), 1)
+	elif j.caido > 0: _tx(c, "Derrube um zumbi para voltar" if j.voltas() > 0 else "Sem voltas: espere o parceiro" if j.rede.ativo else "Sem voltas", Vector2(L / 2, A / 2 - 45), 24, CREME, 1); _tx(c, str(ceili(j.caido)), Vector2(L / 2, A / 2 - 17), 48, VERDE, 1); if j.rede.ativo: _tx(c, "Se os dois caírem, acaba", Vector2(L / 2, A / 2 + 32), 16, Color("#ff6a4a"), 1)
 
-func _parceiro(c: Control) -> void: # vida no canto e nome em cima dele (ou na borda da tela)
-	var j = jogo; var r = j.rede; var y := maxf(92.0, tarefa_fim + 6)
-	_tx(c, "Parceiro", Vector2(12, y), 17, Color("#7fc6d8")); c.draw_rect(Rect2(12, y + 20, 92, 10), TINTA); c.draw_rect(Rect2(14, y + 22, 88 * clampf(r.r_hp, 0, 1), 6), VERDE)
-	if r.r_fora: return
-	var cam: Camera3D = j.des.cam; var alvo: Vector3 = r.R + Vector3(0, 2.15, 0); var u := cam.unproject_position(alvo) / Vector2(j.vp.size) * Vector2(L, A); var atras := cam.is_position_behind(alvo)
-	if atras or u.x < 90 or u.x > L - 90: u.x = 90.0 if (cam.global_transform.affine_inverse() * alvo).x < 0 else L - 90; u.y = A / 2 - 5
-	u.y = clampf(u.y, 80, A - 90)
-	var txt: String = ("Levantando %d%%" % roundi(clampf(r.r_levanta / 3.0, 0, 1) * 100) if r.r_levanta > 0 else "Caiu! Chegue perto") if r.r_caido else "Parceiro %dm" % roundi(j.P.distance_to(r.R))
-	_tx(c, txt, u - Vector2(0, 18), 17, Color("#ff6a4a") if r.r_caido else Color("#7fc6d8"), 1)
+# ---------- microfone
+const MIC := ["..###..", "..###..", "#.###.#", "#.###.#", "#..#..#", ".#####.", "...#...", ".#####."]
+func _mic(c: Control, p: Vector2, e: String) -> void: # e: estado do meu microfone, ou "par" e "fala" para o parceiro
+	var cor: Color = {"on": VERDE, "fala": VERDE, "pedindo": Color("#ffc21f"), "par": Color("#7fc6d8"), "off": Color("#b9a9bd")}.get(e, Color("#e0442e"))
+	var px := []
+	for y in MIC.size(): for x in 7: if MIC[y][x] == "#": px.append(Rect2(p + Vector2(x, y) * 2, Vector2(2, 2)))
+	for r in px: c.draw_rect(r.grow(2), TINTA)
+	for r in px: c.draw_rect(r, cor)
+	if e == "fala": # ondinhas ao lado, pulando
+		for i in 2: var a := 4 + 4 * (int(jogo.T * 8 + i) % 2) + i * 2; var q := Rect2(p + Vector2(18 + i * 6, 8 - a / 2), Vector2(2, a)); c.draw_rect(q.grow(2), TINTA); c.draw_rect(q, VERDE)
+	elif not e in ["on", "par", "pedindo"]: # desligado: risco; negado: o microfone inteiro fica vermelho
+		for i in 9: c.draw_rect(Rect2(p + Vector2(-2 + i * 2, 16 - i * 2), Vector2(2, 2)).grow(2), TINTA)
+		for i in 9: c.draw_rect(Rect2(p + Vector2(-2 + i * 2, 16 - i * 2), Vector2(4, 2)), Color("#ff6a4a") if e == "off" else CREME)
+func _area_mic() -> void: # conta para a página onde o botão está
+	if not bot.has("mic"): jogo.rede.voz_botao(Rect2()); return
+	var w := Vector2(get_window().size); var r: Rect2 = get_global_transform() * bot.mic; jogo.rede.voz_botao(Rect2(r.position / w, r.size / w))
 
 # ---------- controle
 func _ligou(dev: int, on: bool) -> void:
@@ -428,6 +442,7 @@ func _controle(dt: float) -> void:
 		gatilho = false
 		if a.length() > 0.6 and eixo_t <= 0: eixo_t = 0.22; _anda_foco(Vector2(signf(a.x), 0) if absf(a.x) > absf(a.y) else Vector2(0, signf(a.y)))
 func _aperta(b: int) -> void:
+	if (jogo.estado == "jogo" and jogo.rede.ativo and b == JOY_BUTTON_DPAD_UP) or (jogo.estado != "jogo" and foco == "mic" and bot.has("mic") and b == JOY_BUTTON_A): jogo.rede.voz_troca(); return
 	if jogo.estado == "jogo":
 		var op: Dictionary = jogo.opcao
 		var n: int = op.o.size() if op else 0
@@ -485,7 +500,7 @@ func _icone(c: Control, n: String, centro: Vector2, t := 26.0) -> void:
 	c.draw_circle(centro, t * 0.52, TINTA)
 	c.draw_texture_rect(img[n], Rect2(centro - Vector2(t, t) / 2, Vector2(t, t)), false)
 func _fps(c: Control) -> void:
-	if fps_on: _tx(c, "%d FPS" % Engine.get_frames_per_second(), Vector2(L - 16, 58), 18, CREME, 2)
+	if fps_on: _tx(c, "%d FPS" % Engine.get_frames_per_second(), Vector2(L - 16, 92 if bot.has("mic") and jogo.estado == "jogo" else 58), 18, CREME, 2)
 func _marca(c: Control) -> void: # no menu com controle: moldura no botão escolhido e os ícones
 	if pad == "" or jogo.estado == "jogo" or bot.is_empty(): return
 	if not bot.has(foco):
