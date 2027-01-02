@@ -120,7 +120,8 @@ window.ipz = (() => {
 // O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
 try { navigator.storage?.persist?.(); } catch (e) {} // pede ao navegador para não limpar o progresso
 const VERSAO = '27b7546352';
-const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 43053720 };
+const MOTOR = '7ab0148ec0';
+const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 40000000 };
 // A barra é dividida pelo que acontece de verdade: baixar (até 50%), ligar o motor, e o jogo preparando cada parte (65% a 100%).
 // O zumbi anda até onde o carregamento está de verdade, com velocidade máxima: nunca pula. A tela só sai quando ele chega.
 let alvo = 0, pos = 0, acabou = false, ligando = false, ant = 0, troca = 0, vez = 0;
@@ -149,27 +150,69 @@ function anda(t) {
   requestAnimationFrame(anda);
 }
 requestAnimationFrame(anda);
-// Guarda o que já baixou: da segunda vez em diante abre sem baixar tudo de novo, até sair versão nova.
-async function pega(nome, o) {
-  const url = nome + '?v=' + VERSAO; let c = null;
-  try { c = await caches.open('ipz'); const tem = await c.match(url); if (tem) return tem; } catch (e) { c = null; }
+// Guarda o que já baixou. O jogo vem em pedaços: numa versão nova só baixa os que mudaram.
+async function abreCache() { try { return await caches.open('ipz'); } catch (e) { return null; } }
+async function pega(nome, o) { // o motor: só baixa de novo se o próprio motor mudar
+  const url = nome + '?v=' + MOTOR, c = await abreCache(), tem = c && await c.match(url).catch(() => null);
+  if (tem) return tem;
   const r = await busca(url, o);
-  if (r.ok && c) {
-    const copia = r.clone();
-    c.put(url, copia).then(async () => { for (const k of await c.keys()) if (k.url.includes(nome + '?') && !k.url.endsWith('?v=' + VERSAO)) await c.delete(k); }).catch(() => {});
-  }
+  if (r.ok && c) c.put(url, r.clone()).then(async () => { for (const k of await c.keys()) if (k.url.includes(nome + '?') && !k.url.endsWith('?v=' + MOTOR)) await c.delete(k); }).catch(() => {});
   return r;
+}
+const assina = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-1', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+async function abreParte(p, b) { // confere o pedaço; devolve o conteúdo ou null se veio errado
+  try {
+    const cru = p.z ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : b;
+    return cru.length === p.n && await assina(cru) === p.h ? cru : null;
+  } catch (e) { return null; }
+}
+async function montaJogo() {
+  const r = await busca('partes/lista.json?v=' + VERSAO);
+  if (!r.ok) throw Error('lista do jogo não abriu (' + r.status + ')');
+  const lista = await r.json(), c = await abreCache(), tudo = new Uint8Array(lista.total), fila = [...lista.partes];
+  total['jogo.bin'] = lista.total; lidos['jogo.bin'] = 0;
+  async function um(p) {
+    const url = 'partes/' + p.h + '.bin';
+    let cru = null, tem = c && await c.match(url).catch(() => null);
+    if (tem) { cru = await abreParte(p, new Uint8Array(await tem.arrayBuffer())); if (cru) anota(p.n); else await c.delete(url); }
+    for (let vez = 0; !cru && vez < 3; vez++) {
+      let veio = 0;
+      try {
+        const w = await busca(url, vez ? { cache: 'reload' } : undefined);
+        if (!w.ok) throw Error(w.status);
+        const b = new Uint8Array(p.c), leitor = w.body.getReader();
+        for (;;) { const { done, value } = await leitor.read(); if (done) break; b.set(value, veio); veio += value.length; anota(value.length * p.n / p.c); }
+        cru = await abreParte(p, b);
+        if (cru && c) await c.put(url, new Response(b)).catch(() => {});
+      } catch (e) {}
+      if (!cru) anota(-veio * p.n / p.c);
+    }
+    if (!cru) throw Error('um pedaço do jogo não baixou. Confira a internet e abra de novo');
+    let i = 0; for (const [o, n] of p.p) { tudo.set(cru.subarray(i, i + n), o); i += n; }
+  }
+  await Promise.all([0, 1, 2, 3].map(async () => { while (fila.length) await um(fila.shift()); }));
+  if (c) c.keys().then(async ks => { // apaga os pedaços que esta versão não usa mais
+    const quero = new Set(lista.partes.map(p => p.h + '.bin'));
+    for (const k of ks) if (k.url.includes('jogo.bin?') || (k.url.includes('/partes/') && !quero.has(k.url.split('/').pop()))) await c.delete(k);
+  }).catch(() => {});
+  return new Response(tudo, { headers: { 'Content-Type': 'application/octet-stream' } });
 }
 window.carga = f => { diz.textContent = f < .6 ? 'Montando o mapa' : 'Acendendo as luzes'; mostra(.65 + .35 * Math.min(1, f)); };
 window.pronto = () => { mostra(1); acabou = true; };
+function anota(n, nome = 'jogo.bin') { // n bytes chegaram
+  lidos[nome] = (lidos[nome] || 0) + n;
+  const q = Object.values(lidos).reduce((a, b) => a + b, 0) / (total['motor.bin'] + total['jogo.bin']);
+  if (!ligando) mostra(q * .5);
+  if (q > .995 && !ligando) { ligando = true; diz.textContent = 'Ligando o motor'; }
+}
 function conta(nome, r) {
   if (!r.ok) throw Error(nome + ' não abriu (' + r.status + ')');
-  return r.body.pipeThrough(new TransformStream({ transform(c, k) { lidos[nome] = (lidos[nome] || 0) + c.length; const q = Object.values(lidos).reduce((a, b) => a + b, 0) / (total['motor.bin'] + total['jogo.bin']); if (!ligando) mostra(q * .5); if (q > .995 && !ligando) { ligando = true; diz.textContent = 'Ligando o motor'; } k.enqueue(c); } }));
+  return r.body.pipeThrough(new TransformStream({ transform(c, k) { anota(c.length, nome); k.enqueue(c); } }));
 }
 window.fetch = (u, o) => {
   const s = String(u?.url || u);
   if (s.endsWith('.wasm')) return pega('motor.bin', o).then(r => new Response(conta('motor.bin', r).pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } }));
-  if (s.endsWith('.pck')) return pega('jogo.bin', o).then(r => new Response(conta('jogo.bin', r)));
+  if (s.endsWith('.pck')) return montaJogo();
   return busca(u, o);
 };
 function falha(e) { document.getElementById('abre').hidden = false; document.getElementById('abre').style.display = 'block'; document.getElementById('dica').hidden = true; diz.textContent = 'O Godot não abriu aqui: ' + (e?.message || e); console.error(e); }
