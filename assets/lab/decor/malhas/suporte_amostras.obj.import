@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://hn0adsfsv2q2"
+path="res://.godot/imported/suporte_amostras.obj-1de03f080e67d6766a179471c301730f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/suporte_amostras.obj-1de03f080e67d6766a179471c301730f.mesh"]
+
+source_file="res://assets/lab/decor/malhas/suporte_amostras.obj"
+dest_files=["res://.godot/imported/suporte_amostras.obj-1de03f080e67d6766a179471c301730f.mesh", "res://.godot/imported/suporte_amostras.obj-1de03f080e67d6766a179471c301730f.mesh"]
+
+[params]
+
+generate_tangents=false
+generate_lods=false
+generate_shadow_mesh=false
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

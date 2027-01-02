@@ -70,7 +70,7 @@ func manda(m: Dictionary) -> void:
 
 func comeca_dupla() -> void: # só o anfitrião
 	if fase != "ligado" or not anfitriao: return
-	j.comeca(); _zera(); manda({t = "ini", bx = j.bat_p.x, bz = j.bat_p.y})
+	j.comeca(); _zera(); manda({t = "ini", bx = j.bat_p.x, bz = j.bat_p.y, cx = j.caixa.spot})
 func _zera() -> void:
 	ativo = true; acabou = false; _dois = 0.0; _balas.clear(); r_faz_t = 0.0; levantando = 0.0; fora = false; levanta = 0.0; _prox = 1; r_hp = 1.0; r_caido = false; r_fora = false; r_zona = 0
 	R = Vector3(1.4 if anfitriao else -1.4, 0, 21 * D.E); r_alvo = R; j.P.x = -1.4 if anfitriao else 1.4
@@ -183,7 +183,7 @@ func _zumbi(id: int):
 func _trata(m: Dictionary) -> void:
 	match m.t:
 		"ini":
-			if convidado: j.hud.aba = ""; j.hud.cortina.abre(); j.comeca(); _zera(); j.bat_p = Vector2(m.bx, m.bz)
+			if convidado: j.hud.aba = ""; j.hud.cortina.abre(); j.comeca(); _zera(); j.bat_p = Vector2(m.bx, m.bz); j.caixa.spot = int(m.get("cx", j.caixa.spot))
 			return
 	if not ativo: return
 	match m.t:
@@ -342,7 +342,7 @@ func _maquina(m: Dictionary) -> void:
 			j.caixa.st = "girando"; j.caixa.t = 0.0; j.caixa.usos += 1; j.caixa.a = arma_de(m.a); j.caixa.mostra = j.caixa.a; j.caixa.dele = true; j.caixa.saiu = false; Som.toca("porta", 0.35, 1.4)
 		"saiu": if j.caixa.get("dele"): j.caixa.saiu = true
 		"pegou": if j.caixa.get("dele"): j.caixa.st = "fechada"; j.caixa.dele = false
-		"mudou": if j.caixa.get("dele") or j.caixa.st == "fechada": j.caixa.st = "fechada"; j.caixa.usos = 0; j.caixa.spot = int(m.i); j.caixa.dele = false
+		"mudou": if j.caixa.get("dele") or j.caixa.st == "fechada": j.foge(int(m.i))
 		"turb": if not j.turb.st: j.turb = {st = true, t = 0.0, a = arma_de(m.a), dele = true}; Som.toca("carga", 0.5)
 		"niq": if not j.niq.st: j.niq = {st = 1, t = 0.0, a = j.niq.a, de = j.niq.a.duplicate(), k = m.k.map(func(v): return int(v)), ok = 0, dele = true}
 		"rol": if not j.rol.st: j.rol = {st = 1, t = 0.0, b = int(m.b), q = int(m.cor), n = int(m.n), a = m.de, de = m.de, ate = m.ate, dele = true}

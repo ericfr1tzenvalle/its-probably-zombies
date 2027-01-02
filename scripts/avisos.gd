@@ -65,11 +65,15 @@ func evento() -> Array: # o que vale nesta onda: nome e explicação
 
 func pinta(c: Control) -> void:
 	var j = h.jogo
+	# dinheiro na borda esquerda, no meio da altura; desce se a missão ou o parceiro ocuparem o lugar
+	var gy := maxf(roundf(h.A / 2) - 13.0, h.tarefa_fim + 8)
+	if j.rede.ativo: gy = maxf(gy, maxf(92.0, h.tarefa_fim + 6) + 42 + feitos.size() * 17)
+	rolo.position.y = gy - 2
 	# dinheiro: os algarismos rolam até o valor novo
-	var gm := 18.0 * (maxf(0.25, absf(cos(rola_t * 13.0))) if rola_t < ROLA else 1.0); c.draw_texture_rect(h.img.moeda, Rect2(21 - gm / 2, 10, gm, 18), false)
+	var gm := 18.0 * (maxf(0.25, absf(cos(rola_t * 13.0))) if rola_t < ROLA else 1.0); c.draw_texture_rect(h.img.moeda, Rect2(21 - gm / 2, gy, gm, 18), false)
 	var w := _largura(); rolo.size = Vector2(w + 10, 26); rolo.queue_redraw()
-	if ganho_t > 0 and ganho > 0: h._tx(c, "+$%d" % ganho, Vector2(44 + w, 12 - 3.0 * clampf((ganho_t - 1.35) / 0.15, 0, 1)), 18, Color(h.VERDE, clampf(ganho_t * 3, 0, 1)) if ganho_t > 0.33 else h.VERDE)
-	elif gasto_t > 0: h._tx(c, "-$%d" % gasto, Vector2(44 + w, 12), 18, VERM)
+	if ganho_t > 0 and ganho > 0: h._tx(c, "+$%d" % ganho, Vector2(44 + w, gy + 2 - 3.0 * clampf((ganho_t - 1.35) / 0.15, 0, 1)), 18, Color(h.VERDE, clampf(ganho_t * 3, 0, 1)) if ganho_t > 0.33 else h.VERDE)
+	elif gasto_t > 0: h._tx(c, "-$%d" % gasto, Vector2(44 + w, gy + 2), 18, VERM)
 	if ev_nome != "": _ficha(c)
 ## O evento é uma ficha de cassino ao lado da pausa: cada um tem cor e desenho. Cai girando, explica por 5 s e fica só com o nome.
 func _ficha(c: Control) -> void:

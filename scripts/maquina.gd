@@ -22,6 +22,8 @@ var _st := ""
 var _spot := -1
 var _bate := [false, false, false]
 var yaw := 0.0
+var fuga := -1.0 # segundos da animação de fuga; -1 parada
+var _fuga := preload("res://scripts/maquina_fuga.gd").new()
 var _bandeja := FECHADA
 var _caiu := false
 var _meio := {} # tipo -> [meio da malha, tamanho]
@@ -41,6 +43,7 @@ func monta() -> void:
 		var c := CylinderMesh.new(); c.top_radius = 0.5; c.bottom_radius = 0.5; c.height = 1.0; c.radial_segments = 28; c.cap_top = false; c.cap_bottom = false; c.rings = 1
 		var mi := MeshInstance3D.new(); mi.mesh = c; var m := ShaderMaterial.new(); m.shader = load("res://shaders/maquina_rolo.gdshader"); m.set_shader_parameter("faixa", load("res://assets/maquina/rolos.png")); mi.material_override = m; m.set_shader_parameter("cores", PackedVector3Array(COR.map(func(k): return Vector3(k.r, k.g, k.b))))
 		mi.transform = Transform3D(Basis(Vector3(0, 0.135, 0), Vector3(-r[1], 0, 0), Vector3(0, 0, 0.135)), Vector3(r[0], 0.403, 0.012)); _partes.corpo.add_child(mi); _rolos.append(m)
+	_fuga.monta(self)
 
 func _tampa() -> void: # o modelo não tem pintura por baixo da bandeja nem atrás dela: duas chapas pintadas cobrem isso
 	var m: ShaderMaterial = _mat.duplicate(); m.set_shader_parameter("tex", load("res://assets/maquina/smoking.png")); m.next_pass = null; _mat2 = m
@@ -116,7 +119,7 @@ func contorno() -> Array:
 
 func atualiza(j, dt: float) -> void:
 	var cx: Dictionary = j.caixa; var B: Array = D.t.BOXSPOT[cx.spot]; var t: float = cx.t; var T: float = j.T
-	if _spot != cx.spot: _spot = cx.spot; position = Vector3(B[0], B[4] if B.size() > 4 else 0.0, B[1]); yaw = deg_to_rad(B[2]); _solida(j) # BOXSPOT: x, z, giro, zona; as costas encostam na parede
+	if _spot != cx.spot: _spot = cx.spot; position = Vector3(B[0], B[4] if B.size() > 4 else 0.0, B[1]); yaw = deg_to_rad(B[2]); _solida(j); set_meta("casa", position) # BOXSPOT: x, z, giro, zona; as costas encostam na parede
 	visible = position.distance_to(j.des.cam.global_position) < 60 and j.des.a_vista(position) or j.des.cam.global_position.y > 100
 	for n in ["sunC", "shC", "fogC", "fogD", "lz", "lc", "sol"]:
 		var v = j.des.mundo.get_shader_parameter(n)
@@ -155,3 +158,11 @@ func atualiza(j, dt: float) -> void:
 	for m in _rolos: m.set_shader_parameter("luz", Vector3.ONE * br * (0.9 if _st != "fechada" else 0.62))
 	_corpo.scale = e * ALT; _corpo.rotation = Vector3(0, 0, torce); rotation.y = yaw
 	_partes.braco.rotation.x = braco; _partes.cerebro.scale = Vector3(cer, 2 - cer, cer) if _st != "fechada" else Vector3.ONE * cer; _partes.olho.scale = Vector3.ONE * olho
+	if fuga >= 0: _fuga.anima(j, self, fuga)
+
+func encerra(j) -> void: # acabou (ou a partida recomeçou): volta ao normal no ponto novo
+	fuga = -1.0; _spot = -1
+	for e in _fuga.tralha: e[0].queue_free()
+	_fuga.tralha.clear(); _fuga.sons.clear()
+	for p in _fuga.pernas: p.rotation = Vector3.ZERO; p.position.y = _fuga.CHAO
+	_mat.set_shader_parameter("palco", 0.0); visible = true; j.fis.extra.clear()

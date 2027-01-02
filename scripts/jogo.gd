@@ -71,8 +71,11 @@ var sorteio_em := 0.0 # segundos até a roda girar sozinha depois da onda
 func limpa() -> void: sorteio_em = 0.0; uso = {}; dash_cd = 0.0; empurrao = Vector2.ZERO; ofusca = 0; raio_ima = []; bombas = []; bomba_t = 3.0; evento = -1; sorteio = {}; niq.st = 0; rol.st = 0; roda.st = 0; dobro.st = 0; trap.t = 0.0; trap.cd = 0.0; torre.t = 0.0; torre.cd = 0.0; missil.n = 0; missil.cd = 0.0; altar = 0; apostado = 0.0; aposta_onda = -1; turbo = 0; ondas_choque.clear(); racha = 0; Z.clear(); fx.clear(); tiros.clear(); itens.clear(); manchas.clear(); numeros.clear(); marcas.clear(); chefe = null; alvo = null; turb.st = false; caixa = {spot = 0, st = "fechada", t = 0.0, usos = 0, k = 0, tampa = 0.0}
 func comeca() -> void:
 	if rede.fase != "ligado": rede.sai()
+	if cena.ativa(): cena.fim()
 	limpa(); estado = "jogo"; morte_t = -1.0; doutor = false; pecas = [0, 0, 0]; portal = false; energia = false; bateria = 0; zona = 0; vistas = {0: 1}; portas = D.t.DOORS.duplicate(true); P = Vector3(0, 0, 21 * D.E); vel = Vector2.ZERO; vy = 0; yaw = 0; pitch = 0.04; hp = 100; hpm = 100; grana = 500; vant = [0, 0, 0, 0]; caido = 0; quedas = 0; voltas_usadas = 0; volta_extra = 0; onda = 0; faltam = 0; espera = 8; abates = 0; na_testa = 0; chefes_p = 0; gran = 0; dor = 0; clar = 0; swap = 0; rel = 0; tele_cd = 0; protegido = 4.0; levou = false; na_partida = {}
-	armas = [nova_arma(0, "pistola", "")]; ai = 0; var b: Array = [[32.4, 17], [17.3, -10.6], [-12.2, -21.4], [12.2, -22.2], [31.8, -9.4], [-4.6, -3.2]].pick_random(); bat_p = Vector2(b[0], b[1]) * D.E; mundo(); hud.avisos.zera(); hud.aviso("Prepare-se", "Ache a bateria para ligar as máquinas")
+	armas = [nova_arma(0, "pistola", "")]; ai = 0; var b: Array = [[32.4, 17], [17.3, -10.6], [-12.2, -21.4], [12.2, -22.2], [31.8, -9.4], [-4.6, -3.2]].pick_random(); bat_p = Vector2(b[0], b[1]) * D.E; caixa.spot = [1, 2, 3].pick_random() # máquina: um lugar só, sorteado, a uma porta do começo
+	caixa.st = "fechada"; caixa.usos = 0; maquina.encerra(self); mundo(); hud.avisos.zera(); hud.aviso("Prepare-se", "Ache a bateria para ligar as máquinas")
+var cena = preload("res://scripts/cena_lab.gd").new()
 func mundo() -> void: rede.portas_mudaram(); fis.monta(portas); des.mapa.energia(energia); des.luzes = D.t.luz_on if energia else D.t.luz_off; refaz_ambiente()
 func refaz_ambiente() -> void: des.zona(zona, vizinhas(zona)); amb.muda(zona, vizinhas(zona), energia); Som.ambiente(zona)
 func ev(i: int) -> bool: return evento == i
@@ -477,7 +480,7 @@ func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 			if d.has("en") and not energia: return {t = "Porta elétrica: sem energia", o = []}
 			return {t = "", o = [[d.n, int(d.c), func(): if paga(int(d.c)): abre(d); rede.manda({t = "pt", i = portas.find(d)})]]}
 	var bx: Array = D.t.BOXSPOT[caixa.spot]
-	if perto(bx, 3.0, bx[4] if bx.size() > 4 else 0.0):
+	if caixa.st != "fuga" and perto(bx, 3.0, bx[4] if bx.size() > 4 else 0.0):
 		if caixa.st == "fechada": return {lado = 96, t = "Máquina de armas: sai uma qualquer", o = [["Abrir", 950, func(): if paga(950): caixa.st = "girando"; caixa.t = 0.0; caixa.usos += 1; caixa.a = nova_arma(sorteia_rar(1 + onda * 0.35 + (5.0 if ev(6) else 0.0))); caixa.mostra = caixa.a; caixa.dele = false; Som.toca("porta", 0.6, 1.4); rede.maq("caixa", "Abriu a máquina de armas", {a = rede.arma_lista(caixa.a)})]]}
 		if caixa.get("dele"): return {lado = 96, t = "%s do parceiro" % caixa.a.nome if caixa.st == "pronta" else "O parceiro está girando", o = []}
 		if caixa.st == "pronta": return {sobe = 34, lado = 96, t = "%s, %s, dano/s %d (a sua: %d)" % [caixa.a.nome, D.t.RAR[caixa.a.rar], dps(caixa.a), dps(armas[ai])], o = [["Pegar", 0, func(): pega_arma(caixa.a); caixa.st = "fechada"; rede.maq("pegou", "Pegou: " + caixa.a.nome)]]}
@@ -518,7 +521,10 @@ func opcoes() -> Dictionary: # {id, t: texto, o: [[botão, preço, função]]}
 	if VIDA_EXTRA and not volta_extra and perto(D.vida, 2): return {t = "Vida extra: sem energia", o = []} if not energia else {t = "Uma volta a mais quando cair", o = [["Vida extra", VOLTA_PRECO, func(): if paga(VOLTA_PRECO): volta_extra = 1; rede.maq("usa", "Comprou uma vida extra"); uso = {n = "mao_refri", t = 0.0, v = 0.625, solta = 2.0}; hud.aviso("Vida extra", "Uma volta a mais"); Som.toca("liga", 0.6, 1.3)]]}
 	if espera > 1.5 and onda > 0 and not roda.st: return {t = "", o = [["Chamar a onda", 0, chama_onda]]}
 	return {}
-func liga() -> void: energia = true; bateria = 2; Con.soma("energia"); Som.toca("liga", 1); mundo(); clar = 2.2; clar_c = Color(0.5, 0.9, 1); treme = 0.5; racha = 1; choca(Vector3(32.6 * D.E, 1.6, 4.55 * D.E), 1.5); anim("p_estouro", Vector3(32.4 * D.E, 1.8, 4.75 * D.E), 5, 0.6, CIA, 0.7); for i in 9: fx.append({k = "z", a = Vector3(33.4 * D.E, randf_range(0.6, 3), 4.55 * D.E), b = Vector3(randf_range(29, 33) * D.E, randf_range(0.2, 5), randf_range(2, 8) * D.E), c = CIA, w = 0.06, t = 0.0, l = randf_range(0.3, 0.9)}); hud.aviso("Energia ligada", "Máquinas e Turbinadora funcionando")
+func liga() -> void:
+	_liga()
+	if estado == "jogo" and vistas.has(6): cena.comeca(self) # já viu o laboratório escuro: mostra ele ligando
+func _liga() -> void: energia = true; bateria = 2; Con.soma("energia"); Som.toca("liga", 1); mundo(); clar = 2.2; clar_c = Color(0.5, 0.9, 1); treme = 0.5; racha = 1; choca(Vector3(32.6 * D.E, 1.6, 4.55 * D.E), 1.5); anim("p_estouro", Vector3(32.4 * D.E, 1.8, 4.75 * D.E), 5, 0.6, CIA, 0.7); for i in 9: fx.append({k = "z", a = Vector3(33.4 * D.E, randf_range(0.6, 3), 4.55 * D.E), b = Vector3(randf_range(29, 33) * D.E, randf_range(0.2, 5), randf_range(2, 8) * D.E), c = CIA, w = 0.06, t = 0.0, l = randf_range(0.3, 0.9)}); hud.aviso("Energia ligada", "Máquinas e Turbinadora funcionando")
 func abre(d: Dictionary) -> void: d.open = true; Som.toca("porta", 1); var p := Vector3(d.g[0], 1.3 + (d.g[5] if d.g.size() > 5 else 0.0), d.g[1]); fumaca(p, 12, D.c("areia"), 2.4); cacos(p, 18, ["madeira", "mad2"]); mundo(); var o := int(d.z[1]) if int(d.z[0]) == zona else int(d.z[0]); hud.aviso(D.t.ZN8[o], "Aberto")
 func gira_niquel() -> void:
 	var r := randf(); var k := []
@@ -620,12 +626,18 @@ func passo_maquinas(dt: float) -> void:
 		var dele: bool = caixa.get("dele", false)
 		if dele and not caixa.get("saiu", false) and caixa.t > 7: caixa.st = "fechada"
 		elif caixa.t > 3.3 and (not dele or caixa.get("saiu", false)):
-			var l := range(8).filter(func(i): return i != caixa.spot and (i == 0 or portas.any(func(d): return d.open and D.t.BOXSPOT[i][3] in d.z)))
+			var l := range(8).filter(func(i): return i != caixa.spot and i != 6 and (i == 0 or portas.any(func(d): return d.open and D.t.BOXSPOT[i][3] in d.z)))
 			caixa.t = 0.0
-			if not dele and caixa.usos > 3 and l.size() and randf() < 0.22: caixa.st = "fechada"; caixa.usos = 0; caixa.spot = l.pick_random(); grana += 950; rede.maq("mudou", "A máquina mudou de lugar", {i = caixa.spot}); hud.aviso("Coringa", "A máquina mudou de lugar. Dinheiro devolvido")
+			if not dele and caixa.usos > 3 and l.size() and randf() < 0.22: var novo: int = l.pick_random(); foge(novo); grana += 950; rede.maq("mudou", "A máquina mudou de lugar", {i = novo}); hud.aviso("Coringa", "A máquina mudou de lugar. Dinheiro devolvido")
 			else: caixa.st = "pronta"; caixa.mostra = caixa.a; if not dele: rede.maq("saiu", "")
 			if caixa.st == "pronta": Som.toca("liga", 0.5, 1.5); if caixa.a.rar > 2: var cp := Vector3(D.t.BOXSPOT[caixa.spot][0], 1.7, D.t.BOXSPOT[caixa.spot][1]); anim("p_onda", cp, 6, 0.6, D.cor(D.t.RC[caixa.a.rar]), 0.7); choca(cp, 1); Som.toca("moedas", 1)
 	if caixa.st == "pronta" and caixa.t > 10: caixa.st = "fechada"
+	if caixa.st == "fuga":
+		maquina.fuga = caixa.t
+		if caixa.t >= maquina._fuga.dura: maquina.encerra(self); caixa.spot = caixa.prox; caixa.st = "fechada"
+func foge(novo: int) -> void: # coringa: a máquina passa mal, corre e entra no chão antes de ir para o ponto novo
+	if caixa.st == "fuga": return
+	caixa.st = "fuga"; caixa.t = 0.0; caixa.usos = 0; caixa.dele = false; caixa.prox = novo; maquina._fuga.prepara(self, maquina); maquina.fuga = 0.0
 # ---------- quadro a quadro
 func _js(c: String) -> void:
 	if OS.has_feature("web"): JavaScriptBridge.eval(c, true)
@@ -657,7 +669,7 @@ func _process(dt_real: float) -> void:
 	var dt := minf(dt_real, 0.05); T += dt; hud.arruma(); rede.passo(dt)
 	if estado == "jogo" or (estado == "pausa" and rede.ativo):
 		if congela > 0: congela -= dt; if not rede.ativo: dt *= 0.1
-		passo(dt)
+		if not cena.ativa() or rede.ativo: passo(dt) # sozinho, o jogo para na cutscene
 	elif estado == "menu":
 		for z: Zumbi in Z: z.t += dt * 0.5; z.wk += dt * 4
 	var tr := amb.passo(dt, dt_real); des.clima(-2 if ev(6) and zona < 3 else zona, minf(1, dt_real * 2.6)); camera()
@@ -668,7 +680,8 @@ func _process(dt_real: float) -> void:
 		od.append(v)
 	while od.size() < 3: od.append(Vector4())
 	m.set_shader_parameter("onda", od); m.set_shader_parameter("calor", clampf(1.5 - Vector2(P.x + 32 * D.E, P.z + 10.8 * D.E).length() / (9 * D.E), 0, 1) if energia and zona == 5 else 0.0); Som.musica("m_chefe" if chefe != null and estado == "jogo" else "m_onda" if estado == "jogo" and espera <= 0 else "m_calma", 0.42 if estado == "jogo" else 0.6)
-	var escuro := estado != "menu" and onda > 0 and espera <= 0 and ONDAS.especial(onda) == "blecaute"; breu = lerpf(breu, 1.0 if escuro else 0.0, minf(1, dt_real * 3)); tela3d.material.set_shader_parameter("escuro", breu)
+	var escuro := estado != "menu" and onda > 0 and espera <= 0 and ONDAS.especial(onda) == "blecaute"; breu = lerpf(breu, 1.0 if escuro else 0.0, minf(1, dt_real * 3)); tela3d.material.set_shader_parameter("escuro", breu); des.breu_lab = lerpf(des.breu_lab, 1.0 if not energia and zona == 6 and estado != "menu" else 0.0, minf(1, dt_real * 3))
+	if estado == "jogo": cena.passo(dt_real)
 	desenha(dt); des.fecha(); hud.queue_redraw(); tela3d.material.set_shader_parameter("dor", 0.8 if caido > 0 else maxf(dor * 0.7, 0.5 if hp / hpm < 0.35 and estado == "jogo" else 0.0))
 func comeca_onda() -> void:
 	onda += 1; espera = 0; levou = false; rede.onda_nova(); var ch := onda % 5 == 0; faltam = roundi(minf(46, 5 + onda * 2.6) * (1.5 if ev(3) else 1.4 if ev(8) else 0.6 if ev(14) else 1.0)); nasce = 0.6; if rede.ativo: faltam = roundi(faltam * 1.5)
@@ -769,7 +782,7 @@ func passo(dt: float) -> void:
 		if faltam == 0 and Z.is_empty() and nasce < -1: ganha(75 + onda * 25 + (400 if ev(3) else 0), true); Con.recorde("onda", onda); Con.soma("ileso", 1 if onda >= 3 and not levou else 0); evento = -1; espera = 20; sorteio_em = 4.0; hp = hpm; Som.toca("liga", 0.4, 1.4)
 	var onde: Vector3 = rede.R if rede.ativo and rede.fora else P # morto: o cenário acompanha o parceiro
 	var z := D.zona(onde.x, onde.z)
-	if z >= 0 and z != zona: zona = z; refaz_ambiente(); if not vistas.has(z): vistas[z] = 1; Con.recorde("areas", vistas.size()); hud.aviso(D.t.ZN8[z], ["", "", "", "A fogueira cura", "O altar aceita apostas de sangue", "Tem uma torre de tiro", "Tem um teleporte", "O rádio chama mísseis"][z])
+	if z >= 0 and z != zona: zona = z; refaz_ambiente(); if not vistas.has(z): vistas[z] = 1; Con.recorde("areas", vistas.size()); hud.aviso(D.t.ZN8[z], ["", "", "", "A fogueira cura", "O altar aceita apostas de sangue", "Tem uma torre de tiro", "O portal fica lá em cima", "O rádio chama mísseis"][z])
 	if not rede.convidado and (Z.size() or espera < 2): fis.nav_passo(P.x, P.z, 900, P.y) # quem pensa pelos zumbis é o anfitrião; sem zumbi não precisa
 	gemido -= dt
 	if gemido < 0: gemido = randf_range(0.9, 2.6); if Z.size(): var q: float = Z.pick_random().p.distance_to(P); if q < 18: Som.toca("z%d" % (randi() % 6), clampf(1.1 - q / 18, 0.15, 0.8))
@@ -780,6 +793,7 @@ func passo(dt: float) -> void:
 var olho_yaw := 0.0
 func camera() -> void:
 	var c := des.cam
+	if cena.ativa(): cena.camera(c); return
 	if estado != "menu" and rede.ativo and rede.fora and not rede.r_fora: # morreu: assiste o parceiro por trás
 		olho_yaw = lerp_angle(olho_yaw, rede.r_yaw, 1.0 - exp(-get_process_delta_time() * 8.0))
 		var frente := Vector3(-sin(olho_yaw), 0, -cos(olho_yaw)); var base: Vector3 = rede.R + Vector3(0, 1.6, 0); var tras := (-frente * 3.0 + Vector3(0, 0.9, 0)).normalized()

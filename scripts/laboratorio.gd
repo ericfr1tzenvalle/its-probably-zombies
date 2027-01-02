@@ -39,7 +39,7 @@ static func _monta_solidos() -> void:
 		p = pol(8.1, -PI / 2 + k * 0.40); _solidos.append([p.x, p.y, 0.62, 0.0, 2.6])
 	for x in [-3.9, -2.9, -0.5, 0.5, 2.9, 3.9]: _solidos.append([x, -9.9 + absf(x) * 0.18, 0.85, 0.0, 1.8]) # computadores
 	for e in CIMA: var p := pol(10.4, deg_to_rad(e[0])); _solidos.append([p.x, p.y, e[3], H, H + 1.5])
-const CIMA := [[56.0, "l_container_wide", 1.3, 0.6], [64.0, "l_container_tall", 1.5, 0.5], [124.0, "battery_big", 1.5, 0.5], [115.0, "l_container_wide", 1.1, 0.5]]
+const CIMA := []
 
 # ---------- forma
 static func degrau(q: Vector2) -> float: # altura da escada neste ponto, ou -1
@@ -151,14 +151,27 @@ static func solidos(D: Node) -> void:
 	for x in [-5.0, 5.0]: var m := mundo(x, 0, 8.6); e.append(["queda", m.x, m.z, m.x, m.z, H + 0.3])
 	D.t.ENTR[6] = e
 	D.t.DOORS[8].g = [C.x, 28.75, PORTA2 * 2, "x", VAO - H, H]
-	var m := mundo(0, 0, 10.85); D.t.BOXSPOT[6] = [m.x, m.z, 0.0, 6, H] # em cima, de costas para a parede
-	var p := pol(9.5, deg_to_rad(78)); m = mundo(p.x, 0, p.y); D.t.TELE[0] = m.x; D.t.TELE[1] = m.z
+	D.t.DOORS[7].erase("en"); D.t.DOORS[8].erase("en") # dá para entrar no escuro
+	var m := Vector3.ZERO # a máquina de armas não vai para o laboratório (jogo.gd tira o ponto 6 do sorteio)
+	D.t.TELE[0] = 9999.0; D.t.TELE[1] = 9999.0 # o teleporte saiu do laboratório
+	var p := Vector2.ZERO
 	p = pol(11.1, deg_to_rad(-128)); m = mundo(p.x, 0, p.y); D.t.MUNI[3] = [m.x, m.z, atan2(C.x - m.x, C.y - m.z)]
 	for lista in [D.t.luz_on, D.t.luz_off]:
 		var on: bool = lista == D.t.luz_on
+		if on: for f in LabEnfeites.LUZES: var q := pol(10.6, deg_to_rad(f[0])); var w := mundo(q.x, f[1], q.y); var k: Color = f[3]; lista.append([w.x, w.y, w.z, f[2], k.r, k.g, k.b, 0.0, f[4]])
 		for i in range(lista.size() - 1, -1, -1): var l: Array = lista[i]; if l[0] > -53 and l[0] < -20 and l[2] > 3.6 and l[2] < 28.4: lista.remove_at(i)
-		for q in [[6.3, 2.4, 7.5, 5.5, 0.95, 0.66, 0.25], [-6.3, 2.4, 7.5, 5.5, 0.95, 0.66, 0.25], [0, 2.3, -8.6, 6.0, 0.95, 0.55, 0.25], [5, 6.4, -4.5, 10.5, 0.5, 0.36, 0.2], [-5, 6.4, 4.5, 10.5, 0.5, 0.36, 0.2], [0, 5.2, -13.0, 5.0, 0.5, 0.35, 0.14]]:
-			var w := mundo(q[0], q[1], q[2]); lista.append([w.x, w.y, w.z, q[3], q[4], q[5], q[6], 0.12, 1.0 if on else 0.75])
+		if on:
+			for q in [[6.3, 2.4, 7.5, 5.5, 0.95, 0.66, 0.25], [-6.3, 2.4, 7.5, 5.5, 0.95, 0.66, 0.25], [0, 2.3, -8.6, 6.0, 0.95, 0.55, 0.25], [5, 6.4, -4.5, 10.5, 0.5, 0.36, 0.2], [-5, 6.4, 4.5, 10.5, 0.5, 0.36, 0.2], [0, 5.2, -13.0, 5.0, 0.5, 0.35, 0.14]]:
+				var w := mundo(q[0], q[1], q[2]); lista.append([w.x, w.y, w.z, q[3], q[4], q[5], q[6], 0.12, 1.0])
+		else:
+			var i := 0
+			for a in TANQUES:
+				for l in [1, -1]:
+					var t := pol(7.6, deg_to_rad(a)); var w := mundo(t.x * l, 1.5, t.y)
+					if i != 4: lista.append([w.x, w.y, w.z, 6.5, 0.25, 0.95, 0.4, 0.06, 1.0])
+					i += 1
+			for q in [[0, 5.4, -11.0, 3.5, 0.9, 0.1, 0.08], [-2.5, 2.6, 10.8, 3.5, 0.9, 0.1, 0.08]]:
+				var w := mundo(q[0], q[1], q[2]); lista.append([w.x, w.y, w.z, q[3], q[4], q[5], q[6], 0.1, 0.6])
 	for q in [[0, 1.4, 0, 8.5, 0.1, 0.5, 0.54], [0, H + 2.0, 0, 6.0, 0.06, 0.28, 0.31]]: var w := mundo(q[0], q[1], q[2]); D.t.luz_on.append([w.x, w.y, w.z, q[3], q[4], q[5], q[6], 0.15, 1.0])
 static func _cb(D: Node, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> void: D.col.append(PackedFloat32Array([x0, x1, y0, y1, z0, z1]))
 static func _caminho(D: Node) -> void: # a grade tem dois andares: nav_h é o chão, nav2 é escada e andar de cima
@@ -192,6 +205,11 @@ var j # o jogo, para as peças que mexem
 var lotes := {} # camada -> triângulos já prontos: uma chamada de desenho por textura
 var sala: Node3D
 var moveis := []
+var enfeites: ShaderMaterial
+var lampadas: MultiMesh
+var portal_mat: ShaderMaterial
+var fios := [] # caminhos dos cabos, para os pulsos de energia
+const LAMPADA := -100
 const FE := Color(0.55, 0.52, 0.66)
 const COBRE := Color("#c97d48")
 const AGUA := Color("#2fe0e0")
@@ -235,7 +253,7 @@ func solto(g: Mesh, t: Transform3D, c: Color, em: float, l: int) -> void: # junt
 	var a := g.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var u = a[Mesh.ARRAY_TEX_UV]; var ix = a[Mesh.ARRAY_INDEX]; var nb := t.basis.inverse().transposed(); var cor := Color(c.r, c.g, c.b, em)
 	if not lotes.has(l): lotes[l] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray()]
 	for k in (ix.size() if ix else v.size()): var i: int = ix[k] if ix else k; lotes[l][0].append(t * v[i]); lotes[l][1].append((nb * n[i]).normalized()); lotes[l][2].append(u[i] if u else Vector2.ZERO); lotes[l][3].append(cor)
-func cil(r: float, y0: float, y1: float, c: Color, em: float, p := Vector3.ZERO) -> void: var g := CylinderMesh.new(); g.top_radius = r; g.bottom_radius = r; g.height = y1 - y0; g.radial_segments = 18; g.rings = 0; solto(g, Transform3D(Basis.IDENTITY, p + Vector3(0, (y0 + y1) / 2, 0)), c, em, 0)
+func cil(r: float, y0: float, y1: float, c: Color, em: float, p := Vector3.ZERO, l := 0) -> void: var g := CylinderMesh.new(); g.top_radius = r; g.bottom_radius = r; g.height = y1 - y0; g.radial_segments = 18; g.rings = 0; solto(g, Transform3D(Basis.IDENTITY, p + Vector3(0, (y0 + y1) / 2, 0)), c, em, l)
 func coisa(n: String, p: Vector3, tam: float, giro := 0.0, c := Color.WHITE) -> void: solto(load("res://assets/malhas/%s.res" % n), Transform3D(Basis(Vector3.UP, giro).scaled(Vector3.ONE * tam), p), c, 0.0, _pal(n))
 func _pal(n: String) -> int: return 7 if n.begins_with("l_") or n.begins_with("u_") or n.begins_with("c_") else 26
 func movel(n: String, p: Vector3, tam: float, c: Color) -> MultiMesh: # peça que mexe
@@ -247,16 +265,17 @@ static func olha(p: Vector3) -> float: return atan2(-p.x, -p.z)
 func monta(mapa: Node3D) -> void:
 	_antigo(mapa); _alta(mapa)
 	sala = Node3D.new(); sala.name = "Redondo"; sala.transform = Transform3D(Basis.from_scale(Vector3(1.0 / D.E, 1, 1.0 / D.E)) * Basis(Vector3.UP, PI), Vector3(C.x / D.E, 0, C.y / D.E)); mapa.get_node("Laboratorio").add_child(sala)
-	_casca(); _escadas(); _passarela(); _objetos(); _fecha()
+	_casca(); _escadas(); _passarela(); _objetos(); enfeites = LabEnfeites.monta(self); _cabos(); _portas(); _fecha()
 	var dentro := sala; sala = Node3D.new(); sala.name = "Saidas"; sala.transform = dentro.transform; mapa.get_node("Comum").add_child(sala); _saidas(); _fecha(); sala = dentro # as saídas aparecem dos dois lados
 	_portal()
 func _fecha() -> void:
 	for l in lotes:
 		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = lotes[l][0]; a[Mesh.ARRAY_NORMAL] = lotes[l][1]; a[Mesh.ARRAY_TEX_UV] = lotes[l][2]; a[Mesh.ARRAY_COLOR] = lotes[l][3]; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D.IDENTITY); mm.set_instance_color(0, Color.WHITE); mm.set_instance_custom_data(0, Color(l, -1, 0, 0)); _no(mm)
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D.IDENTITY); mm.set_instance_color(0, Color.WHITE); mm.set_instance_custom_data(0, Color(maxi(l, 0), -1, 0, 0)); _no(mm)
+		if l == LAMPADA: lampadas = mm
 	lotes.clear()
 func _portal() -> void:
-	var g: Node3D = load("res://assets/lab/portal.glb").instantiate(); g.scale = Vector3.ONE * 4.6; g.position = Vector3(0, H, GZ); sala.add_child(g); var nm := ShaderMaterial.new(); nm.shader = load("res://shaders/portal_maquina.gdshader"); var bo := ShaderMaterial.new(); bo.shader = load("res://shaders/natal_borda.gdshader"); nm.next_pass = bo
+	var g: Node3D = load("res://assets/lab/portal.glb").instantiate(); g.scale = Vector3.ONE * 4.6; g.position = Vector3(0, H, GZ); sala.add_child(g); portal_mat = ShaderMaterial.new(); var nm := portal_mat; nm.shader = load("res://shaders/portal_maquina.gdshader"); var bo := ShaderMaterial.new(); bo.shader = load("res://shaders/natal_borda.gdshader"); nm.next_pass = bo
 	for mi: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false): nm.set_shader_parameter("tex", (mi.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture); mi.material_override = nm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _mexe(no: MultiMeshInstance3D, i: int, f: Callable) -> void: # muda uma peça já assada, apagada e acesa
@@ -265,9 +284,7 @@ func _mexe(no: MultiMeshInstance3D, i: int, f: Callable) -> void: # muda uma pe�
 func _antigo(mapa: Node3D) -> void: # tira a sala velha; sobe a laje; abre a parede da Cripta
 	var some := func(b, o): b[o + 7] = -60.0
 	var ver := func(no): return range(no.multimesh.instance_count).map(func(i): return no.multimesh.get_instance_transform(i) * no.multimesh.mesh.get_aabb())
-	for no in mapa.get_node("Laboratorio").get_children(): if no is MultiMeshInstance3D: no.visible = str(no.name) == "l_props_teleporter_2"
-	for no in mapa.get_node("Laboratorio").get_children():
-		if str(no.name) == "l_props_teleporter_2": var w := Vector3(D.t.TELE[0] / D.E, 0, D.t.TELE[1] / D.E); _mexe(no, 0, func(b, o): b[o + 3] = w.x; b[o + 11] = w.z)
+	for no in mapa.get_node("Laboratorio").get_children(): if no is MultiMeshInstance3D: no.visible = false
 	for no in mapa.get_node("Comum").get_children():
 		if not no is MultiMeshInstance3D: continue
 		var l: Array = ver.call(no)
@@ -351,13 +368,12 @@ func _objetos() -> void:
 	for k in [-1.0, 1.0]:
 		var p := p3(9.7, -PI / 2 + k * 0.62, 0); coisa("u_machine_window" if k > 0 else "u_machine", p, 2.3, olha(p) + PI / 2)
 		var b := p3(8.1, -PI / 2 + k * 0.40, 0); coisa("u_box_large", b, 1.2, olha(b)); moveis.append([movel("u_robot_arm_b", b + Vector3(0, 0.58, 0), 2.1, Color.WHITE), b + Vector3(0, 0.58, 0), 2.1, 0.0])
-	_toro(R - 0.35, 0.16, H + 4.05, Color("#b4463a")); _toro(R - 0.35, 0.11, H + 4.5, Color("#7fb069")); _toro(R - 0.3, 0.13, 2.95 + 0.22, COBRE)
-	for a in [66.0, 112.0]: barra(p3(R - 0.35, deg_to_rad(a), H), p3(R - 0.35, deg_to_rad(a), H + 4.05), 0.22)
+	pass
 	for e in CIMA: var p := p3(10.4, deg_to_rad(e[0]), H); coisa(e[1], p, e[2], olha(p))
 	moveis.append([movel("u_cog_a", Vector3(0, TETO - 0.9, 0), 4.6, Color(1.5, 1.05, 0.8)), Vector3(0, TETO - 0.9, 0), 4.6, 0.5]); moveis.append([movel("u_cog_a", Vector3(3.55, TETO - 0.8, 0), 2.6, Color(1.3, 1.2, 1.5)), Vector3(3.55, TETO - 0.8, 0), 2.6, -0.88])
 	for x in [-0.63, 0.63]: barra(Vector3(x, H + 4.2, 0), Vector3(x, TETO, 0), 0.12)
-	for a in [45.0, 135.0, 225.0, 315.0]: var p := p3(6.6, deg_to_rad(a), 0); barra(p + Vector3(0, TETO - 1.5, 0), p + Vector3(0, TETO, 0), 0.06); cil(0.42, TETO - 1.72, TETO - 1.5, Color("#8f2d3c"), 0.0, p); cil(0.34, TETO - 1.8, TETO - 1.72, Color("#fdf4a2"), 1.0, p)
-	for a in [50.0, 130.0]: cil(0.13, 2.25, 2.5, Color("#fdf4a2"), 1.0, p3(R - 0.12, deg_to_rad(a), 0))
+	for a in [45.0, 135.0, 225.0, 315.0]: var p := p3(6.6, deg_to_rad(a), 0); barra(p + Vector3(0, TETO - 1.5, 0), p + Vector3(0, TETO, 0), 0.06); cil(0.42, TETO - 1.72, TETO - 1.5, Color("#8f2d3c"), 0.0, p); cil(0.34, TETO - 1.8, TETO - 1.72, Color("#fdf4a2"), 1.0, p, LAMPADA)
+	for a in [50.0, 130.0]: cil(0.13, 2.25, 2.5, Color("#fdf4a2"), 1.0, p3(R - 0.12, deg_to_rad(a), 0), LAMPADA)
 func _saidas() -> void:
 	var me: int = D.camada.metal; var ze: int = D.camada.zebra; var re: int = D.camada.reboco; var pi_: int = D.camada.tapete; var ta: int = D.camada.tabua
 	# corredor da Usina (planta: +z)
@@ -379,8 +395,62 @@ func _saidas() -> void:
 	for x in [-4.5, 4.5]: grade([Vector3(x, H, -14.1), Vector3(x, H, -15.2), Vector3(x, H, -16.25)])
 	for x in [-ESCADA2[0], ESCADA2[0]]: grade([Vector3(x, H, -16.3), Vector3(x, H * 0.52, -19.0), Vector3(x, 0.25, -21.6)])
 
+func _fio(a: Vector3, b: Vector3, g: float, cor: Color) -> void:
+	var d := b - a; var L := d.length(); if L < 0.01: return
+	var X := Basis.looking_at(d / L, Vector3.UP if absf(d.y) < L * 0.95 else Vector3.RIGHT); var l: int = D.camada.metal
+	for k in 4:
+		var n: Vector3 = X * [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT][k]; var s: Vector3 = X * [Vector3.RIGHT, Vector3.RIGHT, Vector3.UP, Vector3.UP][k] * g * 0.5; var m := n * g * 0.5
+		q4(l, a + m - s, b + m - s, b + m + s, a + m + s, n, Vector2.ZERO, Vector2(L * 0.5, 0.1), Color(cor.r, cor.g, cor.b, 0))
+func _cabo(ps: Array, g: float, cor: Color, abracos := true) -> void:
+	for i in ps.size() - 1:
+		_fio(ps[i], ps[i + 1], g, cor)
+		if abracos and i % 2 == 0: caixa(D.camada.metal, ps[i], Vector3.ONE * g * 1.7, 0.0, 0.5, Color(0.45, 0.45, 0.55, 0))
+	fios.append(ps)
+func _curva_(r: float, a0: float, a1: float, y: float) -> Array: # graus
+	var n := maxi(2, int(absf(a1 - a0) / 7.0)); var ps := []
+	for i in n + 1: ps.append(p3(r, deg_to_rad(lerpf(a0, a1, float(i) / n)), y))
+	return ps
+func _desce(a: float, y0: float, y1: float, r := 11.38) -> Array: return [p3(r, deg_to_rad(a), y0), p3(r, deg_to_rad(a), (y0 + y1) / 2), p3(r, deg_to_rad(a), y1)]
+## Os cabos e canos são as peças pintadas (LabEnfeites). Aqui só a descida curta do cano até cada tanque, a bancada e o caminho dos pulsos.
+func _cabos() -> void:
+	var COB := COBRE
+	for ts in [[-30.0, -11.0, 8.0], [210.0, 191.0, 172.0]]:
+		for a in ts: _cabo([p3(11.3, deg_to_rad(a), 2.72), p3(8.3, deg_to_rad(a), 3.12), p3(8.3, deg_to_rad(a), 2.86)], 0.24, COB, false)
+	fios.clear()
+	for e in [[-45.0, 1.9], [50.0, 3.6]]:
+		var a := deg_to_rad(e[0]); caixa(D.camada.metal, p3(11.05, a, 4.4), Vector3(0.7, 0.12, e[1]), -a); caixa(D.camada.metal, p3(11.2, a, 4.0), Vector3(0.4, 0.7, e[1] * 0.85), -a, 0.5, Color(0.5, 0.5, 0.62, 0))
+	var forca := [p3(11.25, deg_to_rad(60), 2.2), p3(11.25, deg_to_rad(60), 6.0)]; for i in 5: forca.append(p3(11.25, deg_to_rad(58.5 + i * 6.4), 5.85))
+	fios.append(forca); fios.append([p3(11.25, deg_to_rad(-45), 3.0), p3(11.25, deg_to_rad(-45), 4.5)])
+	for lado in [1.0, -1.0]:
+		var c := []; for i in 12: var g := -30.0 + i * 6.4; c.append(p3(11.25, deg_to_rad(g if lado > 0 else 180.0 - g), 2.85))
+		fios.append(c)
+## As duas saídas ganham batente com faixa de aviso.
+func _portas() -> void:
+	var me: int = D.camada.metal; var ze: int = D.camada.zebra; var b := asin(PORTA2 / R)
+	for s in [-1.0, 1.0]:
+		var a: float = -PI / 2 + s * (b + 0.02)
+		caixa(me, p3(R - 0.2, a, (H + VAO) / 2), Vector3(0.45, VAO - H, 0.5), -a); caixa(ze, p3(R - 0.44, a, (H + VAO) / 2), Vector3(0.05, VAO - H, 0.34), -a, 0.9)
+	caixa(me, Vector3(0, VAO + 0.22, -(R * cos(b)) + 0.2), Vector3(PORTA2 * 2 + 0.6, 0.44, 0.5)); caixa(ze, Vector3(0, VAO + 0.22, -(R * cos(b)) + 0.47), Vector3(PORTA2 * 2 + 0.6, 0.3, 0.05), 0.0, 1.4)
+	for x in [PORTA1[0], PORTA1[1]]:
+		var a := acos(x / R)
+		caixa(me, p3(R - 0.2, a, 1.65), Vector3(0.45, 3.3, 0.45), -a); caixa(ze, p3(R - 0.44, a, 1.65), Vector3(0.05, 3.3, 0.3), -a, 0.9)
+func _saida_luzes(T: float, liga: bool) -> void: # verde com energia, vermelho sem
+	var des = j.des; var cor := Color(0.35, 1.0, 0.45) if liga else Color(1.0, 0.15, 0.1); var forca := 1.0 if liga else 0.55 + 0.45 * absf(sin(T * 2.2))
+	var zs := -(R * cos(asin(PORTA2 / R))) + 0.55
+	for q in [[-PORTA2 - 0.05, 6.75, zs], [PORTA2 + 0.05, 6.75, zs]]: des.figura(mundo(q[0], q[1], q[2]), 0.55, "brilho", cor, forca)
+	for x in [PORTA1[0], PORTA1[1]]: var a := acos(x / R); var p := p3(R - 0.6, a, 2.9); des.figura(mundo(p.x, p.y, p.z), 0.5, "brilho", cor, forca)
+
 func anima(T: float) -> void: # só roda com o jogador na sala ou vendo ela
 	var des = j.des; var cam: Vector3 = des.cam.global_position; var liga: bool = j.energia
+	for u in ["sol", "sunC", "shC", "fogC", "fogD", "lz", "lc"]: var val = des.mundo.get_shader_parameter(u); if val != null: enfeites.set_shader_parameter(u, val)
+	enfeites.set_shader_parameter("energia", 1.0 if liga else 0.0)
+	lampadas.set_instance_color(0, Color.WHITE if liga else Color(0.22, 0.22, 0.3, 0.0))
+	portal_mat.set_shader_parameter("liga", 1.0 if liga else 0.0)
+	_saida_luzes(T, liga)
+	if liga:
+		for i in fios.size():
+			var ps: Array = fios[i]; var f := fposmod(T * 0.45 + i * 0.137, 1.0) * (ps.size() - 1); var k := int(f); var q: Vector3 = (ps[k] as Vector3).lerp(ps[k + 1], f - k)
+			des.figura(mundo(q.x, q.y, q.z), 0.38, "brilho", Color(0.35, 0.95, 1.0), 0.9)
 	if Vector2(cam.x - C.x, cam.z - C.y).length() > 14.5: return
 	for i in tanques.size():
 		var w := mundo(tanques[i][0].x, 0, tanques[i][0].z); if tanques[i][1] == "": continue

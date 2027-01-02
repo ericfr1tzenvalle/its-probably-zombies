@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dewphtiswaf6d"
+path="res://.godot/imported/juncao_t.obj-3662d32476e8b4b27f85332a68cf333e.mesh"
+
+[deps]
+
+files=["res://.godot/imported/juncao_t.obj-3662d32476e8b4b27f85332a68cf333e.mesh"]
+
+source_file="res://assets/lab/decor/malhas/juncao_t.obj"
+dest_files=["res://.godot/imported/juncao_t.obj-3662d32476e8b4b27f85332a68cf333e.mesh", "res://.godot/imported/juncao_t.obj-3662d32476e8b4b27f85332a68cf333e.mesh"]
+
+[params]
+
+generate_tangents=false
+generate_lods=false
+generate_shadow_mesh=false
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

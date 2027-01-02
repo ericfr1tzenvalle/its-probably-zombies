@@ -99,14 +99,14 @@ func _alvos() -> Array: # [ponto para medir distância e visão, [peças]]
 	var l := _fixos.duplicate(); var q: Vector3
 	var B: Array = t.BOXSPOT[j.caixa.spot]
 	var mq := Vector3(B[0], 1.6 + (B[4] if B.size() > 4 else 0.0), B[1]) + Basis(Vector3.UP, j.maquina.yaw) * Vector3(0, 0, 0.6)
-	if Vector2(j.P.x - mq.x, j.P.z - mq.z).length() < 23.0: l.append([mq, j.maquina.contorno()])
+	if j.caixa.st != "fuga" and Vector2(j.P.x - mq.x, j.P.z - mq.z).length() < 23.0: l.append([mq, j.maquina.contorno()])
 	l.append([Vector3(32.6 * E, 1.4, 1.6 * E), [_caixa(Vector3(38.2, 0.9, 1.8), Vector3(1.3, 1.8, 2.3)), _caixa(pl.dado.position, Vector3.ONE * 0.65)]])
 	for i in 4:
 		if not j.vant[i]: var s: Sprite3D = pl.maquina[i]; l.append([s.position + s.basis.z * 0.3, [s]])
 	if j.VIDA_EXTRA and not j.volta_extra: l.append([pl.maq_vida.position + pl.maq_vida.basis.z * 0.3, [pl.maq_vida]])
 	if not j.energia:
 		q = Vector3(32.4 * E, 0, 4.75 * E); l.append([q + Vector3(0, 1.2, 0), [_caixa(q + Vector3(0.9, 1.1, -0.5), Vector3(0.8, 2.3, 1.4)), _caixa(q + Vector3(0.1, 0.5, 1.3), Vector3(1.5, 0.9, 1.5))]])
-	if j.bateria == 0: q = Vector3(j.bat_p.x, 0.55, j.bat_p.y); l.append([q, [_caixa(q, Vector3.ONE * 0.7)]])
+	if j.bateria == 0 and Vector2(j.P.x - j.bat_p.x, j.P.z - j.bat_p.y).length() < 4.0: q = Vector3(j.bat_p.x, 0.55, j.bat_p.y); l.append([q, [_caixa(q, Vector3.ONE * 0.7)]])
 	for d in j.portas:
 		if not d.open:
 			var g: Array = d.g; q = Vector3(g[0], g[4] / 2.0 + (g[5] if g.size() > 5 else 0.0), g[1])

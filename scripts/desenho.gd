@@ -43,6 +43,7 @@ var mat_mao: ShaderMaterial
 var ceu: ShaderMaterial
 var pal := {}
 var luzes := []
+var breu_lab := 0.0 # laboratório sem energia
 var _somb := []
 var clarao := Color(0, 0, 0)
 func prepara() -> void:
@@ -125,5 +126,6 @@ func mostra_luzes(t: float, lotes_ok: Callable) -> void:
 func fecha() -> void: # manda tudo do quadro para a placa de vídeo
 	coisas.envia(); mao.envia(); _fb.resize(MAXF * 16); figuras.buffer = _fb; figuras.visible_instance_count = _fn; _fb = PackedFloat32Array(); _fn = 0; var sh := _v3(pal.shC) + _v3(clarao)
 	for m in [mundo, mat_mao]: m.set_shader_parameter("fogC", _v3(pal.fogC)); m.set_shader_parameter("fogD", pal.fogD); m.next_pass.set_shader_parameter("fogC", _v3(pal.fogC)); m.next_pass.set_shader_parameter("fogD", pal.fogD)
-	mundo.set_shader_parameter("sunC", _v3(pal.sunC)); mundo.set_shader_parameter("shC", sh); var b := cam.global_basis; mat_mao.set_shader_parameter("sol", (b.x * -0.2 + b.y * 0.86 + b.z * 0.36).normalized()); mat_mao.set_shader_parameter("sunC", _v3(pal.sunC) * 1.12); mat_mao.set_shader_parameter("shC", Vector3(0.36, 0.28, 0.27) + _v3(clarao))
+	var claro := 1.0 - 0.52 * breu_lab; sh *= claro
+	mundo.set_shader_parameter("sunC", _v3(pal.sunC) * claro); mundo.set_shader_parameter("shC", sh); var b := cam.global_basis; mat_mao.set_shader_parameter("sol", (b.x * -0.2 + b.y * 0.86 + b.z * 0.36).normalized()); mat_mao.set_shader_parameter("sunC", _v3(pal.sunC) * 1.12); mat_mao.set_shader_parameter("shC", Vector3(0.36, 0.28, 0.27) + _v3(clarao))
 	for i in ["cTop", "cMid", "cHor", "cHill"]: ceu.set_shader_parameter(i, _v3(pal[i]))

@@ -1,0 +1,39 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/lab/decor/texturas/medidor_cientifico.png" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/lab/decor/malhas/medidor_cientifico.obj" id="2"]
+[ext_resource type="Shader" path="res://shaders/lab_decor_animado.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="FrenteMat"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/tex = ExtResource("1")
+shader_parameter/modo = 8
+shader_parameter/energia = 1.0
+shader_parameter/velocidade = 1.0
+
+[sub_resource type="QuadMesh" id="FrenteMesh"]
+size = Vector2(0.860000, 0.915103)
+
+[sub_resource type="StandardMaterial3D" id="VolumeMat"]
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.403922, 0.200000, 0.231373, 1)
+
+[node name="MedidorCientifico" type="Node3D"]
+metadata/folha = 4
+metadata/dimensoes_m = Vector3(0.860000, 0.915103, 0.100000)
+metadata/tipo = "relevo raso"
+metadata/triangulos = 34
+metadata/animacao = 8
+
+[node name="Pintura" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.104000)
+material_override = SubResource("FrenteMat")
+cast_shadow = 0
+mesh = SubResource("FrenteMesh")
+
+[node name="Volume" type="MeshInstance3D" parent="."]
+material_override = SubResource("VolumeMat")
+cast_shadow = 0
+mesh = ExtResource("2")

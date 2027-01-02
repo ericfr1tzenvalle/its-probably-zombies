@@ -192,6 +192,9 @@ func aviso(a: String, b := "", c := VERDE, t := 2.4) -> void: av = [a, b, c, t]
 var mouse_ant := 0.0
 func _p(v: Vector2) -> Vector2: return get_global_transform().affine_inverse() * v
 func _input(e: InputEvent) -> void:
+	if jogo.cena.ativa() and jogo.estado == "jogo":
+		if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey or e is InputEventJoypadButton) and e.is_pressed(): jogo.cena.pula()
+		return
 	if e is InputEventJoypadButton:
 		if e.pressed: _usa(e.device); _aperta(e.button_index)
 	elif e is InputEventJoypadMotion:

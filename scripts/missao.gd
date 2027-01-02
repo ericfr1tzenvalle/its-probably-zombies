@@ -5,8 +5,7 @@ extends RefCounted
 # cada linha: [texto, feito]
 static func linhas(j) -> Array:
 	if not j.energia:
-		var onde: String = "Ferro-velho" if j.bat_p.x > 14 else "Salão"
-		return [["Pegar a bateria" if j.bateria else "Pegar a bateria no " + onde, j.bateria > 0], ["Ligar o gerador no Ferro-velho", false]]
+		return [["Pegar a bateria" if j.bateria else "Achar a bateria", j.bateria > 0], ["Ligar o gerador no Ferro-velho", false]]
 	if not j.doutor: return [["Ligar a energia", true], ["Achar o Doutor no Laboratório", false]]
 	if j.portal: return [["Entrar no portal", false]]
 	if j.pecas == [3, 3, 3]: return [["Ligar a máquina no Laboratório", false]]

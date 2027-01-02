@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://d0swfacvk2jfb"
+path="res://.godot/imported/duto_cotovelo.obj-09993fac75dd6198ecd7ba463d3397aa.mesh"
+
+[deps]
+
+files=["res://.godot/imported/duto_cotovelo.obj-09993fac75dd6198ecd7ba463d3397aa.mesh"]
+
+source_file="res://assets/lab/decor/malhas/duto_cotovelo.obj"
+dest_files=["res://.godot/imported/duto_cotovelo.obj-09993fac75dd6198ecd7ba463d3397aa.mesh", "res://.godot/imported/duto_cotovelo.obj-09993fac75dd6198ecd7ba463d3397aa.mesh"]
+
+[params]
+
+generate_tangents=false
+generate_lods=false
+generate_shadow_mesh=false
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

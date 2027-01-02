@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform sampler2D tex : filter_linear_mipmap;
+uniform float palco = 0.0; // clareia ela na hora da cena
 uniform float fixo = 0.0; // 1 = cor chapada, sem a luz do lugar (a bandeja tem que ficar cinza sempre)
 uniform vec3 sol = vec3(-0.49, 0.7, 0.51); uniform vec3 sunC = vec3(1.0); uniform vec3 shC = vec3(0.5);
 uniform vec3 fogC = vec3(0.0); uniform float fogD = 0.002; uniform vec4 lz[6]; uniform vec3 lc[6];
@@ -15,4 +16,5 @@ void fragment() {
 		if (r2 < 1.0) { float a = 1.0 - r2; lit += (b * 0.7 + 0.08) * lc[i] * a * a * (0.3 + 0.7 * max(0.0, dot(N, normalize(q)))) * 0.6; } }
 	lit += (b * 0.9 + 0.03) * natal_luz(wp, TIME);
 	lit = mix(lit, cru, fixo);
+	lit += (b * 0.9 + 0.02) * palco * (1.0 - fixo);
 	float D = length(CAMERA_POSITION_WORLD - wp); ALBEDO = mix(lit, fogC, 1.0 - exp(-D * D * fogD)); }
