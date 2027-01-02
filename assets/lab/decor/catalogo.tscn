@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/grelha_ventilacao.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/caixa_eletrica.tscn" id="2"]
@@ -24,6 +24,7 @@
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/placa_saida.tscn" id="22"]
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/suporte_amostras.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/medidor_cientifico.tscn" id="24"]
+[ext_resource type="Script" path="res://assets/lab/decor/catalogo_controle.gd" id="controle"]
 
 [sub_resource type="StandardMaterial3D" id="ParedeMat"]
 shading_mode = 0
@@ -33,6 +34,7 @@ albedo_color = Color(0.318, 0.341, 0.275, 1)
 size = Vector3(11.7, 7.030, 0.1)
 
 [node name="CatalogoLaboratorio" type="Node3D"]
+script = ExtResource("controle")
 
 [node name="Camera" type="Camera3D" parent="."]
 position = Vector3(2.35, 1.3, 14.0)

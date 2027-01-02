@@ -1,14 +1,16 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/lab/decor/texturas/terminal_acesso.png" id="1"]
 [ext_resource type="ArrayMesh" path="res://assets/lab/decor/malhas/terminal_acesso.obj" id="2"]
+[ext_resource type="Shader" path="res://shaders/lab_decor_animado.gdshader" id="3"]
 
-[sub_resource type="StandardMaterial3D" id="FrenteMat"]
-transparency = 2
-alpha_scissor_threshold = 0.5
-shading_mode = 0
-albedo_texture = ExtResource("1")
-texture_filter = 2
+[sub_resource type="ShaderMaterial" id="FrenteMat"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/tex = ExtResource("1")
+shader_parameter/modo = 6
+shader_parameter/energia = 1.0
+shader_parameter/velocidade = 1.0
 
 [sub_resource type="QuadMesh" id="FrenteMesh"]
 size = Vector2(0.670000, 0.661007)
@@ -23,6 +25,7 @@ metadata/folha = 4
 metadata/dimensoes_m = Vector3(0.670000, 0.661007, 0.090000)
 metadata/tipo = "relevo raso"
 metadata/triangulos = 64
+metadata/animacao = 6
 
 [node name="Pintura" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, 0.094000)

@@ -4,6 +4,11 @@
 extends SceneTree
 
 const BASE := "res://assets/lab/decor/"
+const ANIMADOS := {
+	"caixa_eletrica": 1, "painel_analogico": 2, "exaustor_circular": 3,
+	"luminaria_suspensa": 4, "monitor_crt": 5, "terminal_acesso": 6,
+	"suporte_amostras": 7, "medidor_cientifico": 8,
+}
 # nome, largura em metros, profundidade em metros, cor lateral, folha
 const ITENS := [
 	["grelha_ventilacao", 1.02, 0.0, "#344835", 1],
@@ -67,7 +72,7 @@ func _init() -> void:
 		print("%s: %d tri; %.2f x %.2f m" % [nome, tris, largura, altura])
 		ext += '[ext_resource type="PackedScene" path="%s" id="%d"]\n' % [cena, i + 1]
 		instancias += '\n[node name="%s" parent="." instance=ExtResource("%d")]\nposition = Vector3(%.4f, %.4f, 0)\n' % [nome.to_pascal_case(), i + 1, (i % colunas - (colunas - 1) * 0.5) * 1.83, ((linhas - 1) * 0.5 - floori(float(i) / colunas)) * 1.67]
-	var catalogo := ('[gd_scene load_steps=%d format=3]\n\n' % (ITENS.size() + 3)) + ext + '''
+	var catalogo := ('[gd_scene load_steps=%d format=3]\n\n' % (ITENS.size() + 4)) + ext + '[ext_resource type="Script" path="res://assets/lab/decor/catalogo_controle.gd" id="controle"]\n' + '''
 [sub_resource type="StandardMaterial3D" id="ParedeMat"]
 shading_mode = 0
 albedo_color = Color(0.318, 0.341, 0.275, 1)
@@ -76,6 +81,7 @@ albedo_color = Color(0.318, 0.341, 0.275, 1)
 size = Vector3(11.7, 5.8, 0.1)
 
 [node name="CatalogoLaboratorio" type="Node3D"]
+script = ExtResource("controle")
 
 [node name="Camera" type="Camera3D" parent="."]
 position = Vector3(2.35, 1.3, 14.0)
@@ -101,18 +107,32 @@ func _cena(e: Array, w: float, h: float, tris: int) -> String:
 	var nome: String = e[0]
 	var prof: float = e[2]
 	var tem := prof > 0.0
-	var s := '[gd_scene load_steps=%d format=3]\n\n' % (6 if tem else 4)
+	var modo := int(ANIMADOS.get(nome, 0))
+	var s := '[gd_scene load_steps=%d format=3]\n\n' % ((6 if tem else 4) + (1 if modo > 0 else 0))
 	s += '[ext_resource type="Texture2D" path="%stexturas/%s.png" id="1"]\n' % [BASE, nome]
 	if tem:
 		s += '[ext_resource type="ArrayMesh" path="%smalhas/%s.obj" id="2"]\n' % [BASE, nome]
-	s += '''
+	if modo > 0:
+		s += '[ext_resource type="Shader" path="res://shaders/lab_decor_animado.gdshader" id="3"]\n'
+		s += '''
+[sub_resource type="ShaderMaterial" id="FrenteMat"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/tex = ExtResource("1")
+shader_parameter/modo = %d
+shader_parameter/energia = 1.0
+shader_parameter/velocidade = 1.0
+''' % modo
+	else:
+		s += '''
 [sub_resource type="StandardMaterial3D" id="FrenteMat"]
 transparency = 2
 alpha_scissor_threshold = 0.5
 shading_mode = 0
 albedo_texture = ExtResource("1")
 texture_filter = 2
-
+'''
+	s += '''
 [sub_resource type="QuadMesh" id="FrenteMesh"]
 size = Vector2(%.6f, %.6f)
 ''' % [w, h]
@@ -129,14 +149,14 @@ albedo_color = Color(%.6f, %.6f, %.6f, 1)
 metadata/folha = %d
 metadata/dimensoes_m = Vector3(%.6f, %.6f, %.6f)
 metadata/tipo = "%s"
-metadata/triangulos = %d
+metadata/triangulos = %d%s
 
 [node name="Pintura" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, %.6f)
 material_override = SubResource("FrenteMat")
 cast_shadow = 0
 mesh = SubResource("FrenteMesh")
-''' % [nome.to_pascal_case(), e[4], w, h, prof, "relevo raso" if tem else "plano", tris, prof + 0.004]
+''' % [nome.to_pascal_case(), e[4], w, h, prof, "relevo raso" if tem else "plano", tris, "\nmetadata/animacao = %d" % modo if modo > 0 else "", prof + 0.004]
 	if tem:
 		s += '''
 [node name="Volume" type="MeshInstance3D" parent="."]

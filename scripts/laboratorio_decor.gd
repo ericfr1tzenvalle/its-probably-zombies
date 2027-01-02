@@ -47,3 +47,15 @@ static func teto(sala: Node3D, nome: String, x: float, z: float, altura: float, 
 	no.basis = (Basis(Vector3.UP, deg_to_rad(graus)) * Basis(Vector3.RIGHT, PI / 2.0)).scaled(Vector3.ONE * escala)
 	sala.add_child(no)
 	return no
+
+## Aciona apenas pintura animada. O material é local à cena para não vazar o estado
+## para outras instâncias. A iluminação do mapa deve ser sincronizada separadamente.
+static func energia(asset: Node3D, ligada: bool) -> bool:
+	if not asset or not asset.has_meta("animacao"):
+		return false
+	var pintura := asset.get_node_or_null("Pintura") as MeshInstance3D
+	if not pintura or not pintura.material_override is ShaderMaterial:
+		return false
+	var mat := pintura.material_override as ShaderMaterial
+	mat.set_shader_parameter("energia", 1.0 if ligada else 0.0)
+	return true

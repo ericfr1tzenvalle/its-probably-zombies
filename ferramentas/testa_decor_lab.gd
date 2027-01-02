@@ -15,6 +15,8 @@ func _init() -> void:
 	var pecas := 0
 	var planos := 0
 	var relevos := 0
+	var animadas := 0
+	var decor = load("res://scripts/laboratorio_decor.gd")
 	for no in catalogo.get_children():
 		if not no.has_meta("triangulos"):
 			continue
@@ -23,10 +25,24 @@ func _init() -> void:
 		if not frente or not frente.mesh or not frente.material_override:
 			falha(catalogo, "%s está sem pintura" % no.name)
 			return
-		var mat := frente.material_override as StandardMaterial3D
-		if not mat.albedo_texture or mat.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
-			falha(catalogo, "%s está sem recorte alfa" % no.name)
-			return
+		if no.has_meta("animacao"):
+			var mat := frente.material_override as ShaderMaterial
+			if not mat or not mat.shader or not mat.get_shader_parameter("tex") or not mat.resource_local_to_scene:
+				falha(catalogo, "%s está sem shader animado e textura local" % no.name)
+				return
+			if int(mat.get_shader_parameter("modo")) != int(no.get_meta("animacao")):
+				falha(catalogo, "%s: modo de animação incorreto" % no.name)
+				return
+			# O estado de energia deve ser reversível e independente por instância.
+			if not decor.energia(no, false) or float(mat.get_shader_parameter("energia")) != 0.0 or not decor.energia(no, true) or float(mat.get_shader_parameter("energia")) != 1.0:
+				falha(catalogo, "%s: alternância de energia falhou" % no.name)
+				return
+			animadas += 1
+		else:
+			var mat := frente.material_override as StandardMaterial3D
+			if not mat or not mat.albedo_texture or mat.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+				falha(catalogo, "%s está sem recorte alfa" % no.name)
+				return
 		var medida: Vector3 = no.get_meta("dimensoes_m")
 		var tri := frente.mesh.get_faces().size() / 3
 		var lado := no.get_node_or_null("Volume") as MeshInstance3D
@@ -48,7 +64,6 @@ func _init() -> void:
 		total += tri
 		print("OK %s: %d tri" % [no.name, tri])
 	var sala := Node3D.new()
-	var decor = load("res://scripts/laboratorio_decor.gd")
 	var teste: Node3D = decor.parede(sala, "caixa_eletrica", 30.0, 5.1)
 	if not teste or not is_equal_approx(teste.position.y, 5.1) or teste.position.length() < 11.0:
 		sala.free()
@@ -59,13 +74,20 @@ func _init() -> void:
 		sala.free()
 		falha(catalogo, "Falha no auxiliar de posicionamento no teto")
 		return
+	var outro: Node3D = decor.parede(sala, "caixa_eletrica", 60.0, 5.1)
+	decor.energia(teste, false)
+	var outro_mat := (outro.get_node("Pintura") as MeshInstance3D).material_override as ShaderMaterial
+	if float(outro_mat.get_shader_parameter("energia")) != 1.0:
+		sala.free()
+		falha(catalogo, "Material animado compartilhando energia entre instâncias")
+		return
 	sala.free()
 	catalogo.free()
-	if pecas != 24 or planos != 4 or relevos != 20 or total > 2500:
+	if pecas != 24 or planos != 4 or relevos != 20 or animadas != 8 or total > 2500:
 		push_error("Catálogo inválido: %d peças, %d planos, %d relevos, %d tri" % [pecas, planos, relevos, total])
 		quit(1)
 		return
-	print("OK: %d peças (%d planos, %d relevos), %d triângulos" % [pecas, planos, relevos, total])
+	print("OK: %d peças (%d planos, %d relevos), %d animadas, %d triângulos" % [pecas, planos, relevos, animadas, total])
 	quit(0)
 
 func falha(no: Node, mensagem: String) -> void:
