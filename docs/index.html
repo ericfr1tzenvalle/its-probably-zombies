@@ -50,10 +50,13 @@ canvas{position:fixed;inset:0;display:block;outline:0;touch-action:none}
 <script>{const a=()=>document.getElementById('palco').style.setProperty('--e',Math.min(innerWidth/844,innerHeight/390));addEventListener('resize',a);a()}</script>
 <script src="godot.js"></script>
 <script>
-// Jogar junto: ligação direta entre os dois aparelhos (WebRTC). O PeerJS só apresenta um ao outro pelo código.
+// Jogar junto: primeiro tenta a ligação direta entre os aparelhos (WebRTC, o PeerJS só apresenta um ao outro).
+// Se a rede não deixar, as mensagens passam pelas salas no Cloudflare.
 window.ipz = (() => {
   const PEERJS = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js', SALA = 'itsprobablyzombies-v1-';
   const EU = Math.random().toString(36).slice(2);
+  const NUVEM = 'wss://ipz-salas.ericfr1tzenvalle.workers.dev';
+  let viaNuvem = false, reserva = null, direto = 0;
   let peer = null, fio = null, estado = '', fila = [], vez = 0, prazo = 0, dono = false, sala = '', par = '', visto = 0, limite = 0, tentou = 0;
   function carrega() {
     if (window.Peer) return Promise.resolve();
@@ -61,17 +64,48 @@ window.ipz = (() => {
   }
   function falha(m) { estado = 'erro:' + m; }
   function manda(s) { try { if (fio && fio.open) fio.send(s); } catch (e) {} }
-  function fecha() { manda('~tchau'); vez++; clearTimeout(prazo); estado = ''; fila = []; par = ''; const p = peer; peer = fio = null; if (p) setTimeout(() => p.destroy(), 150); }
+  function fecha() { manda('~tchau'); vez++; clearTimeout(prazo); clearTimeout(direto); const n = reserva; reserva = null; viaNuvem = false; if (n) setTimeout(() => n.close(), 150); estado = ''; fila = []; par = ''; const p = peer; peer = fio = null; if (p) setTimeout(() => p.destroy(), 150); }
   // A ligação tropeçou (rede trocou, tela apagou): tenta de novo por 30 s antes de desistir.
   function perdeu() {
     if (estado !== 'ligado') return;
     estado = 'religando'; limite = Date.now() + 30000; tentou = 0;
     const velho = fio; fio = null; if (velho) velho.close();
   }
+  // uma sala na nuvem com a mesma cara de uma ligação do PeerJS
+  function nuvem(v) {
+    const ouve = {};
+    const ws = new WebSocket(NUVEM + '/sala/' + encodeURIComponent(sala) + '?papel=' + (dono ? 'dono' : 'convidado') + '&id=' + EU);
+    const c = { open: false, on: (e, f) => { ouve[e] = f; }, send: s => ws.send(s), close: () => ws.close(), morta: () => ws.readyState > 1 };
+    ws.onmessage = e => {
+      if (v !== vez) return;
+      if (e.data === '~saiu') { c.open = false; if (ouve.close) ouve.close(); return; }
+      if (e.data !== '~par') { if (ouve.data) ouve.data(e.data); return; }
+      if (c.open) return;
+      if (dono && fio !== c) { // o convidado chegou pela nuvem
+        if (fio && fio.open) return;
+        const velho = fio; fio = null; if (velho) velho.close(); viaNuvem = true; usa(c, v);
+      }
+      c.open = true; if (ouve.open) ouve.open();
+    };
+    ws.onclose = e => {
+      c.open = false; if (v !== vez) return;
+      if (e.reason === 'em-uso' && estado === 'abrindo') return falha('Código em uso, crie outra sala');
+      if (e.reason === 'cheia' && estado === 'abrindo') return falha('A sala está cheia');
+      if (e.reason === 'sem-sala' && estado === 'abrindo') return falha('Não achei a sala ' + sala);
+      if (ouve.close) ouve.close();
+    };
+    return c;
+  }
+  function pelaNuvem(v) { // convidado: a ligação direta não saiu
+    if (v !== vez || viaNuvem || dono || estado !== 'abrindo') return;
+    viaNuvem = true; clearTimeout(direto);
+    const velho = fio; fio = null; if (velho) velho.close();
+    usa(nuvem(v), v);
+  }
   function usa(c, v) {
     fio = c;
     const vale = () => v === vez && c === fio;
-    c.on('open', () => { if (vale()) { clearTimeout(prazo); estado = 'ligado'; visto = Date.now(); } });
+    c.on('open', () => { if (vale()) { clearTimeout(prazo); clearTimeout(direto); estado = 'ligado'; visto = Date.now(); } });
     c.on('data', d => {
       if (!vale()) return;
       visto = Date.now();
@@ -83,25 +117,36 @@ window.ipz = (() => {
   function liga(v) { const velho = fio; fio = null; if (velho) velho.close(); tentou = Date.now(); usa(peer.connect(SALA + sala, { reliable: true, metadata: EU }), v); }
   setInterval(() => {
     if (estado === 'ligado') { manda('~'); if (Date.now() - visto > 10000) perdeu(); }
+    else if (estado === 'abrindo' && dono && reserva && reserva.morta()) reserva = nuvem(vez);
     else if (estado === 'religando') {
-      if (Date.now() > limite || !peer || peer.destroyed) estado = 'caiu';
+      if (Date.now() > limite) estado = 'caiu';
+      else if (viaNuvem) {
+        if (Date.now() - tentou > 3000) { tentou = Date.now(); const velho = fio; fio = null; if (velho) velho.close(); const c = nuvem(vez); if (dono) reserva = c; usa(c, vez); }
+      }
+      else if (!peer || peer.destroyed) estado = 'caiu';
       else if (peer.disconnected) peer.reconnect();
       else if (!dono && Date.now() - tentou > 5000) liga(vez);
     }
   }, 1000);
   function abre(codigo, anfitriao) {
     fecha(); const v = vez; estado = 'abrindo'; dono = anfitriao; sala = codigo;
+    if (dono) reserva = nuvem(v); // o dono espera nos dois caminhos
+    else { prazo = setTimeout(() => falha('A sala não respondeu'), 20000); direto = setTimeout(() => pelaNuvem(v), 7000); }
     carrega().then(() => {
-      if (v !== vez) return;
+      if (v !== vez || (!dono && viaNuvem)) return;
       peer = dono ? new Peer(SALA + codigo) : new Peer();
-      peer.on('error', e => { if (v !== vez || estado === 'ligado' || estado === 'religando') return; falha(e.type === 'peer-unavailable' ? 'Não achei a sala ' + codigo : e.type === 'unavailable-id' ? 'Código em uso, crie outra sala' : 'Sem conexão com o servidor de salas'); });
+      peer.on('error', e => {
+        if (v !== vez || viaNuvem || estado === 'ligado' || estado === 'religando') return;
+        if (!dono) pelaNuvem(v);
+        else if (e.type === 'unavailable-id') falha('Código em uso, crie outra sala');
+      });
       peer.on('disconnected', () => { if (v === vez && peer && !peer.destroyed) setTimeout(() => { if (v === vez && peer && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 1000); });
       if (dono) peer.on('connection', c => {
-        if (v !== vez || (fio && c.metadata !== par)) { c.close(); return; }
-        par = c.metadata; const velho = fio; fio = null; if (velho) velho.close(); usa(c, v);
+        if (v !== vez || (viaNuvem && fio && fio.open) || (fio && c.metadata !== par)) { c.close(); return; }
+        par = c.metadata; viaNuvem = false; const velho = fio; fio = null; if (velho) velho.close(); usa(c, v);
       });
-      else peer.on('open', () => { if (v !== vez || estado !== 'abrindo') return; liga(v); prazo = setTimeout(() => falha('A sala não respondeu'), 15000); });
-    }, () => falha('Sem internet para abrir a sala'));
+      else peer.on('open', () => { if (v !== vez || viaNuvem || estado !== 'abrindo') return; liga(v); });
+    }, () => { if (!dono) pelaNuvem(v); });
   }
   addEventListener('pagehide', e => { if (!e.persisted) fecha(); });
   return {
@@ -119,7 +164,7 @@ window.ipz = (() => {
 <script>
 // O motor vem comprimido (9 MB no lugar de 38) e é aberto aqui, na hora de carregar.
 try { navigator.storage?.persist?.(); } catch (e) {} // pede ao navegador para não limpar o progresso
-const VERSAO = '27b7546352';
+const VERSAO = '1301f454fd';
 const MOTOR = '7ab0148ec0';
 const busca = window.fetch.bind(window), diz = document.getElementById('diz'), barra = document.querySelector('#trilho i'), lidos = {}, total = { 'motor.bin': 9256059, 'jogo.bin': 40000000 };
 // A barra é dividida pelo que acontece de verdade: baixar (até 50%), ligar o motor, e o jogo preparando cada parte (65% a 100%).

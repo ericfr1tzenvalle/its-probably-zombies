@@ -180,7 +180,12 @@ static func _caminho(D: Node) -> void: # a grade tem dois andares: nav_h é o ch
 			var d := degrau(q)
 			if d >= 0: D.nav2[k] = d
 			elif andar(q) and livre.call(H) and not (absf(q.y) < 1.7 and absf(q.x) > 0.75 and absf(q.x) < 3.6): D.nav2[k] = H
+			elif andar(q): D.nav2[k] = -1.0 # tem laje mas tem objeto em cima: o zumbi do andar de cima não trata como queda
 			if d < 0 and livre.call(0.0) and not (r > E0 - 0.3 and absf(_ang(q)) < AE): D.nav_h[k] = 0.0
+	for j in D.NZ: # parede em cima da porta da Usina: do andar de cima não se cai para esses quadrados (zumbi empacava nela)
+		for i in D.NX:
+			var x: float = (D.OX + i + 0.5) * D.E; var z: float = (D.OZ + j + 0.5) * D.E; var k: int = j * D.NX + i
+			if z > 2.0 and z < 5.0 and x > -33.1 and x < -26.7 and D.nav_h[k] < 3.0 and D.nav2[k] == 0.0: D.nav2[k] = -1.0
 
 # ---------- cenário
 var D: Node

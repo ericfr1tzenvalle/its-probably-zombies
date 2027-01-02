@@ -26,6 +26,8 @@ func _ready() -> void:
 	CASSINO.solidos(self)
 	GERADOR.solidos(self)
 	LAB.solidos(self)
+	for p in [Vector2(2.5, 40.8), Vector2(3.6, 40.8)]: # cemitério: vão de 70 cm entre túmulos, o zumbi entalava
+		nav_h[clampi(floori(p.y / E - OZ), 0, NZ - 1) * NX + clampi(floori(p.x / E - OX), 0, NX - 1)] = 2.0
 func _esc(a: Array, idx: Array) -> void: for i in idx: a[i] *= E
 func _alarga() -> void:
 	for c in t.COL: _esc(c, [0, 1, 4, 5])

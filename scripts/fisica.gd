@@ -107,10 +107,12 @@ func nav_passo(x: float, z: float, n: int, y := 0.0) -> void: # espalha a distâ
 	if _a >= _fila.size(): dist = _d2; _fila = PackedInt32Array()
 func _d_em(m: int, y: float) -> float: # menor distância na coluna que dá para alcançar desta altura
 	var d := dist[m] if D.nav_h[m] <= y + 1.35 else 1e9; var N := D.NX * D.NZ
+	if D.nav2[m] < 0 and y > 2.0: return 1e9 # parede alta, porta só embaixo
 	if D.nav2[m] > 0 and D.nav2[m] <= y + 1.35: return dist[m + N] if D.nav2[m] > y - 1.5 else d
 	return d
 func nav_dir(x: float, z: float, y := 0.0) -> Vector2:
 	var c := cel(x, z); var i := c % D.NX; var j := c / D.NX; var m := dist[no_de(x, z, y)]; var b := Vector2.ZERO
+	if D.nav2[c] < 0 and y > 2.0: m = 1e9 # em cima, rente a um objeto: volta para o caminho de cima
 	for q in 9:
 		var dx := q % 3 - 1; var dz := q / 3 - 1; var a := i + dx; var e := j + dz; if (dx == 0 and dz == 0) or a < 0 or e < 0 or a >= D.NX or e >= D.NZ: continue
 		if dx != 0 and dz != 0 and (_d_em(j * D.NX + a, y) > 1e8 or _d_em(e * D.NX + i, y) > 1e8): continue
