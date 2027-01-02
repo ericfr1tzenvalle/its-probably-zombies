@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/grelha_ventilacao.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/caixa_eletrica.tscn" id="2"]
@@ -18,13 +18,19 @@
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/luminaria_suspensa.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/eletrocalha.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/suporte_x.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/monitor_crt.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/terminal_acesso.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/placa_biorrisco.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/placa_saida.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/suporte_amostras.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/medidor_cientifico.tscn" id="24"]
 
 [sub_resource type="StandardMaterial3D" id="ParedeMat"]
 shading_mode = 0
 albedo_color = Color(0.318, 0.341, 0.275, 1)
 
 [sub_resource type="BoxMesh" id="ParedeMesh"]
-size = Vector3(11.7, 5.8, 0.1)
+size = Vector3(11.7, 7.030, 0.1)
 
 [node name="CatalogoLaboratorio" type="Node3D"]
 
@@ -33,7 +39,7 @@ position = Vector3(2.35, 1.3, 14.0)
 rotation = Vector3(-0.08, 0.16, 0.0)
 projection = 1
 current = true
-size = 6.0
+size = 7.430
 
 [node name="ParedeDeAmostra" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, -0.068)
@@ -41,55 +47,73 @@ material_override = SubResource("ParedeMat")
 mesh = SubResource("ParedeMesh")
 
 [node name="GrelhaVentilacao" parent="." instance=ExtResource("1")]
-position = Vector3(-4.5750, 1.6700, 0)
+position = Vector3(-4.5750, 2.5050, 0)
 
 [node name="CaixaEletrica" parent="." instance=ExtResource("2")]
-position = Vector3(-2.7450, 1.6700, 0)
+position = Vector3(-2.7450, 2.5050, 0)
 
 [node name="TuboUValvula" parent="." instance=ExtResource("3")]
-position = Vector3(-0.9150, 1.6700, 0)
+position = Vector3(-0.9150, 2.5050, 0)
 
 [node name="PainelAnalogico" parent="." instance=ExtResource("4")]
-position = Vector3(0.9150, 1.6700, 0)
+position = Vector3(0.9150, 2.5050, 0)
 
 [node name="CabosCurvos" parent="." instance=ExtResource("5")]
-position = Vector3(2.7450, 1.6700, 0)
+position = Vector3(2.7450, 2.5050, 0)
 
 [node name="PlacaPerigo" parent="." instance=ExtResource("6")]
-position = Vector3(4.5750, 1.6700, 0)
+position = Vector3(4.5750, 2.5050, 0)
 
 [node name="TuboVertical" parent="." instance=ExtResource("7")]
-position = Vector3(-4.5750, 0.0000, 0)
+position = Vector3(-4.5750, 0.8350, 0)
 
 [node name="TuboHorizontal" parent="." instance=ExtResource("8")]
-position = Vector3(-2.7450, 0.0000, 0)
+position = Vector3(-2.7450, 0.8350, 0)
 
 [node name="Coto90" parent="." instance=ExtResource("9")]
-position = Vector3(-0.9150, 0.0000, 0)
+position = Vector3(-0.9150, 0.8350, 0)
 
 [node name="JuncaoT" parent="." instance=ExtResource("10")]
-position = Vector3(0.9150, 0.0000, 0)
+position = Vector3(0.9150, 0.8350, 0)
 
 [node name="TuboRegistro" parent="." instance=ExtResource("11")]
-position = Vector3(2.7450, 0.0000, 0)
+position = Vector3(2.7450, 0.8350, 0)
 
 [node name="TubosManometro" parent="." instance=ExtResource("12")]
-position = Vector3(4.5750, 0.0000, 0)
+position = Vector3(4.5750, 0.8350, 0)
 
 [node name="ExaustorCircular" parent="." instance=ExtResource("13")]
-position = Vector3(-4.5750, -1.6700, 0)
+position = Vector3(-4.5750, -0.8350, 0)
 
 [node name="DutoReto" parent="." instance=ExtResource("14")]
-position = Vector3(-2.7450, -1.6700, 0)
+position = Vector3(-2.7450, -0.8350, 0)
 
 [node name="DutoCotovelo" parent="." instance=ExtResource("15")]
-position = Vector3(-0.9150, -1.6700, 0)
+position = Vector3(-0.9150, -0.8350, 0)
 
 [node name="LuminariaSuspensa" parent="." instance=ExtResource("16")]
-position = Vector3(0.9150, -1.6700, 0)
+position = Vector3(0.9150, -0.8350, 0)
 
 [node name="Eletrocalha" parent="." instance=ExtResource("17")]
-position = Vector3(2.7450, -1.6700, 0)
+position = Vector3(2.7450, -0.8350, 0)
 
 [node name="SuporteX" parent="." instance=ExtResource("18")]
-position = Vector3(4.5750, -1.6700, 0)
+position = Vector3(4.5750, -0.8350, 0)
+
+[node name="MonitorCrt" parent="." instance=ExtResource("19")]
+position = Vector3(-4.5750, -2.5050, 0)
+
+[node name="TerminalAcesso" parent="." instance=ExtResource("20")]
+position = Vector3(-2.7450, -2.5050, 0)
+
+[node name="PlacaBiorrisco" parent="." instance=ExtResource("21")]
+position = Vector3(-0.9150, -2.5050, 0)
+
+[node name="PlacaSaida" parent="." instance=ExtResource("22")]
+position = Vector3(0.9150, -2.5050, 0)
+
+[node name="SuporteAmostras" parent="." instance=ExtResource("23")]
+position = Vector3(2.7450, -2.5050, 0)
+
+[node name="MedidorCientifico" parent="." instance=ExtResource("24")]
+position = Vector3(4.5750, -2.5050, 0)

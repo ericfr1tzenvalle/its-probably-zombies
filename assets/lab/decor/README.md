@@ -1,10 +1,10 @@
-# Decoração modular do laboratório — folhas 01–03
+# Decoração modular do laboratório — folhas 01–04
 
-As três folhas originais de arte ficam em `fontes/laboratorio_decor/folhas/` (não exportadas pelo Godot). Os PNGs RGBA recortados, malhas de relevo OBJ e cenas reutilizáveis ficam aqui. Sem filtro retrô na pintura: o jogo continuará aplicando seu filtro global.
+As quatro folhas originais de arte ficam em `fontes/laboratorio_decor/folhas/` (não exportadas pelo Godot). Os PNGs RGBA recortados, malhas de relevo OBJ e cenas reutilizáveis ficam aqui. Sem filtro retrô na pintura: o jogo continuará aplicando seu filtro global.
 
 ## Como usar
 
-1. Abra `assets/lab/decor/catalogo.tscn` e rode a cena atual (F6) para visualizar as 18 peças.
+1. Abra `assets/lab/decor/catalogo.tscn` e rode a cena atual (F6) para visualizar as 24 peças.
 2. Arraste uma cena de `cenas/` para uma sala no editor, ou instancie na sala procedural. O pivô fica no centro da peça, na parede; o lado pintado aponta para **+Z local**. Dimensões em metros estão nos metadados da raiz de cada cena.
 3. A sala redonda em `scripts/laboratorio.gd` é criada por script. Use o auxiliar `LabDecor.parede` com ela (exemplo para colocar futuramente no fim de `_objetos()`):
 
@@ -46,7 +46,15 @@ As posições do cenário publicado **não foram modificadas** neste lote. As pe
 | 03 | `luminaria_suspensa` | relevo raso | 94 |
 | 03 | `eletrocalha` | relevo raso | 94 |
 | 03 | `suporte_x` | relevo raso | 94 |
-| | **Total** | | **1438** |
+| 04 | `monitor_crt` | relevo raso | 50 |
+| 04 | `terminal_acesso` | relevo raso | 64 |
+| 04 | `placa_biorrisco` | plano | 2 |
+| 04 | `placa_saida` | plano | 2 |
+| 04 | `suporte_amostras` | relevo raso | 140 |
+| 04 | `medidor_cientifico` | relevo raso | 34 |
+| | **Total** | | **1730** |
+
+Os monitores, terminal, amostras e medidor têm indicadores pintados, sem mecânica interativa ou estado de energia nesta folha. As duas placas de sinalização são decalques planos; devem ser posicionadas conforme as rotas reais do jogo.
 
 Os tubos são módulos de parede com profundidade visual, não canos cilíndricos completos ou props independentes para serem vistos por trás. Ajuste o encontro de flanges e a escala de acordo com a montagem.
 

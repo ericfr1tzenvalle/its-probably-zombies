@@ -24,6 +24,12 @@ const ITENS := [
 	["luminaria_suspensa", 0.74, 0.12, "#67333b", 3],
 	["eletrocalha", 1.34, 0.07, "#454054", 3],
 	["suporte_x", 0.92, 0.055, "#344835", 3],
+	["monitor_crt", 1.02, 0.16, "#344835", 4],
+	["terminal_acesso", 0.67, 0.09, "#344835", 4],
+	["placa_biorrisco", 0.66, 0.0, "#55402b", 4],
+	["placa_saida", 1.04, 0.0, "#344835", 4],
+	["suporte_amostras", 1.02, 0.10, "#454054", 4],
+	["medidor_cientifico", 0.86, 0.10, "#67333b", 4],
 ]
 
 func _init() -> void:
@@ -83,6 +89,10 @@ position = Vector3(0, 0, -0.068)
 material_override = SubResource("ParedeMat")
 mesh = SubResource("ParedeMesh")
 '''
+	# Ajusta o plano de fundo e a câmera quando novos lotes aumentam a galeria.
+	var tamanho := maxf(6.0, linhas * 1.67 + 0.75)
+	catalogo = catalogo.replace("size = Vector3(11.7, 5.8, 0.1)", "size = Vector3(11.7, %.3f, 0.1)" % maxf(5.8, linhas * 1.67 + 0.35))
+	catalogo = catalogo.replace("size = 6.0", "size = %.3f" % tamanho)
 	var ok := _salva(BASE + "catalogo.tscn", catalogo + instancias)
 	print("Total: %d triângulos (%d peças, excluindo a parede de amostra)" % [total, ITENS.size()])
 	quit(0 if ok else 1)

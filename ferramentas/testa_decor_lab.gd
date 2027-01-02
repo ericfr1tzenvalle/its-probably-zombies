@@ -1,4 +1,4 @@
-## Valida a carga das 18 cenas, texturas, recortes e relevos importados.
+## Valida a carga das 24 cenas, texturas, recortes e relevos importados.
 ## godot --headless --path . --script res://ferramentas/testa_decor_lab.gd
 extends SceneTree
 
@@ -61,7 +61,7 @@ func _init() -> void:
 		return
 	sala.free()
 	catalogo.free()
-	if pecas != 18 or planos != 2 or relevos != 16 or total > 2000:
+	if pecas != 24 or planos != 4 or relevos != 20 or total > 2500:
 		push_error("Catálogo inválido: %d peças, %d planos, %d relevos, %d tri" % [pecas, planos, relevos, total])
 		quit(1)
 		return
