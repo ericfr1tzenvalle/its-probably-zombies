@@ -1,4 +1,4 @@
-## Valida a carga das 12 cenas, texturas, recortes e relevos importados.
+## Valida a carga das 18 cenas, texturas, recortes e relevos importados.
 ## godot --headless --path . --script res://ferramentas/testa_decor_lab.gd
 extends SceneTree
 
@@ -54,9 +54,14 @@ func _init() -> void:
 		sala.free()
 		falha(catalogo, "Falha no auxiliar de posicionamento na parede")
 		return
+	var teste_teto: Node3D = decor.teto(sala, "exaustor_circular", 1.0, 2.0, 8.8, 30.0)
+	if not teste_teto or teste_teto.basis.z.normalized().dot(Vector3.DOWN) < 0.999 or not is_equal_approx(teste_teto.position.y, 8.788):
+		sala.free()
+		falha(catalogo, "Falha no auxiliar de posicionamento no teto")
+		return
 	sala.free()
 	catalogo.free()
-	if pecas != 12 or planos != 2 or relevos != 10 or total > 1200:
+	if pecas != 18 or planos != 2 or relevos != 16 or total > 2000:
 		push_error("Catálogo inválido: %d peças, %d planos, %d relevos, %d tri" % [pecas, planos, relevos, total])
 		quit(1)
 		return

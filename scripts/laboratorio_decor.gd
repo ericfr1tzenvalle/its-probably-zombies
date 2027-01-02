@@ -31,3 +31,19 @@ static func parede(sala: Node3D, nome: String, graus: float, altura: float, raio
 	no.scale = Vector3.ONE * escala
 	sala.add_child(no)
 	return no
+
+## Placa/relevo no teto: face +Z local volta para baixo, sem colisão.
+## x,z são coordenadas locais da sala; altura é a superfície do teto.
+static func teto(sala: Node3D, nome: String, x: float, z: float, altura: float, graus := 0.0, escala := 1.0) -> Node3D:
+	if sala == null or escala <= 0.0:
+		return null
+	var caminho := PASTA + nome + ".tscn"
+	if not ResourceLoader.exists(caminho):
+		push_warning("LabDecor: asset inexistente: " + nome)
+		return null
+	var cena: PackedScene = load(caminho)
+	var no: Node3D = cena.instantiate()
+	no.position = Vector3(x, altura - 0.012, z)
+	no.basis = (Basis(Vector3.UP, deg_to_rad(graus)) * Basis(Vector3.RIGHT, PI / 2.0)).scaled(Vector3.ONE * escala)
+	sala.add_child(no)
+	return no

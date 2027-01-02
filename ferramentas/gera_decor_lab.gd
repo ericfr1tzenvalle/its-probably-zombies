@@ -18,6 +18,12 @@ const ITENS := [
 	["juncao_t", 1.02, 0.10, "#344835", 2],
 	["tubo_registro", 1.13, 0.11, "#79462f", 2],
 	["tubos_manometro", 1.08, 0.09, "#79462f", 2],
+	["exaustor_circular", 0.96, 0.07, "#344835", 3],
+	["duto_reto", 1.32, 0.14, "#454054", 3],
+	["duto_cotovelo", 1.05, 0.12, "#344835", 3],
+	["luminaria_suspensa", 0.74, 0.12, "#67333b", 3],
+	["eletrocalha", 1.34, 0.07, "#454054", 3],
+	["suporte_x", 0.92, 0.055, "#344835", 3],
 ]
 
 func _init() -> void:
@@ -25,6 +31,8 @@ func _init() -> void:
 	var total := 0
 	var ext := ""
 	var instancias := ""
+	var colunas := 6
+	var linhas := ceili(float(ITENS.size()) / colunas)
 	for i in ITENS.size():
 		var e: Array = ITENS[i]
 		var nome: String = e[0]
@@ -52,14 +60,14 @@ func _init() -> void:
 		total += tris
 		print("%s: %d tri; %.2f x %.2f m" % [nome, tris, largura, altura])
 		ext += '[ext_resource type="PackedScene" path="%s" id="%d"]\n' % [cena, i + 1]
-		instancias += '\n[node name="%s" parent="." instance=ExtResource("%d")]\nposition = Vector3(%.4f, %.4f, 0)\n' % [nome.to_pascal_case(), i + 1, (i % 4 - 1.5) * 1.83, (1 - floori(float(i) / 4.0)) * 1.67]
-	var catalogo := '[gd_scene load_steps=15 format=3]\n\n' + ext + '''
+		instancias += '\n[node name="%s" parent="." instance=ExtResource("%d")]\nposition = Vector3(%.4f, %.4f, 0)\n' % [nome.to_pascal_case(), i + 1, (i % colunas - (colunas - 1) * 0.5) * 1.83, ((linhas - 1) * 0.5 - floori(float(i) / colunas)) * 1.67]
+	var catalogo := ('[gd_scene load_steps=%d format=3]\n\n' % (ITENS.size() + 3)) + ext + '''
 [sub_resource type="StandardMaterial3D" id="ParedeMat"]
 shading_mode = 0
 albedo_color = Color(0.318, 0.341, 0.275, 1)
 
 [sub_resource type="BoxMesh" id="ParedeMesh"]
-size = Vector3(8.2, 5.8, 0.1)
+size = Vector3(11.7, 5.8, 0.1)
 
 [node name="CatalogoLaboratorio" type="Node3D"]
 
@@ -68,7 +76,7 @@ position = Vector3(2.35, 1.3, 14.0)
 rotation = Vector3(-0.08, 0.16, 0.0)
 projection = 1
 current = true
-size = 5.25
+size = 6.0
 
 [node name="ParedeDeAmostra" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, -0.068)
@@ -76,7 +84,7 @@ material_override = SubResource("ParedeMat")
 mesh = SubResource("ParedeMesh")
 '''
 	var ok := _salva(BASE + "catalogo.tscn", catalogo + instancias)
-	print("Total: %d triângulos (12 peças, excluindo a parede de amostra)" % total)
+	print("Total: %d triângulos (%d peças, excluindo a parede de amostra)" % [total, ITENS.size()])
 	quit(0 if ok else 1)
 
 func _cena(e: Array, w: float, h: float, tris: int) -> String:
