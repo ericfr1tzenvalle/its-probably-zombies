@@ -1,0 +1,36 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/lab/decor/texturas/coto_90.png" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/lab/decor/malhas/coto_90.obj" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="FrenteMat"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+shading_mode = 0
+albedo_texture = ExtResource("1")
+texture_filter = 2
+
+[sub_resource type="QuadMesh" id="FrenteMesh"]
+size = Vector2(0.880000, 0.886857)
+
+[sub_resource type="StandardMaterial3D" id="VolumeMat"]
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.474510, 0.274510, 0.184314, 1)
+
+[node name="Coto90" type="Node3D"]
+metadata/folha = 2
+metadata/dimensoes_m = Vector3(0.880000, 0.886857, 0.100000)
+metadata/tipo = "relevo raso"
+metadata/triangulos = 92
+
+[node name="Pintura" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.104000)
+material_override = SubResource("FrenteMat")
+cast_shadow = 0
+mesh = SubResource("FrenteMesh")
+
+[node name="Volume" type="MeshInstance3D" parent="."]
+material_override = SubResource("VolumeMat")
+cast_shadow = 0
+mesh = ExtResource("2")

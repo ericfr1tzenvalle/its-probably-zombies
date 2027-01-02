@@ -1,0 +1,36 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/lab/decor/texturas/tubo_u_valvula.png" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/lab/decor/malhas/tubo_u_valvula.obj" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="FrenteMat"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+shading_mode = 0
+albedo_texture = ExtResource("1")
+texture_filter = 2
+
+[sub_resource type="QuadMesh" id="FrenteMesh"]
+size = Vector2(0.950000, 1.094138)
+
+[sub_resource type="StandardMaterial3D" id="VolumeMat"]
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.474510, 0.274510, 0.184314, 1)
+
+[node name="TuboUValvula" type="Node3D"]
+metadata/folha = 1
+metadata/dimensoes_m = Vector3(0.950000, 1.094138, 0.095000)
+metadata/tipo = "relevo raso"
+metadata/triangulos = 146
+
+[node name="Pintura" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.099000)
+material_override = SubResource("FrenteMat")
+cast_shadow = 0
+mesh = SubResource("FrenteMesh")
+
+[node name="Volume" type="MeshInstance3D" parent="."]
+material_override = SubResource("VolumeMat")
+cast_shadow = 0
+mesh = ExtResource("2")

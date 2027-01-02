@@ -1,0 +1,71 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/grelha_ventilacao.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/caixa_eletrica.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/tubo_u_valvula.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/painel_analogico.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/cabos_curvos.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/placa_perigo.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/tubo_vertical.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/tubo_horizontal.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/coto_90.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/juncao_t.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/tubo_registro.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://assets/lab/decor/cenas/tubos_manometro.tscn" id="12"]
+
+[sub_resource type="StandardMaterial3D" id="ParedeMat"]
+shading_mode = 0
+albedo_color = Color(0.318, 0.341, 0.275, 1)
+
+[sub_resource type="BoxMesh" id="ParedeMesh"]
+size = Vector3(8.2, 5.8, 0.1)
+
+[node name="CatalogoLaboratorio" type="Node3D"]
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(2.35, 1.3, 14.0)
+rotation = Vector3(-0.08, 0.16, 0.0)
+projection = 1
+current = true
+size = 5.25
+
+[node name="ParedeDeAmostra" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.068)
+material_override = SubResource("ParedeMat")
+mesh = SubResource("ParedeMesh")
+
+[node name="GrelhaVentilacao" parent="." instance=ExtResource("1")]
+position = Vector3(-2.7450, 1.6700, 0)
+
+[node name="CaixaEletrica" parent="." instance=ExtResource("2")]
+position = Vector3(-0.9150, 1.6700, 0)
+
+[node name="TuboUValvula" parent="." instance=ExtResource("3")]
+position = Vector3(0.9150, 1.6700, 0)
+
+[node name="PainelAnalogico" parent="." instance=ExtResource("4")]
+position = Vector3(2.7450, 1.6700, 0)
+
+[node name="CabosCurvos" parent="." instance=ExtResource("5")]
+position = Vector3(-2.7450, 0.0000, 0)
+
+[node name="PlacaPerigo" parent="." instance=ExtResource("6")]
+position = Vector3(-0.9150, 0.0000, 0)
+
+[node name="TuboVertical" parent="." instance=ExtResource("7")]
+position = Vector3(0.9150, 0.0000, 0)
+
+[node name="TuboHorizontal" parent="." instance=ExtResource("8")]
+position = Vector3(2.7450, 0.0000, 0)
+
+[node name="Coto90" parent="." instance=ExtResource("9")]
+position = Vector3(-2.7450, -1.6700, 0)
+
+[node name="JuncaoT" parent="." instance=ExtResource("10")]
+position = Vector3(-0.9150, -1.6700, 0)
+
+[node name="TuboRegistro" parent="." instance=ExtResource("11")]
+position = Vector3(0.9150, -1.6700, 0)
+
+[node name="TubosManometro" parent="." instance=ExtResource("12")]
+position = Vector3(2.7450, -1.6700, 0)

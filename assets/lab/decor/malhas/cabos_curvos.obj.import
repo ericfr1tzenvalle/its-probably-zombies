@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://c5f5v8xebtau5"
+path="res://.godot/imported/cabos_curvos.obj-e3af8eb1fe96835b50c2122bb0b3734d.mesh"
+
+[deps]
+
+files=["res://.godot/imported/cabos_curvos.obj-e3af8eb1fe96835b50c2122bb0b3734d.mesh"]
+
+source_file="res://assets/lab/decor/malhas/cabos_curvos.obj"
+dest_files=["res://.godot/imported/cabos_curvos.obj-e3af8eb1fe96835b50c2122bb0b3734d.mesh", "res://.godot/imported/cabos_curvos.obj-e3af8eb1fe96835b50c2122bb0b3734d.mesh"]
+
+[params]
+
+generate_tangents=false
+generate_lods=false
+generate_shadow_mesh=false
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
