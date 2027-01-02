@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+[ext_resource type="PackedScene" path="res://assets/lab/equipamentos/modelos/capsula_quebrada.glb" id="1"]
+[ext_resource type="Script" path="res://assets/lab/equipamentos/animador.gd" id="2"]
+
+[node name="capsula_quebrada" type="Node3D"]
+script = ExtResource("2")
+tipo = 1
+
+[node name="Modelo" parent="." instance=ExtResource("1")]
